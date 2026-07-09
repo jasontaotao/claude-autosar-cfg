@@ -93,4 +93,27 @@ describe('openOdxWithDefaultDialog (v1.33.0 T3)', () => {
     }
     expect(showMessageBox).toHaveBeenCalled();
   });
+
+  // v1.40.0 MINOR T1 (H1) — parity test: a file that exceeds the
+  // 32 MiB cap must surface the `too-large` condition via the existing
+  // `read-failed` envelope. Verifies the size-cap helper is wired
+  // into this path; without it a multi-GB ODX could OOM main.
+  it('returns read-failed when file exceeds the 32 MiB cap (H1)', async () => {
+    const hugePath = pathResolve(workDir, 'huge.odx');
+    const ONE_MIB = 1024 * 1024;
+    writeFileSync(hugePath, Buffer.alloc(32 * ONE_MIB + 1, 0x20), 'utf-8');
+    showOpenDialog.mockResolvedValueOnce({
+      canceled: false,
+      filePaths: [hugePath],
+    });
+    showMessageBox.mockResolvedValueOnce({ response: 0 });
+    const r = await openOdxWithDefaultDialog({});
+    expect(r.kind).toBe('read-failed');
+    if (r.kind === 'read-failed') {
+      // The helper message includes the path + the size + the cap.
+      expect(r.message).toContain(hugePath);
+      expect(r.message).toContain('cap');
+    }
+    expect(showMessageBox).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }));
+  });
 });
