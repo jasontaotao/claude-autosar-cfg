@@ -16,9 +16,12 @@
  *
  * Instance-path convention (RULING 10): the generated tree is
  * `CanIf → <wrapper> → <messageKey>` where the wrapper shortName is the last
- * segment of the resolved container key (`CanIfTxPdu` / `CanIfRxPdu`). Every
- * field diff's containerPath is that real instance path (matching
- * `collectImportContainers`), never a BSWMD definition-spine path.
+ * segment of the PARENT container key (`CanIfInitCfg` for
+ * `CanIfInitCfg/CanIfTxPduCfg`). Every field diff's containerPath is that real
+ * instance path (matching `collectImportContainers`), never a BSWMD
+ * definition-spine path. When the PDU container key has no parent (top-level
+ * container) or the parent def is missing, PDUs hang directly off the module
+ * and instance paths are `/CanIf/<messageKey>`.
  *
  * Design source: docs/superpowers/specs/2026-09-03-dbc-full-import-design.md
  * §7.3 (CanIf mapping) + §7.4 (PduId) + §7.5 (UL naming).
@@ -32,6 +35,7 @@ import { makeContainer, makeParam, type DbcMapperContext, type MapperResult } fr
 import {
   findRule,
   lastSegment,
+  parentKeyOf,
   pushWarning,
   recordUnmappedDiff,
   reconcileFieldDiffRange,
@@ -122,12 +126,14 @@ function mapPdu(
   existingIds: ReadonlySet<number>,
   ulWarned: { value: boolean },
   canIfProfile: CanIfProfile,
+  instanceBase: string,
 ): ArxmlContainer | undefined {
   const pdu = makeContainer(context, 'CanIf', containerKey, message.key);
   if (pdu === undefined) return undefined;
 
-  const wrapperName = lastSegment(containerKey);
-  const instancePath = `/CanIf/${wrapperName}/${message.key}`;
+  // RULING 10 — 实例路径基座（`/CanIf` 或 `/CanIf/<wrapper.shortName>`）+
+  // message key，必须与 collectImportContainers 的实例路径一致。
+  const instancePath = `${instanceBase}/${message.key}`;
   const diffStart = context.fieldDiffs.length;
   let params: Record<string, ParamValue> = {};
 
@@ -228,6 +234,14 @@ function mapPdu(
   return { ...pdu, params };
 }
 
+/** 单个方向（Tx/Rx）的构建配置。 */
+interface DirectionGroup {
+  readonly dirKey: string | undefined;
+  readonly messages: readonly DbmMessage[];
+  readonly fields: PduFieldSet;
+  readonly existingIds: ReadonlySet<number>;
+}
+
 /**
  * 生成 CanIf 模块的 incoming 值。PduId policy 由 facade 在调用前应用
  * （`assignPduIds`），本 mapper 只消费生成的 map 并做存量冲突检查。
@@ -274,51 +288,74 @@ export function mapCanIf(
     else rxMessages.push(message);
   }
 
-  let moduleChildren: readonly ArxmlElement[] = [];
+  // 按 parent key 去重的 wrapper 组：R22 布局下 Tx/Rx 共享同一父容器
+  // （`CanIfInitCfg` / `CanIfConfig`），只生成一个 wrapper 同时容纳两侧 PDU。
+  const wrapperGroups = new Map<string, { wrapper: ArxmlContainer; children: ArxmlContainer[] }>();
+  const directChildren: ArxmlContainer[] = [];
 
-  if (txKey !== undefined && txMessages.length > 0) {
-    const wrapper = makeContainer(context, 'CanIf', txKey, lastSegment(txKey));
-    if (wrapper !== undefined) {
-      const children: ArxmlContainer[] = [];
-      const ulWarned = { value: false };
-      for (const message of txMessages) {
-        const pdu = mapPdu(
-          context,
-          input,
-          message,
-          txKey,
-          TX_FIELDS,
-          input.existingTxIds,
-          ulWarned,
-          canIfProfile,
-        );
-        if (pdu !== undefined) children.push(pdu);
+  const buildDirection = (group: DirectionGroup): void => {
+    const { dirKey, messages, fields, existingIds } = group;
+    if (dirKey === undefined || messages.length === 0) return;
+    const ulWarned = { value: false };
+    const wrapperKey = parentKeyOf(dirKey);
+    let instanceBase: string;
+    let target: ArxmlContainer[];
+    if (wrapperKey === undefined) {
+      // 顶层 PDU 容器（无父段）→ 无 wrapper，PDU 直接挂 module 下。
+      instanceBase = '/CanIf';
+      target = directChildren;
+    } else {
+      let existing = wrapperGroups.get(wrapperKey);
+      if (existing === undefined) {
+        const wrapper = makeContainer(context, 'CanIf', wrapperKey, lastSegment(wrapperKey));
+        if (wrapper === undefined) {
+          // 父容器定义缺失 → 退化为无 wrapper（不崩溃、不留半成品）。
+          instanceBase = '/CanIf';
+          target = directChildren;
+        } else {
+          existing = { wrapper, children: [] };
+          wrapperGroups.set(wrapperKey, existing);
+          instanceBase = `/CanIf/${wrapper.shortName}`;
+          target = existing.children;
+        }
+      } else {
+        instanceBase = `/CanIf/${existing.wrapper.shortName}`;
+        target = existing.children;
       }
-      moduleChildren = [...moduleChildren, { ...wrapper, children }];
     }
-  }
+    for (const message of messages) {
+      const pdu = mapPdu(
+        context,
+        input,
+        message,
+        dirKey,
+        fields,
+        existingIds,
+        ulWarned,
+        canIfProfile,
+        instanceBase,
+      );
+      if (pdu !== undefined) target.push(pdu);
+    }
+  };
 
-  if (rxKey !== undefined && rxMessages.length > 0) {
-    const wrapper = makeContainer(context, 'CanIf', rxKey, lastSegment(rxKey));
-    if (wrapper !== undefined) {
-      const children: ArxmlContainer[] = [];
-      const ulWarned = { value: false };
-      for (const message of rxMessages) {
-        const pdu = mapPdu(
-          context,
-          input,
-          message,
-          rxKey,
-          RX_FIELDS,
-          input.existingRxIds,
-          ulWarned,
-          canIfProfile,
-        );
-        if (pdu !== undefined) children.push(pdu);
-      }
-      moduleChildren = [...moduleChildren, { ...wrapper, children }];
-    }
-  }
+  buildDirection({
+    dirKey: txKey,
+    messages: txMessages,
+    fields: TX_FIELDS,
+    existingIds: input.existingTxIds,
+  });
+  buildDirection({
+    dirKey: rxKey,
+    messages: rxMessages,
+    fields: RX_FIELDS,
+    existingIds: input.existingRxIds,
+  });
+
+  const moduleChildren: readonly ArxmlElement[] = [
+    ...directChildren,
+    ...[...wrapperGroups.values()].map(({ wrapper, children }) => ({ ...wrapper, children })),
+  ];
 
   return resultOf(context, { ...module, children: moduleChildren });
 }

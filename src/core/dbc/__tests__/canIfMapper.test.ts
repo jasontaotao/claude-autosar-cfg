@@ -7,7 +7,8 @@
  * Instance-path convention (RULING 10): every field diff's containerPath is
  * a real path in the generated module tree (`/CanIf/<wrapper>/<messageKey>`),
  * matching collectImportContainers keys. The wrapper shortName is the last
- * segment of the resolved container key (`CanIfTxPdu` / `CanIfRxPdu`).
+ * segment of the PARENT container key (`CanIfInitCfg` for
+ * `CanIfInitCfg/CanIfTxPduCfg`), mirroring comMapper's parent-key wrapper.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -92,8 +93,8 @@ function rxCanIdTypeParam(path: string, literals: readonly string[]): ParamDef {
  * Default fixture — declares only the `CanIfConfig/CanIfTxPdu` /
  * `CanIfConfig/CanIfRxPdu` candidates (third in each profile candidate
  * array). resolveContainerKey therefore resolves to `CanIfConfig/CanIfTxPdu`,
- * whose last segment is `CanIfTxPdu` — matching the RULING 10 instance path
- * example `/CanIf/CanIfTxPdu/<Msg>` verbatim.
+ * whose PARENT is `CanIfConfig` — one wrapper `CanIfConfig` holds both Tx and
+ * Rx PDU instances, with instance paths `/CanIf/CanIfConfig/<Msg>` (RULING 10).
  */
 function buildCanIfModule(overrides: { readonly omitExtendedCan?: boolean } = {}): BswModuleDef {
   const txLiterals =
@@ -182,6 +183,57 @@ function buildCandidateCanIfModule(): BswModuleDef {
     references: [],
     lowerMultiplicity: 1,
     upperMultiplicity: 1,
+  };
+}
+
+/**
+ * Top-level fixture — PDU containers declared directly under the module root
+ * (single-segment spine keys, no parent). Used with a profile whose
+ * containerKeys are single-segment to lock the no-parent fallback: PDUs hang
+ * directly off the module and instance paths are `/CanIf/<messageKey>`.
+ */
+function buildFlatCanIfModule(): BswModuleDef {
+  const txPdu = container('CanIfTxPduCfg', `${CANIF_ROOT}/CanIfTxPduCfg`, [
+    param('CanIfTxPduCanId', `${CANIF_ROOT}/CanIfTxPduCfg`, 'integer'),
+    canIdTypeParam(`${CANIF_ROOT}/CanIfTxPduCfg`, ['STANDARD_CAN', 'EXTENDED_CAN']),
+    param('CanIfTxPduDlc', `${CANIF_ROOT}/CanIfTxPduCfg`, 'integer'),
+    param('CanIfTxPduId', `${CANIF_ROOT}/CanIfTxPduCfg`, 'integer'),
+    param('CanIfTxPduType', `${CANIF_ROOT}/CanIfTxPduCfg`, 'enumeration', ['STATIC', 'DYNAMIC']),
+    param('CanIfTxPduUserTxConfirmationUL', `${CANIF_ROOT}/CanIfTxPduCfg`, 'string'),
+  ]);
+  const rxPdu = container('CanIfRxPduCfg', `${CANIF_ROOT}/CanIfRxPduCfg`, [
+    param('CanIfRxPduCanId', `${CANIF_ROOT}/CanIfRxPduCfg`, 'integer'),
+    rxCanIdTypeParam(`${CANIF_ROOT}/CanIfRxPduCfg`, ['STANDARD_CAN', 'EXTENDED_CAN']),
+    param('CanIfRxPduDlc', `${CANIF_ROOT}/CanIfRxPduCfg`, 'integer'),
+    param('CanIfRxPduId', `${CANIF_ROOT}/CanIfRxPduCfg`, 'integer'),
+    param('CanIfRxPduType', `${CANIF_ROOT}/CanIfRxPduCfg`, 'enumeration', ['STATIC', 'DYNAMIC']),
+    param('CanIfRxPduUserRxIndicationUL', `${CANIF_ROOT}/CanIfRxPduCfg`, 'string'),
+  ]);
+  return {
+    shortName: 'CanIf',
+    path: CANIF_ROOT,
+    dialect: 'ecuc-module-def',
+    moduleId: null,
+    containers: [txPdu, rxPdu],
+    providedEntries: [],
+    references: [],
+    lowerMultiplicity: 1,
+    upperMultiplicity: 1,
+  };
+}
+
+/** Profile 变体：Tx/Rx PDU 容器候选为单段 key（顶层容器，无 parent）。 */
+function flatProfile(): DbcImportProfile {
+  return {
+    ...AUTOSAR_R22_CAN_PROFILE,
+    modules: {
+      ...AUTOSAR_R22_CAN_PROFILE.modules,
+      CanIf: {
+        ...AUTOSAR_R22_CAN_PROFILE.modules.CanIf,
+        txPduContainerKeys: ['CanIfTxPduCfg'],
+        rxPduContainerKeys: ['CanIfRxPduCfg'],
+      },
+    },
   };
 }
 
@@ -347,7 +399,7 @@ describe('mapCanIf — Tx PDU fields', () => {
       dlc: 8,
     });
     const result = run([msg], new Map([['EngineMsg', 'SEND']]), new Map([['EngineMsg', 7]]));
-    const pdu = pduOf(result, 'CanIfTxPdu', 'EngineMsg');
+    const pdu = pduOf(result, 'CanIfConfig', 'EngineMsg');
     expect(paramOf(pdu, 'CanIfTxPduCanId')).toEqual({
       type: 'integer',
       value: 0x123,
@@ -375,10 +427,10 @@ describe('mapCanIf — Tx PDU fields', () => {
         ['StdMsg', 1],
       ]),
     );
-    expect(paramOf(pduOf(result, 'CanIfTxPdu', 'ExtMsg'), 'CanIfTxPduCanIdType')).toMatchObject({
+    expect(paramOf(pduOf(result, 'CanIfConfig', 'ExtMsg'), 'CanIfTxPduCanIdType')).toMatchObject({
       value: 'EXTENDED_CAN',
     });
-    expect(paramOf(pduOf(result, 'CanIfTxPdu', 'StdMsg'), 'CanIfTxPduCanIdType')).toMatchObject({
+    expect(paramOf(pduOf(result, 'CanIfConfig', 'StdMsg'), 'CanIfTxPduCanIdType')).toMatchObject({
       value: 'STANDARD_CAN',
     });
   });
@@ -401,7 +453,7 @@ describe('mapCanIf — Tx PDU fields', () => {
       AUTOSAR_R22_CAN_PROFILE,
       omitIndex,
     );
-    expect(paramOf(pduOf(result, 'CanIfTxPdu', 'ExtMsg'), 'CanIfTxPduCanIdType')).toBeUndefined();
+    expect(paramOf(pduOf(result, 'CanIfConfig', 'ExtMsg'), 'CanIfTxPduCanIdType')).toBeUndefined();
     expect(
       result.warnings.some(
         (w) =>
@@ -415,7 +467,7 @@ describe('mapCanIf — Tx PDU fields', () => {
     for (let dlc = 0; dlc <= 8; dlc += 1) {
       const msg = message(`Msg${dlc}`, 'ECM', [], { dlc });
       const result = run([msg], new Map([[`Msg${dlc}`, 'SEND']]), new Map([[`Msg${dlc}`, dlc]]));
-      expect(paramOf(pduOf(result, 'CanIfTxPdu', `Msg${dlc}`), 'CanIfTxPduDlc')).toMatchObject({
+      expect(paramOf(pduOf(result, 'CanIfConfig', `Msg${dlc}`), 'CanIfTxPduDlc')).toMatchObject({
         type: 'integer',
         value: dlc,
       });
@@ -425,7 +477,7 @@ describe('mapCanIf — Tx PDU fields', () => {
   it('applies the CanIfTxPduType profile fallback STATIC', () => {
     const msg = message('EngineMsg', 'ECM', []);
     const result = run([msg], new Map([['EngineMsg', 'SEND']]), new Map([['EngineMsg', 0]]));
-    expect(paramOf(pduOf(result, 'CanIfTxPdu', 'EngineMsg'), 'CanIfTxPduType')).toEqual({
+    expect(paramOf(pduOf(result, 'CanIfConfig', 'EngineMsg'), 'CanIfTxPduType')).toEqual({
       type: 'enum',
       value: 'STATIC',
       definitionRef: `${CANIF_ROOT}/CanIfConfig/CanIfTxPdu/CanIfTxPduType`,
@@ -441,7 +493,7 @@ describe('mapCanIf — Rx PDU fields', () => {
       dlc: 4,
     });
     const result = run([msg], new Map([['GearMsg', 'RECEIVE']]), new Map([['GearMsg', 0x1000]]));
-    const pdu = pduOf(result, 'CanIfRxPdu', 'GearMsg');
+    const pdu = pduOf(result, 'CanIfConfig', 'GearMsg');
     expect(paramOf(pdu, 'CanIfRxPduCanId')).toEqual({
       type: 'integer',
       value: 0x456,
@@ -469,10 +521,16 @@ describe('mapCanIf — Rx PDU fields', () => {
         ['GearMsg', 0x1000],
       ]),
     );
-    expect(findChild(wrapperOf(result, 'CanIfTxPdu'), 'EngineMsg')).toBeDefined();
-    expect(findChild(wrapperOf(result, 'CanIfTxPdu'), 'GearMsg')).toBeUndefined();
-    expect(findChild(wrapperOf(result, 'CanIfRxPdu'), 'GearMsg')).toBeDefined();
-    expect(findChild(wrapperOf(result, 'CanIfRxPdu'), 'EngineMsg')).toBeUndefined();
+    // 单个 `CanIfConfig` wrapper 同时容纳 Tx/Rx PDU；每条 message 只有一个实例，
+    // 方向由 definitionRef 区分（Tx → CanIfTxPduCfg def，Rx → CanIfRxPduCfg def）。
+    const wrapper = wrapperOf(result, 'CanIfConfig');
+    expect(wrapper.children).toHaveLength(2);
+    expect(findChild(wrapper, 'EngineMsg')?.definitionRef).toBe(
+      `${CANIF_ROOT}/CanIfConfig/CanIfTxPdu`,
+    );
+    expect(findChild(wrapper, 'GearMsg')?.definitionRef).toBe(
+      `${CANIF_ROOT}/CanIfConfig/CanIfRxPdu`,
+    );
   });
 });
 
@@ -499,8 +557,8 @@ describe('mapCanIf — upper-layer naming policy', () => {
     );
     expect(txUlDiffs).toHaveLength(2);
     expect(txUlDiffs.map((d) => d.containerPath).sort()).toEqual([
-      '/CanIf/CanIfTxPdu/EngineMsg',
-      '/CanIf/CanIfTxPdu/GearMsg',
+      '/CanIf/CanIfConfig/EngineMsg',
+      '/CanIf/CanIfConfig/GearMsg',
     ]);
     for (const diff of txUlDiffs) {
       expect(diff.source).toBe('Unmapped');
@@ -510,7 +568,7 @@ describe('mapCanIf — upper-layer naming policy', () => {
     );
     expect(rxUlDiffs).toHaveLength(1);
     expect(rxUlDiffs[0]?.source).toBe('Unmapped');
-    expect(rxUlDiffs[0]?.containerPath).toBe('/CanIf/CanIfRxPdu/SpeedMsg');
+    expect(rxUlDiffs[0]?.containerPath).toBe('/CanIf/CanIfConfig/SpeedMsg');
     const txWarnings = result.warnings.filter(
       (w) =>
         w.code === 'dbc-policy-unmapped' && w.elementRef.includes('CanIfTxPduUserTxConfirmationUL'),
@@ -546,19 +604,19 @@ describe('mapCanIf — upper-layer naming policy', () => {
       ulProfile,
     );
     expect(
-      paramOf(pduOf(result, 'CanIfTxPdu', 'EngineMsg'), 'CanIfTxPduUserTxConfirmationUL'),
+      paramOf(pduOf(result, 'CanIfConfig', 'EngineMsg'), 'CanIfTxPduUserTxConfirmationUL'),
     ).toEqual({
       type: 'string',
       value: 'CanIf_EngineMsg_TxConfirmation',
       definitionRef: `${CANIF_ROOT}/CanIfConfig/CanIfTxPdu/CanIfTxPduUserTxConfirmationUL`,
     });
-    expect(paramOf(pduOf(result, 'CanIfRxPdu', 'GearMsg'), 'CanIfRxPduUserRxIndicationUL')).toEqual(
-      {
-        type: 'string',
-        value: 'CanIf_GearMsg_RxIndication',
-        definitionRef: `${CANIF_ROOT}/CanIfConfig/CanIfRxPdu/CanIfRxPduUserRxIndicationUL`,
-      },
-    );
+    expect(
+      paramOf(pduOf(result, 'CanIfConfig', 'GearMsg'), 'CanIfRxPduUserRxIndicationUL'),
+    ).toEqual({
+      type: 'string',
+      value: 'CanIf_GearMsg_RxIndication',
+      definitionRef: `${CANIF_ROOT}/CanIfConfig/CanIfRxPdu/CanIfRxPduUserRxIndicationUL`,
+    });
     expect(result.warnings.some((w) => w.code === 'dbc-policy-unmapped')).toBe(false);
   });
 
@@ -577,7 +635,7 @@ describe('mapCanIf — upper-layer naming policy', () => {
       ulProfile,
     );
     expect(
-      paramOf(pduOf(result, 'CanIfTxPdu', 'Bad_Name'), 'CanIfTxPduUserTxConfirmationUL'),
+      paramOf(pduOf(result, 'CanIfConfig', 'Bad_Name'), 'CanIfTxPduUserTxConfirmationUL'),
     ).toMatchObject({
       value: 'CanIf_Bad_Name_TxConfirmation',
     });
@@ -593,7 +651,7 @@ describe('mapCanIf — PduId conflict policy', () => {
       new Map([['EngineMsg', 5]]),
       new Set([5]),
     );
-    const pdu = pduOf(result, 'CanIfTxPdu', 'EngineMsg');
+    const pdu = pduOf(result, 'CanIfConfig', 'EngineMsg');
     expect(paramOf(pdu, 'CanIfTxPduId')).toBeUndefined();
     expect(
       result.warnings.some((w) => w.code === 'dbc-pdu-id-conflict' && w.elementRef === 'EngineMsg'),
@@ -603,7 +661,7 @@ describe('mapCanIf — PduId conflict policy', () => {
     );
     expect(conflictDiff?.source).toBe('Error');
     expect(conflictDiff?.warningCodes).toContain('dbc-pdu-id-conflict');
-    expect(conflictDiff?.containerPath).toBe('/CanIf/CanIfTxPdu/EngineMsg');
+    expect(conflictDiff?.containerPath).toBe('/CanIf/CanIfConfig/EngineMsg');
   });
 
   it('checks the Rx existing-id set for RECEIVE messages', () => {
@@ -615,7 +673,7 @@ describe('mapCanIf — PduId conflict policy', () => {
       new Set(),
       new Set([0x1000]),
     );
-    expect(paramOf(pduOf(result, 'CanIfRxPdu', 'GearMsg'), 'CanIfRxPduId')).toBeUndefined();
+    expect(paramOf(pduOf(result, 'CanIfConfig', 'GearMsg'), 'CanIfRxPduId')).toBeUndefined();
     expect(
       result.warnings.some((w) => w.code === 'dbc-pdu-id-conflict' && w.elementRef === 'GearMsg'),
     ).toBe(true);
@@ -624,7 +682,7 @@ describe('mapCanIf — PduId conflict policy', () => {
   it('records an Unmapped diff when a relevant message has no assigned PduId', () => {
     const msg = message('EngineMsg', 'ECM', []);
     const result = run([msg], new Map([['EngineMsg', 'SEND']]));
-    expect(paramOf(pduOf(result, 'CanIfTxPdu', 'EngineMsg'), 'CanIfTxPduId')).toBeUndefined();
+    expect(paramOf(pduOf(result, 'CanIfConfig', 'EngineMsg'), 'CanIfTxPduId')).toBeUndefined();
     const idDiff = result.fieldDiffs.find(
       (d) => d.paramKey === 'CanIfConfig/CanIfTxPdu/CanIfTxPduId',
     );
@@ -651,9 +709,12 @@ describe('mapCanIf — container candidate selection', () => {
       AUTOSAR_R22_CAN_PROFILE,
       candidateIndex,
     );
-    const pdu = pduOf(result, 'CanIfTxPduCfg', 'EngineMsg');
-    expect(pdu.definitionRef).toBe(`${CANIF_ROOT}/CanIfInitCfg/CanIfTxPduCfg`);
-    expect(paramOf(pdu, 'CanIfTxPduCanId')).toMatchObject({ type: 'integer', value: 0x100 });
+    // 第一个存在的候选 `CanIfInitCfg/CanIfTxPduCfg` 命中 → wrapper 是其 parent。
+    const wrapper = wrapperOf(result, 'CanIfInitCfg');
+    expect(wrapper.definitionRef).toBe(`${CANIF_ROOT}/CanIfInitCfg`);
+    const pdu = findChild(wrapper, 'EngineMsg');
+    expect(pdu?.definitionRef).toBe(`${CANIF_ROOT}/CanIfInitCfg/CanIfTxPduCfg`);
+    expect(paramOf(pdu!, 'CanIfTxPduCanId')).toMatchObject({ type: 'integer', value: 0x100 });
   });
 
   it('emits dbc-bswmd-def-missing and returns an empty module when no Tx/Rx container exists', () => {
@@ -677,6 +738,33 @@ describe('mapCanIf — container candidate selection', () => {
     expect(result.value.children).toHaveLength(0);
     expect(result.warnings.filter((w) => w.code === 'dbc-bswmd-def-missing')).toHaveLength(2);
   });
+
+  it('falls back to no wrapper when the PDU container key has no parent', () => {
+    const flatIndex = buildDbcBswmdDefIndex(
+      new Map([
+        ['Com', emptyModule('Com')],
+        ['CanIf', buildFlatCanIfModule()],
+        ['PduR', emptyModule('PduR')],
+      ]),
+    );
+    const msg = message('EngineMsg', 'ECM', []);
+    const result = run(
+      [msg],
+      new Map([['EngineMsg', 'SEND']]),
+      new Map([['EngineMsg', 0]]),
+      new Set(),
+      new Set(),
+      flatProfile(),
+      flatIndex,
+    );
+    // 无 wrapper：PDU 直接挂在 module 下，instance path = `/CanIf/<messageKey>`。
+    const pdu = findChild(result.value, 'EngineMsg');
+    expect(pdu).toBeDefined();
+    expect(pdu?.definitionRef).toBe(`${CANIF_ROOT}/CanIfTxPduCfg`);
+    expect(findChild(result.value, 'CanIfTxPduCfg')).toBeUndefined();
+    const canIdDiff = result.fieldDiffs.find((d) => d.paramKey === 'CanIfTxPduCfg/CanIfTxPduCanId');
+    expect(canIdDiff?.containerPath).toBe('/CanIf/EngineMsg');
+  });
 });
 
 describe('mapCanIf — field-diff instance paths', () => {
@@ -686,10 +774,10 @@ describe('mapCanIf — field-diff instance paths', () => {
     const canIdDiff = result.fieldDiffs.find(
       (d) => d.paramKey === 'CanIfConfig/CanIfTxPdu/CanIfTxPduCanId',
     );
-    expect(canIdDiff?.containerPath).toBe('/CanIf/CanIfTxPdu/EngineMsg');
+    expect(canIdDiff?.containerPath).toBe('/CanIf/CanIfConfig/EngineMsg');
     const dlcDiff = result.fieldDiffs.find(
       (d) => d.paramKey === 'CanIfConfig/CanIfTxPdu/CanIfTxPduDlc',
     );
-    expect(dlcDiff?.containerPath).toBe('/CanIf/CanIfTxPdu/EngineMsg');
+    expect(dlcDiff?.containerPath).toBe('/CanIf/CanIfConfig/EngineMsg');
   });
 });
