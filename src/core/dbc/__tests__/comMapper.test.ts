@@ -1,0 +1,701 @@
+/**
+ * Com mapper tests — spec docs/superpowers/specs/2026-09-03-dbc-full-import-design.md
+ * §7.2 (Com mapping) + §7.7 (multiplex policy). Synthetic R22-style Com BSWMD
+ * fixtures; assertions follow the task-7 brief verbatim.
+ */
+
+import { describe, expect, it } from 'vitest';
+import type { ArxmlContainer, ArxmlModule, ParamValue } from '../../arxml/types.js';
+import type { BswModuleDef, ContainerDef, ParamDef } from '../../project/bswmd/types.js';
+import { buildDbcBswmdDefIndex, type DbcBswmdDefIndex } from '../bswmdDefIndex.js';
+import type { DbmAttributeValue, DbmMessage, DbmSignal } from '../dbm.js';
+import { AUTOSAR_R22_CAN_PROFILE, type DbcImportProfile } from '../profile.js';
+import { mapCom, type ComMapperInput } from '../mappers/comMapper.js';
+import type { DbcMapperContext, MapperFieldDiff, MapperResult } from '../mappers/types.js';
+
+// ---------------------------------------------------------------------------
+// Fixtures: synthetic R22-style Com BSWMD.
+// ---------------------------------------------------------------------------
+
+const COM_ROOT = '/AUTOSAR_R22/EcucDefs/Com';
+
+function param(
+  shortName: string,
+  containerPath: string,
+  kind: ParamDef['kind'],
+  enumerationLiterals: readonly string[] = [],
+): ParamDef {
+  return {
+    shortName,
+    path: `${containerPath}/${shortName}`,
+    kind,
+    defaultValue: null,
+    minValue: null,
+    maxValue: null,
+    minLength: null,
+    maxLength: null,
+    enumerationLiterals,
+  };
+}
+
+function container(
+  shortName: string,
+  path: string,
+  parameters: readonly ParamDef[] = [],
+  subContainers: readonly ContainerDef[] = [],
+): ContainerDef {
+  return {
+    shortName,
+    path,
+    lowerMultiplicity: 0,
+    upperMultiplicity: 'infinite',
+    subContainers,
+    parameters,
+    references: [],
+    choices: [],
+  };
+}
+
+function emptyModule(shortName: string): BswModuleDef {
+  return {
+    shortName,
+    path: `/AUTOSAR_R22/EcucDefs/${shortName}`,
+    dialect: 'ecuc-module-def',
+    moduleId: null,
+    containers: [],
+    providedEntries: [],
+    references: [],
+    lowerMultiplicity: 1,
+    upperMultiplicity: 1,
+  };
+}
+
+const SIGNAL_TYPE_LITERALS = [
+  'BOOLEAN',
+  'UINT8',
+  'UINT16',
+  'UINT32',
+  'UINT64',
+  'SINT8',
+  'SINT16',
+  'SINT32',
+  'SINT64',
+  'FLOAT32',
+  'FLOAT64',
+] as const;
+
+function standardSignalParams(): ParamDef[] {
+  return [
+    param('ComBitPosition', `${COM_ROOT}/ComConfig/ComIPdu/ComSignal`, 'integer'),
+    param('ComBitSize', `${COM_ROOT}/ComConfig/ComIPdu/ComSignal`, 'integer'),
+    param('ComSignalEndianness', `${COM_ROOT}/ComConfig/ComIPdu/ComSignal`, 'enumeration', [
+      'LITTLE_ENDIAN',
+      'BIG_ENDIAN',
+    ]),
+    param('ComSignalType', `${COM_ROOT}/ComConfig/ComIPdu/ComSignal`, 'enumeration', [
+      ...SIGNAL_TYPE_LITERALS,
+    ]),
+    param('ComSignalDataInvalidValue', `${COM_ROOT}/ComConfig/ComIPdu/ComSignal`, 'integer'),
+    param('ComTransferProperty', `${COM_ROOT}/ComConfig/ComIPdu/ComSignal`, 'enumeration', [
+      'PENDING',
+      'TRIGGERED',
+      'TRIGGERED_ON_CHANGE',
+    ]),
+  ];
+}
+
+function buildComModule(signalParams: readonly ParamDef[], includeTxChain = true): BswModuleDef {
+  const comSignal = container('ComSignal', `${COM_ROOT}/ComConfig/ComIPdu/ComSignal`, signalParams);
+  const comTxChain = includeTxChain
+    ? [
+        container(
+          'ComTxIPdu',
+          `${COM_ROOT}/ComConfig/ComIPdu/ComTxIPdu`,
+          [],
+          [
+            container(
+              'ComTxModeTrue',
+              `${COM_ROOT}/ComConfig/ComIPdu/ComTxIPdu/ComTxModeTrue`,
+              [],
+              [
+                container(
+                  'ComTxMode',
+                  `${COM_ROOT}/ComConfig/ComIPdu/ComTxIPdu/ComTxModeTrue/ComTxMode`,
+                  [
+                    param(
+                      'ComTxModeMode',
+                      `${COM_ROOT}/ComConfig/ComIPdu/ComTxIPdu/ComTxModeTrue/ComTxMode`,
+                      'enumeration',
+                      ['PERIODIC', 'DIRECT', 'MIXED'],
+                    ),
+                    param(
+                      'ComTxModeTimePeriod',
+                      `${COM_ROOT}/ComConfig/ComIPdu/ComTxIPdu/ComTxModeTrue/ComTxMode`,
+                      'float',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ]
+    : [];
+  const comIpdu = container(
+    'ComIPdu',
+    `${COM_ROOT}/ComConfig/ComIPdu`,
+    [
+      param('ComIPduDirection', `${COM_ROOT}/ComConfig/ComIPdu`, 'enumeration', [
+        'SEND',
+        'RECEIVE',
+      ]),
+      param('ComIPduType', `${COM_ROOT}/ComConfig/ComIPdu`, 'enumeration', ['NORMAL', 'TP']),
+      param('ComHandleId', `${COM_ROOT}/ComConfig/ComIPdu`, 'integer'),
+      param('IPduDLC', `${COM_ROOT}/ComConfig/ComIPdu`, 'integer'),
+    ],
+    [comSignal, ...comTxChain],
+  );
+  return {
+    shortName: 'Com',
+    path: COM_ROOT,
+    dialect: 'ecuc-module-def',
+    moduleId: null,
+    containers: [container('ComConfig', `${COM_ROOT}/ComConfig`, [], [comIpdu])],
+    providedEntries: [],
+    references: [],
+    lowerMultiplicity: 1,
+    upperMultiplicity: 1,
+  };
+}
+
+/** Direct-signal layout: ComSignal hangs off ComConfig, not off ComIPdu. */
+function buildDirectSignalComModule(): BswModuleDef {
+  const comIpdu = container('ComIPdu', `${COM_ROOT}/ComConfig/ComIPdu`, [
+    param('ComIPduDirection', `${COM_ROOT}/ComConfig/ComIPdu`, 'enumeration', ['SEND', 'RECEIVE']),
+    param('ComIPduType', `${COM_ROOT}/ComConfig/ComIPdu`, 'enumeration', ['NORMAL', 'TP']),
+    param('ComHandleId', `${COM_ROOT}/ComConfig/ComIPdu`, 'integer'),
+  ]);
+  const comSignal = container('ComSignal', `${COM_ROOT}/ComConfig/ComSignal`, [
+    param('ComBitPosition', `${COM_ROOT}/ComConfig/ComSignal`, 'integer'),
+    param('ComBitSize', `${COM_ROOT}/ComConfig/ComSignal`, 'integer'),
+    param('ComSignalEndianness', `${COM_ROOT}/ComConfig/ComSignal`, 'enumeration', [
+      'LITTLE_ENDIAN',
+      'BIG_ENDIAN',
+    ]),
+    param('ComSignalType', `${COM_ROOT}/ComConfig/ComSignal`, 'enumeration', [
+      ...SIGNAL_TYPE_LITERALS,
+    ]),
+    param('ComSignalDataInvalidValue', `${COM_ROOT}/ComConfig/ComSignal`, 'integer'),
+    param('ComTransferProperty', `${COM_ROOT}/ComConfig/ComSignal`, 'enumeration', ['TRIGGERED']),
+  ]);
+  return {
+    shortName: 'Com',
+    path: COM_ROOT,
+    dialect: 'ecuc-module-def',
+    moduleId: null,
+    containers: [container('ComConfig', `${COM_ROOT}/ComConfig`, [], [comIpdu, comSignal])],
+    providedEntries: [],
+    references: [],
+    lowerMultiplicity: 1,
+    upperMultiplicity: 1,
+  };
+}
+
+const index = buildDbcBswmdDefIndex(
+  new Map([
+    ['Com', buildComModule(standardSignalParams())],
+    ['CanIf', emptyModule('CanIf')],
+    ['PduR', emptyModule('PduR')],
+  ]),
+);
+
+// ---------------------------------------------------------------------------
+// DBM fixtures + mapper harness.
+// ---------------------------------------------------------------------------
+
+function message(
+  key: string,
+  _direction: 'SEND' | 'RECEIVE',
+  attributes: Readonly<Record<string, DbmAttributeValue>> = {},
+): DbmMessage {
+  return {
+    key,
+    shortName: key,
+    messageId: 0x100,
+    isExtended: false,
+    dlc: 8,
+    transmitter: 'ECM',
+    receivers: [],
+    attributes,
+    comments: {},
+  };
+}
+
+function signal(key: string, messageKey: string, overrides: Partial<DbmSignal> = {}): DbmSignal {
+  return {
+    key,
+    messageKey,
+    shortName: key,
+    startBit: 0,
+    length: 8,
+    byteOrder: 'little-endian',
+    valueType: 'unsigned',
+    factor: 1,
+    offset: 0,
+    receivers: [],
+    multiplex: { kind: 'plain' },
+    attributes: {},
+    ...overrides,
+  };
+}
+
+function makeContext(
+  indexOverride: DbcBswmdDefIndex = index,
+  profile: DbcImportProfile = AUTOSAR_R22_CAN_PROFILE,
+): DbcMapperContext {
+  return {
+    dbm: {
+      meta: { sourcePath: 'test.dbc', protocol: 'CAN', sourceHash: 'hash' },
+      nodes: [],
+      messages: [],
+      signals: [],
+      warnings: [],
+    },
+    targetNode: 'ECM',
+    index: indexOverride,
+    profile,
+    warnings: [],
+    fieldDiffs: [],
+  };
+}
+
+function withMultiplexOverride(importMultiplexedAsPlain: boolean): DbcImportProfile {
+  return {
+    ...AUTOSAR_R22_CAN_PROFILE,
+    modules: {
+      ...AUTOSAR_R22_CAN_PROFILE.modules,
+      Com: { ...AUTOSAR_R22_CAN_PROFILE.modules.Com, importMultiplexedAsPlain },
+    },
+  };
+}
+
+function run(
+  messages: readonly DbmMessage[],
+  signals: readonly DbmSignal[] = [],
+  directions: ReadonlyMap<string, 'SEND' | 'RECEIVE'> = new Map(),
+  handleIds: ReadonlyMap<string, number> = new Map(),
+  profile: DbcImportProfile = AUTOSAR_R22_CAN_PROFILE,
+): MapperResult<ArxmlModule> {
+  const signalsByMessageKey = new Map<string, readonly DbmSignal[]>();
+  for (const s of signals) {
+    signalsByMessageKey.set(s.messageKey, [...(signalsByMessageKey.get(s.messageKey) ?? []), s]);
+  }
+  const context = makeContext(index, profile);
+  const input: ComMapperInput = {
+    relevantMessages: messages,
+    signalsByMessageKey,
+    directionByMessageKey: directions,
+    handleIds,
+  };
+  return mapCom(context, input);
+}
+
+// ---------------------------------------------------------------------------
+// Tree helpers.
+// ---------------------------------------------------------------------------
+
+function findChild(
+  parent: ArxmlContainer | ArxmlModule,
+  shortName: string,
+): ArxmlContainer | undefined {
+  return parent.children.find(
+    (child): child is ArxmlContainer => child.kind === 'container' && child.shortName === shortName,
+  );
+}
+
+function comConfigOf(result: MapperResult<ArxmlModule>): ArxmlContainer {
+  const config = findChild(result.value, 'ComConfig');
+  if (config === undefined) throw new Error('ComConfig wrapper missing');
+  return config;
+}
+
+function ipduOf(result: MapperResult<ArxmlModule>, messageKey: string): ArxmlContainer {
+  const found = findChild(comConfigOf(result), messageKey);
+  if (found === undefined) throw new Error(`IPdu ${messageKey} missing`);
+  return found;
+}
+
+function signalOf(
+  result: MapperResult<ArxmlModule>,
+  messageKey: string,
+  signalKey: string,
+): ArxmlContainer {
+  const found = findChild(ipduOf(result, messageKey), signalKey);
+  if (found === undefined) throw new Error(`Signal ${messageKey}/${signalKey} missing`);
+  return found;
+}
+
+function txModeOf(
+  result: MapperResult<ArxmlModule>,
+  messageKey: string,
+): ArxmlContainer | undefined {
+  const txIpdu = findChild(ipduOf(result, messageKey), 'ComTxIPdu');
+  const modeTrue = txIpdu === undefined ? undefined : findChild(txIpdu, 'ComTxModeTrue');
+  return modeTrue === undefined ? undefined : findChild(modeTrue, 'ComTxMode');
+}
+
+function paramOf(containerEl: ArxmlContainer | undefined, name: string): ParamValue | undefined {
+  return containerEl?.params[name];
+}
+
+function collectDefinitionRefs(module: ArxmlModule, refs: string[]): void {
+  for (const child of module.children) {
+    if (child.kind === 'container') collectContainerRefs(child, refs);
+  }
+}
+
+function collectContainerRefs(containerEl: ArxmlContainer, refs: string[]): void {
+  for (const value of Object.values(containerEl.params)) {
+    if (value.definitionRef !== undefined) refs.push(value.definitionRef);
+  }
+  for (const child of containerEl.children) {
+    if (child.kind === 'container') collectContainerRefs(child, refs);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Tests — task-7 brief assertions 1..10.
+// ---------------------------------------------------------------------------
+
+describe('mapCom', () => {
+  it('creates one ComIPdu per relevant message named by the DBM key', () => {
+    const result = run(
+      [message('MsgA', 'SEND'), message('MsgB', 'RECEIVE')],
+      [],
+      new Map([
+        ['MsgA', 'SEND'],
+        ['MsgB', 'RECEIVE'],
+      ]),
+      new Map([
+        ['MsgA', 1],
+        ['MsgB', 2],
+      ]),
+    );
+    const config = comConfigOf(result);
+    expect(
+      config.children
+        .filter((child): child is ArxmlContainer => child.kind === 'container')
+        .map((child) => child.shortName),
+    ).toEqual(['MsgA', 'MsgB']);
+  });
+
+  it('maps a SEND message to ComIPduDirection=SEND with Derived source', () => {
+    const result = run(
+      [message('MsgA', 'SEND')],
+      [],
+      new Map([['MsgA', 'SEND']]),
+      new Map([['MsgA', 1]]),
+    );
+    expect(paramOf(ipduOf(result, 'MsgA'), 'ComIPduDirection')).toEqual({
+      type: 'enum',
+      value: 'SEND',
+      definitionRef: `${COM_ROOT}/ComConfig/ComIPdu/ComIPduDirection`,
+    });
+    const diff = result.fieldDiffs.find((d) => d.paramKey === 'ComConfig/ComIPdu/ComIPduDirection');
+    expect(diff?.source).toBe('Derived');
+  });
+
+  it('maps a RECEIVE message to ComIPduDirection=RECEIVE with no ComTxMode chain', () => {
+    const result = run(
+      [message('MsgB', 'RECEIVE')],
+      [],
+      new Map([['MsgB', 'RECEIVE']]),
+      new Map([['MsgB', 0x1000]]),
+    );
+    expect(paramOf(ipduOf(result, 'MsgB'), 'ComIPduDirection')).toMatchObject({
+      type: 'enum',
+      value: 'RECEIVE',
+    });
+    expect(findChild(ipduOf(result, 'MsgB'), 'ComTxIPdu')).toBeUndefined();
+    expect(result.warnings).toHaveLength(0);
+  });
+
+  it('builds the ComTxMode chain for a CYCLIC Tx message with period', () => {
+    const msgA = message('MsgA', 'SEND', { GenMsgSendType: 'CYCLIC', GenMsgCycleTime: 100 });
+    const result = run([msgA], [], new Map([['MsgA', 'SEND']]), new Map([['MsgA', 1]]));
+    const ipdu = ipduOf(result, 'MsgA');
+    const txIpdu = findChild(ipdu, 'ComTxIPdu');
+    expect(txIpdu).toBeDefined();
+    const modeTrue = findChild(txIpdu!, 'ComTxModeTrue');
+    expect(modeTrue).toBeDefined();
+    const txMode = findChild(modeTrue!, 'ComTxMode');
+    expect(txMode).toBeDefined();
+    expect(paramOf(txMode, 'ComTxModeMode')).toEqual({
+      type: 'enum',
+      value: 'PERIODIC',
+      definitionRef: `${COM_ROOT}/ComConfig/ComIPdu/ComTxIPdu/ComTxModeTrue/ComTxMode/ComTxModeMode`,
+    });
+    expect(paramOf(txMode, 'ComTxModeTimePeriod')).toEqual({
+      type: 'float',
+      value: 0.1,
+      definitionRef: `${COM_ROOT}/ComConfig/ComIPdu/ComTxIPdu/ComTxModeTrue/ComTxMode/ComTxModeTimePeriod`,
+    });
+  });
+
+  it('maps EVENT to DIRECT and EVENT_AND_CYCLIC to MIXED', () => {
+    const result = run(
+      [
+        message('MsgE', 'SEND', { GenMsgSendType: 'EVENT' }),
+        message('MsgM', 'SEND', { GenMsgSendType: 'EVENT_AND_CYCLIC' }),
+      ],
+      [],
+      new Map([
+        ['MsgE', 'SEND'],
+        ['MsgM', 'SEND'],
+      ]),
+      new Map([
+        ['MsgE', 1],
+        ['MsgM', 2],
+      ]),
+    );
+    expect(paramOf(txModeOf(result, 'MsgE'), 'ComTxModeMode')).toMatchObject({ value: 'DIRECT' });
+    expect(paramOf(txModeOf(result, 'MsgE'), 'ComTxModeTimePeriod')).toBeUndefined();
+    expect(paramOf(txModeOf(result, 'MsgM'), 'ComTxModeMode')).toMatchObject({ value: 'MIXED' });
+  });
+
+  it('leaves ComTxModeTimePeriod Unmapped with a warning when cycle time is missing for PERIODIC/MIXED', () => {
+    const result = run(
+      [message('MsgC', 'SEND', { GenMsgSendType: 'CYCLIC' })],
+      [],
+      new Map([['MsgC', 'SEND']]),
+      new Map([['MsgC', 1]]),
+    );
+    expect(paramOf(txModeOf(result, 'MsgC'), 'ComTxModeMode')).toMatchObject({ value: 'PERIODIC' });
+    expect(paramOf(txModeOf(result, 'MsgC'), 'ComTxModeTimePeriod')).toBeUndefined();
+    expect(
+      result.warnings.some(
+        (w) => w.code === 'dbc-attribute-unavailable' && w.elementRef === 'MsgC',
+      ),
+    ).toBe(true);
+    expect(
+      result.fieldDiffs.some(
+        (d) =>
+          d.paramKey ===
+            'ComConfig/ComIPdu/ComTxIPdu/ComTxModeTrue/ComTxMode/ComTxModeTimePeriod' &&
+          d.source === 'Unmapped',
+      ),
+    ).toBe(true);
+  });
+
+  it('maps ComSignal fields deterministically', () => {
+    const msgA = message('MsgA', 'SEND');
+    const signals = [
+      signal('Speed', 'MsgA', {
+        startBit: 7,
+        length: 12,
+        byteOrder: 'big-endian',
+        valueType: 'unsigned',
+      }),
+      signal('Size16', 'MsgA', {
+        startBit: 0,
+        length: 16,
+        byteOrder: 'little-endian',
+        valueType: 'unsigned',
+      }),
+      signal('Real', 'MsgA', {
+        startBit: 0,
+        length: 32,
+        byteOrder: 'little-endian',
+        valueType: 'float',
+      }),
+    ];
+    const result = run([msgA], signals, new Map([['MsgA', 'SEND']]), new Map([['MsgA', 1]]));
+    const speed = signalOf(result, 'MsgA', 'Speed');
+    expect(paramOf(speed, 'ComBitPosition')).toEqual({
+      type: 'integer',
+      value: 12,
+      definitionRef: `${COM_ROOT}/ComConfig/ComIPdu/ComSignal/ComBitPosition`,
+    });
+    expect(paramOf(speed, 'ComBitSize')).toMatchObject({ value: 12 });
+    expect(paramOf(speed, 'ComSignalEndianness')).toMatchObject({ value: 'BIG_ENDIAN' });
+    expect(paramOf(speed, 'ComSignalType')).toMatchObject({ value: 'UINT16' });
+    const size16 = signalOf(result, 'MsgA', 'Size16');
+    expect(paramOf(size16, 'ComBitPosition')).toMatchObject({ type: 'integer', value: 0 });
+    expect(paramOf(size16, 'ComBitSize')).toMatchObject({ value: 16 });
+    expect(paramOf(size16, 'ComSignalEndianness')).toMatchObject({ value: 'LITTLE_ENDIAN' });
+    expect(paramOf(size16, 'ComSignalType')).toMatchObject({ value: 'UINT16' });
+    const real = signalOf(result, 'MsgA', 'Real');
+    expect(paramOf(real, 'ComSignalType')).toMatchObject({ value: 'FLOAT32' });
+  });
+
+  it('nests signals under the IPdu when the signal container candidate is a subcontainer of the IPdu', () => {
+    const result = run(
+      [message('MsgA', 'SEND')],
+      [signal('Speed', 'MsgA')],
+      new Map([['MsgA', 'SEND']]),
+      new Map([['MsgA', 1]]),
+    );
+    const sig = findChild(ipduOf(result, 'MsgA'), 'Speed');
+    expect(sig).toBeDefined();
+    expect(sig?.definitionRef).toBe(`${COM_ROOT}/ComConfig/ComIPdu/ComSignal`);
+  });
+
+  it('nests signals under the ComConfig wrapper for a direct-signal BSWMD layout', () => {
+    const altIndex = buildDbcBswmdDefIndex(
+      new Map([
+        ['Com', buildDirectSignalComModule()],
+        ['CanIf', emptyModule('CanIf')],
+        ['PduR', emptyModule('PduR')],
+      ]),
+    );
+    const context = makeContext(altIndex);
+    const msgA = message('MsgA', 'SEND');
+    const input: ComMapperInput = {
+      relevantMessages: [msgA],
+      signalsByMessageKey: new Map([['MsgA', [signal('Speed', 'MsgA')]]]),
+      directionByMessageKey: new Map([['MsgA', 'SEND']]),
+      handleIds: new Map([['MsgA', 1]]),
+    };
+    const result = mapCom(context, input);
+    const config = comConfigOf(result);
+    const sig = findChild(config, 'Speed');
+    expect(sig).toBeDefined();
+    expect(sig?.definitionRef).toBe(`${COM_ROOT}/ComConfig/ComSignal`);
+    expect(findChild(ipduOf(result, 'MsgA'), 'Speed')).toBeUndefined();
+  });
+
+  it('skips multiplexed signals with one warning each unless the profile opts into plain import', () => {
+    const msgM = message('MsgM', 'SEND');
+    const muxed = [
+      signal('MuxSel', 'MsgM', { multiplex: { kind: 'multiplexor' } }),
+      signal('SigA', 'MsgM', { multiplex: { kind: 'multiplexed', switchValue: 0 } }),
+      signal('SigB', 'MsgM', { multiplex: { kind: 'extended-multiplexed', switchValue: 1 } }),
+    ];
+    const result = run([msgM], muxed, new Map([['MsgM', 'SEND']]), new Map([['MsgM', 1]]));
+    const ipdu = ipduOf(result, 'MsgM');
+    expect(findChild(ipdu, 'MuxSel')).toBeDefined();
+    expect(findChild(ipdu, 'SigA')).toBeUndefined();
+    expect(findChild(ipdu, 'SigB')).toBeUndefined();
+    const multiplexedWarnings = result.warnings.filter((w) => w.code === 'dbc-multiplexed-signal');
+    expect(multiplexedWarnings).toHaveLength(2);
+    expect(multiplexedWarnings.map((w) => w.elementRef)).toEqual(['SigA', 'SigB']);
+  });
+
+  it('imports multiplexed signals as plain when the profile opts in but still warns', () => {
+    const msgM = message('MsgM', 'SEND');
+    const muxed = [signal('SigA', 'MsgM', { multiplex: { kind: 'multiplexed', switchValue: 0 } })];
+    const result = run(
+      [msgM],
+      muxed,
+      new Map([['MsgM', 'SEND']]),
+      new Map([['MsgM', 1]]),
+      withMultiplexOverride(true),
+    );
+    const ipdu = ipduOf(result, 'MsgM');
+    expect(findChild(ipdu, 'SigA')).toBeDefined();
+    expect(result.warnings.filter((w) => w.code === 'dbc-multiplexed-signal')).toHaveLength(1);
+  });
+
+  it('records Unmapped field diffs for factor/offset/min/max/unit without warnings', () => {
+    const msgA = message('MsgA', 'SEND');
+    const sig = signal('Speed', 'MsgA', {
+      factor: 2,
+      offset: 1,
+      minimum: 0,
+      maximum: 100,
+      unit: 'km/h',
+    });
+    const result = run([msgA], [sig], new Map([['MsgA', 'SEND']]), new Map([['MsgA', 1]]));
+    const unmapped = result.fieldDiffs.filter(
+      (d): d is MapperFieldDiff & { source: 'Unmapped' } =>
+        d.source === 'Unmapped' && d.warningCodes === undefined,
+    );
+    const keys = unmapped.map((d) => d.paramKey);
+    expect(keys).toContain('ComConfig/ComIPdu/ComSignal/factor');
+    expect(keys).toContain('ComConfig/ComIPdu/ComSignal/offset');
+    expect(keys).toContain('ComConfig/ComIPdu/ComSignal/minimum');
+    expect(keys).toContain('ComConfig/ComIPdu/ComSignal/maximum');
+    expect(keys).toContain('ComConfig/ComIPdu/ComSignal/unit');
+    expect(result.warnings).toHaveLength(0);
+  });
+
+  it('gives every generated param a definitionRef and writes nothing when the BSWMD definition is missing', () => {
+    const msgA = message('MsgA', 'SEND', { GenMsgSendType: 'CYCLIC', GenMsgCycleTime: 100 });
+    const result = run(
+      [msgA],
+      [signal('Speed', 'MsgA')],
+      new Map([['MsgA', 'SEND']]),
+      new Map([['MsgA', 1]]),
+    );
+    const refs: string[] = [];
+    collectDefinitionRefs(result.value, refs);
+    expect(refs.length).toBeGreaterThan(0);
+    for (const ref of refs) {
+      expect(ref).toMatch(/^\/AUTOSAR_R22\/EcucDefs\/Com\//);
+    }
+
+    const brokenIndex = buildDbcBswmdDefIndex(
+      new Map([
+        [
+          'Com',
+          buildComModule(standardSignalParams().filter((p) => p.shortName !== 'ComSignalType')),
+        ],
+        ['CanIf', emptyModule('CanIf')],
+        ['PduR', emptyModule('PduR')],
+      ]),
+    );
+    const context = makeContext(brokenIndex);
+    const input: ComMapperInput = {
+      relevantMessages: [msgA],
+      signalsByMessageKey: new Map([['MsgA', [signal('Speed', 'MsgA')]]]),
+      directionByMessageKey: new Map([['MsgA', 'SEND']]),
+      handleIds: new Map([['MsgA', 1]]),
+    };
+    const result2 = mapCom(context, input);
+    expect(paramOf(signalOf(result2, 'MsgA', 'Speed'), 'ComSignalType')).toBeUndefined();
+    expect(result2.warnings.some((w) => w.code === 'dbc-bswmd-def-missing')).toBe(true);
+  });
+
+  it('emits one dbc-bswmd-def-missing warning and no partial ComTxMode chain when a chain container is missing', () => {
+    const brokenIndex = buildDbcBswmdDefIndex(
+      new Map([
+        ['Com', buildComModule(standardSignalParams(), false)],
+        ['CanIf', emptyModule('CanIf')],
+        ['PduR', emptyModule('PduR')],
+      ]),
+    );
+    const context = makeContext(brokenIndex);
+    const msgA = message('MsgA', 'SEND', { GenMsgSendType: 'CYCLIC', GenMsgCycleTime: 100 });
+    const input: ComMapperInput = {
+      relevantMessages: [msgA],
+      signalsByMessageKey: new Map(),
+      directionByMessageKey: new Map([['MsgA', 'SEND']]),
+      handleIds: new Map([['MsgA', 1]]),
+    };
+    const result = mapCom(context, input);
+    expect(findChild(ipduOf(result, 'MsgA'), 'ComTxIPdu')).toBeUndefined();
+    expect(result.warnings.filter((w) => w.code === 'dbc-bswmd-def-missing')).toHaveLength(1);
+  });
+
+  it('anchors field diffs to instance paths', () => {
+    const msgA = message('MsgA', 'SEND', { GenMsgSendType: 'CYCLIC', GenMsgCycleTime: 100 });
+    const result = run(
+      [msgA],
+      [signal('Speed', 'MsgA', { startBit: 7, length: 12, byteOrder: 'big-endian' })],
+      new Map([['MsgA', 'SEND']]),
+      new Map([['MsgA', 1]]),
+    );
+    const directionDiff = result.fieldDiffs.find(
+      (d) => d.paramKey === 'ComConfig/ComIPdu/ComIPduDirection',
+    );
+    expect(directionDiff?.containerPath).toBe('/Com/ComConfig/ComIPdu/MsgA');
+    const bitPositionDiff = result.fieldDiffs.find(
+      (d) => d.paramKey === 'ComConfig/ComIPdu/ComSignal/ComBitPosition',
+    );
+    expect(bitPositionDiff?.containerPath).toBe('/Com/ComConfig/ComIPdu/MsgA/ComSignal/Speed');
+    const modeDiff = result.fieldDiffs.find((d) => d.paramKey.endsWith('ComTxModeMode'));
+    expect(modeDiff?.containerPath).toBe(
+      '/Com/ComConfig/ComIPdu/MsgA/ComTxIPdu/ComTxModeTrue/ComTxMode',
+    );
+  });
+});
