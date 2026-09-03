@@ -322,6 +322,7 @@ export async function odxImportCommitHandler(
         baseContainers,
         currentContainers,
         incomingContainers,
+        removedCategoryLabel: 'removed-in-odx',
         decisions,
       });
       mergedRows.push({ module: mergedModule, rows });

@@ -436,6 +436,7 @@ export async function odxImportPreviewHandler(
       rows.push(
         ...classifyImportRows({
           module: moduleShortName,
+          removedCategoryLabel: 'removed-in-odx',
           manifestEntries: baseEntries,
           currentContainers: currentHashes,
           incomingContainers: incomingHashes,
