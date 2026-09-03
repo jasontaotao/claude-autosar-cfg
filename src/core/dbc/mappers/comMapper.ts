@@ -66,11 +66,10 @@ function computePeriodSeconds(message: DbmMessage): number | undefined {
  */
 function mapSignal(
   context: DbcMapperContext,
-  ipduKey: string,
   signalKey: string,
-  message: DbmMessage,
   signal: DbmSignal,
   comProfile: ComProfile,
+  signalBasePath: string,
 ): { readonly container: ArxmlContainer } | undefined {
   if (signal.multiplex.kind === 'multiplexed' || signal.multiplex.kind === 'extended-multiplexed') {
     pushWarning(
@@ -174,10 +173,12 @@ function mapSignal(
     recordUnmappedDiff(context, 'Com', `${signalKey}/unit`, signal.unit);
   }
 
-  const signalInstancePath = signalKey.startsWith(`${ipduKey}/`)
-    ? `/Com/${ipduKey}/${message.key}/${signalKey.slice(ipduKey.length + 1)}/${signal.key}`
-    : `/Com/${signalKey}/${signal.key}`;
-  reconcileFieldDiffRange(context, diffStart, context.fieldDiffs.length, signalInstancePath);
+  reconcileFieldDiffRange(
+    context,
+    diffStart,
+    context.fieldDiffs.length,
+    `${signalBasePath}/${signal.key}`,
+  );
 
   return { container: { ...signalContainer, params } };
 }
@@ -191,6 +192,7 @@ function mapTxModeChain(
   ipduKey: string,
   message: DbmMessage,
   comProfile: ComProfile,
+  ipduInstancePath: string,
 ): ArxmlContainer | undefined {
   const chainKeys = TX_MODE_CHAIN_KEYS.map((suffix) => `${ipduKey}/${suffix}`);
   const missing = chainKeys.find((key) => !context.index.Com.containerPath.has(key));
@@ -261,7 +263,7 @@ function mapTxModeChain(
     }
   }
 
-  const chainInstancePath = `/Com/${ipduKey}/${message.key}/ComTxIPdu/ComTxModeTrue/ComTxMode`;
+  const chainInstancePath = `${ipduInstancePath}/ComTxIPdu/ComTxModeTrue/ComTxMode`;
   reconcileFieldDiffRange(context, diffStart, context.fieldDiffs.length, chainInstancePath);
 
   return {
@@ -281,11 +283,12 @@ function mapMessage(
   signalKey: string | undefined,
   message: DbmMessage,
   comProfile: ComProfile,
+  instanceBase: string,
 ): ArxmlContainer | undefined {
   const ipdu = makeContainer(context, 'Com', ipduKey, message.key);
   if (ipdu === undefined) return undefined;
 
-  const ipduInstancePath = `/Com/${ipduKey}/${message.key}`;
+  const ipduInstancePath = `${instanceBase}/${message.key}`;
   const ipduDiffStart = context.fieldDiffs.length;
 
   let params: Record<string, ParamValue> = {};
@@ -329,15 +332,15 @@ function mapMessage(
     recordUnmappedDiff(context, 'Com', `${ipduKey}/ComHandleId`, undefined);
   }
 
-  // IPduDLC 只在 BSWMD 声明时生成（未声明不告警，仅无该字段）。
-  if (context.index.Com.paramDef.has(`${ipduKey}/IPduDLC`)) {
+  // IPduDLC 只在 Profile 规则声明时生成（未声明不告警，仅无该字段）。
+  if (findRule(comProfile, 'IPduDLC') !== undefined) {
     const dlcParam = makeParam(context, 'Com', `${ipduKey}/IPduDLC`, message.dlc, 'Auto');
     if (dlcParam !== undefined) params = { ...params, IPduDLC: dlcParam };
   }
 
   const txModeStart = context.fieldDiffs.length;
   if (direction === 'SEND') {
-    const chain = mapTxModeChain(context, ipduKey, message, comProfile);
+    const chain = mapTxModeChain(context, ipduKey, message, comProfile, ipduInstancePath);
     if (chain !== undefined) children = [...children, chain];
   }
   // IPdu 自身参数的 diff 锚定到 IPdu 实例路径（TxMode 链内部已自行锚定）。
@@ -346,7 +349,7 @@ function mapMessage(
   const nestedSignals = signalKey !== undefined && signalKey.startsWith(`${ipduKey}/`);
   if (nestedSignals) {
     for (const signal of input.signalsByMessageKey.get(message.key) ?? []) {
-      const built = mapSignal(context, ipduKey, signalKey, message, signal, comProfile);
+      const built = mapSignal(context, signalKey, signal, comProfile, ipduInstancePath);
       if (built !== undefined) children = [...children, built.container];
     }
   }
@@ -400,10 +403,14 @@ export function mapCom(
     input.relevantMessages.length > 0 && wrapperKey !== undefined
       ? makeContainer(context, 'Com', wrapperKey, lastSegment(wrapperKey))
       : undefined;
+  // 实例路径基座：wrapper 存在时为 `/Com/<wrapper.shortName>`，否则 `/Com`。
+  // 字段 diff 的 containerPath 必须与 collectImportContainers 的实例路径一致
+  // （RULING 10），不能嵌入 BSWMD definition spine 段。
+  const instanceBase = wrapper === undefined ? '/Com' : `/Com/${wrapper.shortName}`;
 
   let wrapperChildren: readonly ArxmlElement[] = [];
   for (const message of input.relevantMessages) {
-    const ipdu = mapMessage(context, input, ipduKey, signalKey, message, comProfile);
+    const ipdu = mapMessage(context, input, ipduKey, signalKey, message, comProfile, instanceBase);
     if (ipdu !== undefined) wrapperChildren = [...wrapperChildren, ipdu];
   }
 
@@ -411,7 +418,7 @@ export function mapCom(
   if (signalKey !== undefined && !signalKey.startsWith(`${ipduKey}/`)) {
     for (const message of input.relevantMessages) {
       for (const signal of input.signalsByMessageKey.get(message.key) ?? []) {
-        const built = mapSignal(context, ipduKey, signalKey, message, signal, comProfile);
+        const built = mapSignal(context, signalKey, signal, comProfile, instanceBase);
         if (built !== undefined) wrapperChildren = [...wrapperChildren, built.container];
       }
     }

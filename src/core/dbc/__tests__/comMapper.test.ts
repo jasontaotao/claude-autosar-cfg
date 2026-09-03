@@ -463,6 +463,41 @@ describe('mapCom', () => {
     expect(paramOf(txModeOf(result, 'MsgM'), 'ComTxModeMode')).toMatchObject({ value: 'MIXED' });
   });
 
+  it('maps NONE to DIRECT via the default enum map with Auto source', () => {
+    const result = run(
+      [message('MsgN', 'SEND', { GenMsgSendType: 'NONE' })],
+      [],
+      new Map([['MsgN', 'SEND']]),
+      new Map([['MsgN', 1]]),
+    );
+    expect(paramOf(txModeOf(result, 'MsgN'), 'ComTxModeMode')).toEqual({
+      type: 'enum',
+      value: 'DIRECT',
+      definitionRef: `${COM_ROOT}/ComConfig/ComIPdu/ComTxIPdu/ComTxModeTrue/ComTxMode/ComTxModeMode`,
+    });
+    const diff = result.fieldDiffs.find((d) => d.paramKey.endsWith('ComTxModeMode'));
+    expect(diff?.source).toBe('Auto');
+  });
+
+  it('keeps the ComTxMode chain hollow and records an Unmapped diff when GenMsgSendType is missing', () => {
+    const result = run(
+      [message('MsgX', 'SEND')],
+      [],
+      new Map([['MsgX', 'SEND']]),
+      new Map([['MsgX', 1]]),
+    );
+    const txMode = txModeOf(result, 'MsgX');
+    expect(txMode).toBeDefined();
+    expect(paramOf(txMode, 'ComTxModeMode')).toBeUndefined();
+    expect(
+      result.fieldDiffs.some(
+        (d) =>
+          d.paramKey === 'ComConfig/ComIPdu/ComTxIPdu/ComTxModeTrue/ComTxMode/ComTxModeMode' &&
+          d.source === 'Unmapped',
+      ),
+    ).toBe(true);
+  });
+
   it('leaves ComTxModeTimePeriod Unmapped with a warning when cycle time is missing for PERIODIC/MIXED', () => {
     const result = run(
       [message('MsgC', 'SEND', { GenMsgSendType: 'CYCLIC' })],
@@ -562,6 +597,15 @@ describe('mapCom', () => {
     expect(sig).toBeDefined();
     expect(sig?.definitionRef).toBe(`${COM_ROOT}/ComConfig/ComSignal`);
     expect(findChild(ipduOf(result, 'MsgA'), 'Speed')).toBeUndefined();
+    // RULING 10: direct-signal field diffs anchor to the instance path.
+    const directionDiff = result.fieldDiffs.find(
+      (d) => d.paramKey === 'ComConfig/ComIPdu/ComIPduDirection',
+    );
+    expect(directionDiff?.containerPath).toBe('/Com/ComConfig/MsgA');
+    const bitPositionDiff = result.fieldDiffs.find(
+      (d) => d.paramKey === 'ComConfig/ComSignal/ComBitPosition',
+    );
+    expect(bitPositionDiff?.containerPath).toBe('/Com/ComConfig/Speed');
   });
 
   it('skips multiplexed signals with one warning each unless the profile opts into plain import', () => {
@@ -688,14 +732,12 @@ describe('mapCom', () => {
     const directionDiff = result.fieldDiffs.find(
       (d) => d.paramKey === 'ComConfig/ComIPdu/ComIPduDirection',
     );
-    expect(directionDiff?.containerPath).toBe('/Com/ComConfig/ComIPdu/MsgA');
+    expect(directionDiff?.containerPath).toBe('/Com/ComConfig/MsgA');
     const bitPositionDiff = result.fieldDiffs.find(
       (d) => d.paramKey === 'ComConfig/ComIPdu/ComSignal/ComBitPosition',
     );
-    expect(bitPositionDiff?.containerPath).toBe('/Com/ComConfig/ComIPdu/MsgA/ComSignal/Speed');
+    expect(bitPositionDiff?.containerPath).toBe('/Com/ComConfig/MsgA/Speed');
     const modeDiff = result.fieldDiffs.find((d) => d.paramKey.endsWith('ComTxModeMode'));
-    expect(modeDiff?.containerPath).toBe(
-      '/Com/ComConfig/ComIPdu/MsgA/ComTxIPdu/ComTxModeTrue/ComTxMode',
-    );
+    expect(modeDiff?.containerPath).toBe('/Com/ComConfig/MsgA/ComTxIPdu/ComTxModeTrue/ComTxMode');
   });
 });
