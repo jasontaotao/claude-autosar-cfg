@@ -12,9 +12,8 @@
  */
 
 import type { ArxmlContainer, ArxmlElement, ArxmlModule, ParamValue } from '../../arxml/types.js';
-import type { DbmMessage, DbmSignal, DbcWarningCode } from '../dbm.js';
-import type { DbcImportModule } from '../bswmdDefIndex.js';
-import type { ComProfile, CommonMappingRule } from '../profile.js';
+import type { DbmMessage, DbmSignal } from '../dbm.js';
+import type { ComProfile } from '../profile.js';
 import { DEFAULT_COM_TX_MODE_ENUM_MAP } from '../profile.js';
 import { comSignalType, convertComBitPosition, resolveContainerKey } from './transforms.js';
 import {
@@ -24,6 +23,15 @@ import {
   type MapperFieldDiff,
   type MapperResult,
 } from './types.js';
+import {
+  findRule,
+  lastSegment,
+  parentKeyOf,
+  pushWarning,
+  recordUnmappedDiff,
+  reconcileFieldDiffRange,
+  resultOf,
+} from './helpers.js';
 
 export interface ComMapperInput {
   readonly relevantMessages: readonly DbmMessage[];
@@ -38,88 +46,6 @@ const TX_MODE_CHAIN_KEYS = [
   'ComTxIPdu/ComTxModeTrue',
   'ComTxIPdu/ComTxModeTrue/ComTxMode',
 ] as const;
-
-/**
- * 把 context 的 mutable `warnings` / `fieldDiffs` 打包成不可变 `MapperResult`。
- * 绝不把 context 本身暴露出去。
- */
-function resultOf(context: DbcMapperContext, module: ArxmlModule): MapperResult<ArxmlModule> {
-  return {
-    value: module,
-    warnings: [...context.warnings],
-    fieldDiffs: [...context.fieldDiffs],
-  };
-}
-
-function pushWarning(
-  context: DbcMapperContext,
-  code: DbcWarningCode,
-  elementRef: string,
-  message: string,
-): void {
-  context.warnings.push({ code, elementRef, message });
-}
-
-/** definitionKey 的容器部分（BSWMD spine 语义，§4.2）。 */
-function containerPart(definitionKey: string): string {
-  const slash = definitionKey.lastIndexOf('/');
-  return slash === -1 ? definitionKey : definitionKey.slice(0, slash);
-}
-
-/**
- * 记录一条 source=Unmapped 的字段 diff（无 warning）。用于 BSWMD 未声明 /
- * 无法映射的字段（§7.2.3 物理转换参数、缺失 attribute 的声明字段等）。
- */
-function recordUnmappedDiff(
-  context: DbcMapperContext,
-  moduleName: DbcImportModule,
-  definitionKey: string,
-  incoming: string | number | boolean | undefined,
-): void {
-  context.fieldDiffs.push({
-    moduleName,
-    containerPath: containerPart(definitionKey),
-    paramKey: definitionKey,
-    ...(incoming !== undefined && { incoming }),
-    source: 'Unmapped',
-  });
-}
-
-/**
- * 把 `[fromIndex, toIndex)` 区间内的字段 diff 的 containerPath 重写到实例路径。
- * makeParam 记录的 containerPath 是 definition 级路径（Task 6 约定）；本 mapper
- * 在生成每个实例容器后调用此函数，使 preview 的 diff 锚定到实例路径
- * （如 `/Com/ComConfig/ComIPdu/EngineMsg/ComSignal/Speed`）。
- */
-function reconcileFieldDiffRange(
-  context: DbcMapperContext,
-  fromIndex: number,
-  toIndex: number,
-  instancePath: string,
-): void {
-  for (let i = fromIndex; i < toIndex; i += 1) {
-    const diff = context.fieldDiffs[i];
-    if (diff !== undefined) {
-      context.fieldDiffs[i] = { ...diff, containerPath: instancePath };
-    }
-  }
-}
-
-/** key 的父级 spine key：`ComConfig/ComIPdu` → `ComConfig`；无斜杠返回 undefined。 */
-function parentKeyOf(key: string): string | undefined {
-  const slash = key.lastIndexOf('/');
-  return slash === -1 ? undefined : key.slice(0, slash);
-}
-
-function lastSegment(key: string): string {
-  const slash = key.lastIndexOf('/');
-  return slash === -1 ? key : key.slice(slash + 1);
-}
-
-/** 按 definitionKey 找 Profile 规则（R22 Profile 内 definitionKey 唯一）。 */
-function findRule(comProfile: ComProfile, definitionKey: string): CommonMappingRule | undefined {
-  return comProfile.parameters.find((rule) => rule.definitionKey === definitionKey);
-}
 
 /** GenMsgCycleTime（DBC 毫秒）→ 秒。缺失 / 非有限 / 负数返回 undefined。 */
 function computePeriodSeconds(message: DbmMessage): number | undefined {
