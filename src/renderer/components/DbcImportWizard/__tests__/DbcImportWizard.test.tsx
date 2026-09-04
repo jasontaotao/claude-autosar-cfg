@@ -456,6 +456,21 @@ describe('DbcImportWizard (4-step full import)', () => {
     expect(screen.getByTestId('dbc-wizard-profile-id').textContent).toContain('autosar-r22-can');
   });
 
+  it('pre-fills the PduId policy inputs with the profile defaults', async () => {
+    const harness = createHarness();
+    await driveToPolicyStep(harness);
+    const txBase = screen.getByTestId('dbc-wizard-pdu-tx-base') as HTMLInputElement;
+    const rxBase = screen.getByTestId('dbc-wizard-pdu-rx-base') as HTMLInputElement;
+    const step = screen.getByTestId('dbc-wizard-pdu-step') as HTMLInputElement;
+    const order = screen.getByTestId('dbc-wizard-pdu-order') as HTMLSelectElement;
+    // DEFAULT_PDU_ID_POLICY (profile.ts): txBase 0x0000, rxBase 0x1000,
+    // step 1, order 'document-order'. 用户无需手工填写即可带默认策略继续。
+    expect(txBase.value).toBe('0');
+    expect(rxBase.value).toBe('4096');
+    expect(step.value).toBe('1');
+    expect(order.value).toBe('document-order');
+  });
+
   it('groups rows by Com/CanIf/PduR and sorts each group by path', async () => {
     const harness = createHarness();
     await driveToPreviewStep(harness);

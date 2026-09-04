@@ -24,7 +24,7 @@
 
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 
-import { AUTOSAR_R22_CAN_PROFILE_ID } from '@core/dbc/profile.js';
+import { AUTOSAR_R22_CAN_PROFILE_ID, DEFAULT_PDU_ID_POLICY } from '@core/dbc/profile.js';
 import type { PduIdPolicy, UpperLayerNamingPolicy } from '@core/dbc/profile.js';
 import { t, type Locale } from '@shared/i18n/index.js';
 import type {
@@ -115,6 +115,9 @@ function initialState(): DbcWizardState {
   return {
     step: 'source-target',
     status: 'idle',
+    // 预填 profile 默认 PduId 策略：用户不手动填写时输入框显示
+    // 0 / 4096 / 1 / document-order，服务端对 undefined override 回落同一默认值。
+    pduIdPolicy: DEFAULT_PDU_ID_POLICY,
     decisions: new Map(),
     seq: 0,
   };
