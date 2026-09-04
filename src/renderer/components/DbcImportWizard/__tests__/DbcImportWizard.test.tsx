@@ -29,6 +29,9 @@
 //      counts; preview/commit errors render localized messages only
 //      (no raw stack text).
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -559,6 +562,16 @@ describe('DbcImportWizard (4-step full import)', () => {
     expect(warningsContainer.className).toContain('dbc-wizard-warnings-scroll');
     expect(rowsContainer.contains(commitButton)).toBe(false);
     expect(warningsContainer.contains(commitButton)).toBe(false);
+  });
+
+  it('does not shrink module groups inside the scroll containers (PduR stays reachable)', () => {
+    // 回归守卫：jsdom 无法渲染 flex 布局，此处直接锁定 CSS 规则。根因：
+    // rows-scroll 是 flex column，子项 group 若允许 flex-shrink:1 会被压缩，
+    // 配合 group 自身 overflow:hidden 把 DOM 末尾的 PduR 分组裁剪掉，滚动条
+    // 永不出现。flex-shrink:0 让超高转交给 rows-scroll 的 overflow:auto。
+    const css = readFileSync(resolve(__dirname, '../DbcImportWizard.css'), 'utf8');
+    expect(css).toMatch(/\.dbc-wizard-group\s*{[^}]*flex-shrink:\s*0/);
+    expect(css).toMatch(/\.dbc-wizard-warning-group-wrap\s*{[^}]*flex-shrink:\s*0/);
   });
 
   it('defaults: added/updated → import; locally-modified/conflict/removed-in-dbc → keep-local', async () => {

@@ -329,6 +329,12 @@
   padding-right: 0.2rem;
 }
 
+/* 同 rows：warning group 保持自然高度，超高时交给 warnings-scroll 滚动，
+   而不是被 flex 压缩裁剪。 */
+.dbc-wizard-warning-group-wrap {
+  flex-shrink: 0;
+}
+
 .dbc-wizard-rows-scroll {
   flex: 1 1 auto;
   min-height: 0;
@@ -336,6 +342,13 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+}
+
+/* group 保持自然高度：flex column 下若允许收缩，大表会被压缩并被
+   .dbc-wizard-group 的 overflow:hidden 裁剪（PduR 分组被挤出可视区、
+   滚动条永不出现）。flex-shrink:0 让溢出转交给 rows-scroll 滚动。 */
+.dbc-wizard-group {
+  flex-shrink: 0;
 }
 
 .dbc-wizard-warning-group {
