@@ -23,8 +23,12 @@
  * 2) the reference's destKind matches the ECUC container-value space
  *    (`ECUC-CONTAINER-VALUE`, the DEST the serializer writes for VALUE-REFs),
  * 3) the target container actually exists in the generated trees.
- * Any violation → reference omitted + `dbc-reference-missing` warning + an
- * Error field diff (`source: 'Error'`) — never a silent success.
+ * Violations are never a silent success:
+ * - destKind outside the ECUC container-value space (EcuC PduCollection
+ *   boundary) → reference omitted + `dbc-reference-missing` + field diff
+ *   `source: 'Unmapped'` (user completes later in the EcuC layer, §7.6).
+ * - missing target container (real resolve failure) → reference omitted +
+ *   `dbc-reference-missing` + field diff `source: 'Error'`.
  *
  * HandleId fallback (§7.6): when the reference defs are absent but the
  * `PduRSrcPduHandleId` / `PduRDestPduHandleId` params are declared, handle
@@ -167,13 +171,14 @@ function buildSideValue(
     return params;
   }
   if (definition.destKind !== ECUC_CONTAINER_VALUE_DEST) {
-    // destKind 不在 ECUC container value 域（EcuC PduCollection 边界，§7.6）→ 省略。
+    // destKind 不在 ECUC container value 域（EcuC PduCollection 边界，§7.6）→
+    // 省略，字段标 Unmapped（用户后续 EcuC 层手工补齐），非解析失败。
     context.fieldDiffs.push({
       moduleName: 'PduR',
       containerPath: parentKeyOf(refKey) ?? '',
       paramKey: refKey,
       incoming: targetPath,
-      source: 'Error',
+      source: 'Unmapped',
       warningCodes: ['dbc-reference-missing'],
     });
     pushWarning(

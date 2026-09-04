@@ -575,7 +575,8 @@ describe('mapDbmToEcuc — reference destKind validation', () => {
     const srcRefDiff = result.fieldDiffsByModule
       .get('PduR')
       ?.find((d) => d.paramKey === 'PduRRoutingPaths/PduRRoutingPath/PduRSrcPdu/PduRSrcPduRef');
-    expect(srcRefDiff?.source).toBe('Error');
+    // spec §7.6 EcuC-Pdu 边界：destKind 不匹配 → Unmapped（用户 EcuC 层手工补齐）。
+    expect(srcRefDiff?.source).toBe('Unmapped');
     expect(srcRefDiff?.warningCodes).toContain('dbc-reference-missing');
     // 同一条 message 的 dest 侧引用不受影响，仍正常生成。
     const destPdu = containerAt(
@@ -611,7 +612,7 @@ describe('mapDbmToEcuc — reference destKind validation', () => {
     const srcRefDiff = result.fieldDiffsByModule
       .get('PduR')
       ?.find((d) => d.paramKey === 'PduRRoutingPaths/PduRRoutingPath/PduRSrcPdu/PduRSrcPduRef');
-    expect(srcRefDiff?.source).toBe('Error');
+    expect(srcRefDiff?.source).toBe('Unmapped');
   });
 });
 
@@ -734,11 +735,12 @@ describe('mapDbmToEcuc — result shape', () => {
     const result = mapDbmToEcuc(makeRequest({ dbm: makeDbm([txMsg]) }));
 
     expect([...result.fieldDiffsByModule.keys()].sort()).toEqual(['CanIf', 'Com', 'PduR']);
-    const comContainerPaths = new Set(result.containerPathByModule.get('Com')?.values());
+    // containerPathByModule 以实例路径为 key（与 collectImportContainers 对齐）。
+    const comContainerPaths = new Set(result.containerPathByModule.get('Com')?.keys());
     expect(comContainerPaths.has('/Com/ComConfig/EngineMsg')).toBe(true);
-    const canIfContainerPaths = new Set(result.containerPathByModule.get('CanIf')?.values());
+    const canIfContainerPaths = new Set(result.containerPathByModule.get('CanIf')?.keys());
     expect(canIfContainerPaths.has('/CanIf/CanIfConfig/EngineMsg')).toBe(true);
-    const pduRContainerPaths = new Set(result.containerPathByModule.get('PduR')?.values());
+    const pduRContainerPaths = new Set(result.containerPathByModule.get('PduR')?.keys());
     expect(pduRContainerPaths.has('/PduR/PduRRoutingPaths/EngineMsg')).toBe(true);
 
     // 每个 field diff 的 containerPath 都是生成树中的真实实例路径（RULING 10）：
@@ -749,6 +751,23 @@ describe('mapDbmToEcuc — result shape', () => {
         expect(tree.has(diff.containerPath)).toBe(true);
       }
     }
+  });
+
+  it('keeps every message instance in containerPathByModule even when they share a definition key', () => {
+    const dbm = makeDbm([message('EngineMsg', 'ECM', []), message('GearMsg', 'TCM', ['ECM'])]);
+    const result = mapDbmToEcuc(makeRequest({ dbm }));
+    // 两条 message 共享同一 ComIPdu / CanIf PDU / PduRRoutingPath 定义，
+    // 但各自的实例路径都必须出现在 map 中（§8.1 preview 行按实例路径分组，
+    // 不能因 definition spine key 折叠而丢行）。
+    const comPaths = new Set(result.containerPathByModule.get('Com')?.keys());
+    expect(comPaths.has('/Com/ComConfig/EngineMsg')).toBe(true);
+    expect(comPaths.has('/Com/ComConfig/GearMsg')).toBe(true);
+    const canIfPaths = new Set(result.containerPathByModule.get('CanIf')?.keys());
+    expect(canIfPaths.has('/CanIf/CanIfConfig/EngineMsg')).toBe(true);
+    expect(canIfPaths.has('/CanIf/CanIfConfig/GearMsg')).toBe(true);
+    const pduRPaths = new Set(result.containerPathByModule.get('PduR')?.keys());
+    expect(pduRPaths.has('/PduR/PduRRoutingPaths/EngineMsg')).toBe(true);
+    expect(pduRPaths.has('/PduR/PduRRoutingPaths/GearMsg')).toBe(true);
   });
 
   it('merges mapper, assignPduIds and DBM parse warnings into one ordered list', () => {
@@ -778,6 +797,12 @@ describe('mapDbmToEcuc — result shape', () => {
     const pdu = containerAt(moduleOf(result, 'CanIf'), '/CanIf/CanIfConfig/EngineMsg');
     expect(paramOf(pdu, 'CanIfTxPduId')).toBeUndefined();
     expect(result.warnings.some((w) => w.code === 'dbc-pdu-id-conflict')).toBe(true);
+    // assignPduIds 与 mapCanIf 都检测同一冲突 → facade 按 (code, elementRef) 去重，
+    // 用户可见只出现一次。
+    const conflicts = result.warnings.filter(
+      (w) => w.code === 'dbc-pdu-id-conflict' && w.elementRef === 'EngineMsg',
+    );
+    expect(conflicts).toHaveLength(1);
   });
 });
 

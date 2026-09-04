@@ -19,12 +19,14 @@
  * 返回：
  * - `modules`：Com / CanIf / PduR 三个 ArxmlModule（immutable）。
  * - `warnings`：mapper warnings（Com → CanIf → PduR 顺序）+ assignPduIds
- *   warnings + `dbm.warnings`（解析期）。不跨来源去重（各来源互斥）。
+ *   warnings + `dbm.warnings`（解析期）。合并时按 `(code, elementRef)` 去重
+ *   —— assignPduIds 与 mapCanIf 会对同一存量 id 冲突各 emit 一条
+ *   `dbc-pdu-id-conflict`，用户可见只保留第一条。
  * - `stats`：§8.1 — messages/signals 为解析总量；skippedIrrelevantMessages
  *   来自相关性过滤；skippedMultiplexedSignals 用与 Com mapper 相同的规则从
  *   `dbm.signals` 确定性重推（只统计相关 message 中的 muxed 信号）。
  * - `fieldDiffsByModule` / `containerPathByModule`：按模块分组的字段 diff 与
- *   「definition containerKey → 生成实例路径」映射（merge 层按实例路径分组）。
+ *   「实例路径 → definition containerKey」映射（merge 层按实例路径分组）。
  *
  * Design source: docs/superpowers/specs/2026-09-03-dbc-full-import-design.md
  * §7 (mapping pipeline) + §8.1 (stats / field diffs)。
@@ -211,9 +213,9 @@ export function mapDbmToEcuc(request: MapDbmToEcucRequest): MapDbmToEcucResult {
     ['PduR', pduRResult.value],
   ]);
 
-  // containerPathByModule：definition containerKey → 生成的实例路径，
-  // 每个生成实例一条（相同 key 的多个实例按生成顺序排列）。merge 层按
-  // collectImportContainers 的实例路径分组行，本映射提供 key↔path 对应。
+  // containerPathByModule：实例路径 → definition containerKey。key 与
+  // collectImportContainers 的实例路径完全对齐（§8.1 preview 行按实例路径
+  // 分组），value 是该实例的 spine key 供显示。同 definition 多实例各占一行。
   const containerPathByModule: MapDbmToEcucResult['containerPathByModule'] = new Map([
     ['Com', messageContainerPaths(comResult.value, relevantMessageKeys)],
     ['CanIf', messageContainerPaths(canIfResult.value, relevantMessageKeys)],
@@ -235,13 +237,15 @@ export function mapDbmToEcuc(request: MapDbmToEcucRequest): MapDbmToEcucResult {
     ),
   };
 
-  // warning 合并规则（不跨来源去重）：mapper warnings（Com → CanIf → PduR）
-  // + assignPduIds warnings + DBM 解析期 warnings。各来源的 element 互斥。
-  const warnings: readonly DbmWarning[] = [
+  // warning 合并规则：mapper warnings（Com → CanIf → PduR）+ assignPduIds
+  // warnings + DBM 解析期 warnings，按 `(code, elementRef)` 去重保留第一条。
+  // assignPduIds 与 mapCanIf 对同一存量 id 冲突会各 emit 一条
+  // `dbc-pdu-id-conflict`，去重后用户可见只出现一次。
+  const warnings: readonly DbmWarning[] = dedupeWarnings([
     ...context.warnings,
     ...assigned.warnings,
     ...dbm.warnings,
-  ];
+  ]);
 
   return {
     modules,
@@ -256,9 +260,27 @@ export function mapDbmToEcuc(request: MapDbmToEcucRequest): MapDbmToEcucResult {
 const EMPTY_ID_SET: ReadonlySet<number> = new Set<number>();
 
 /**
- * 模块树中 message 级实例：containerKey（该实例的 definition spine key，由
- * definitionRef 剥离模块根前缀获得）→ 实例路径，按树序。每个生成实例一条
- * 记录；merge 层按实例路径分组行，本映射提供 definition key ↔ 实例路径。
+ * 按 `(code, elementRef)` 去重 warning，保留首次出现的条目（确定性：依赖输入
+ * 顺序）。用于消除 assignPduIds 与 mapCanIf 对同一存量 id 冲突的重复 emit。
+ */
+function dedupeWarnings(warnings: readonly DbmWarning[]): readonly DbmWarning[] {
+  const seen = new Set<string>();
+  const result: DbmWarning[] = [];
+  for (const warning of warnings) {
+    const key = `${warning.code}|${warning.elementRef}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(warning);
+  }
+  return result;
+}
+
+/**
+ * 模块树中 message 级实例：实例路径 → definition containerKey（spine key）。
+ * key 直接取自 collectImportContainers 的实例路径（与 §8.1 merge 层分组 key
+ * 完全对齐），value 由 definitionRef 剥离模块根前缀获得。同 definition 的
+ * 多个 message 实例（如 EngineMsg / GearMsg 共享 ComConfig/ComIPdu）各占一行，
+ * 绝不折叠。
  */
 function messageContainerPaths(
   module: ArxmlModule,
@@ -275,7 +297,7 @@ function messageContainerPaths(
     const spine = instance.definitionRef.slice(
       instance.definitionRef.lastIndexOf(moduleSegment) + moduleSegment.length,
     );
-    result.set(spine, path);
+    result.set(path, spine);
   }
   return result;
 }
