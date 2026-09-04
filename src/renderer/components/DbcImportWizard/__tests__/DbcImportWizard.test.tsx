@@ -380,15 +380,28 @@ describe('DbcImportWizard (4-step full import)', () => {
 
     // Stale-response drop: two rapid changes; the FIRST request resolves
     // AFTER the second, but the wizard must keep the LAST request's data.
+    // The two responses carry DIFFERENT data (A = empty rows, B = one PduR
+    // row) so this test actually proves the seq guard: if the stale
+    // response A were applied last, the preview step would render no rows.
     const gate: (() => Promise<void>)[] = [];
+    let mappingCall = 0;
     const gatedPreview = vi.fn(
       (req: DbcFullImportPreviewRequest): Promise<DbcFullImportPreviewResponse> => {
         if (req.targetNode === undefined) {
           return Promise.resolve({ ok: true, value: DISCOVERY_PREVIEW });
         }
+        const call = mappingCall++;
         return new Promise<DbcFullImportPreviewResponse>((resolve) => {
           gate.push(() => {
-            resolve({ ok: true, value: mappingPreview() });
+            // call 0 = tx-base change (request #1), call 1 = step change
+            // (request #2, the authoritative LAST response).
+            resolve({
+              ok: true,
+              value:
+                call === 1
+                  ? mappingPreview({ rows: [BUILDER_PDUR_ADDED], warnings: [] })
+                  : mappingPreview({ rows: [], warnings: [] }),
+            });
             return Promise.resolve();
           });
         });
@@ -425,6 +438,16 @@ describe('DbcImportWizard (4-step full import)', () => {
     };
     expect(stepRequest.pduIdPolicy?.txBase).toBe(4096);
     expect(stepRequest.pduIdPolicy?.step).toBe(2);
+
+    // Seq-guard proof: the preview step must reflect the LAST response
+    // (the PduR row), not the stale empty response that resolved last.
+    fireEvent.click(screen.getByTestId('dbc-wizard-next'));
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('dbc-wizard-row-PduRRoutingPaths/PduRRoutingPath/Rt_2'),
+      ).not.toBeNull(),
+    );
+    expect(screen.queryByTestId('dbc-wizard-group-Com')).toBeNull();
   });
 
   it('shows the current profileId on the Mapping Policy step', async () => {

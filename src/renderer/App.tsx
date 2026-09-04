@@ -303,10 +303,12 @@ export function App(): JSX.Element {
   // Store subscriptions owned by App.tsx shell (not in the hook):
   // `viewMode` → drives `isImportMerged` (used by JSX line ~967);
   // `project` + `projectPath` → drive `canGenerate` (used by
-  // AppHeader prop line ~635); `locale` + `setInfo` → used by Flow
-  // 4 inline callbacks (stay in shell) and by DbcImportWizard onApply
-  // (also inline in JSX). The hook reads its own ephemeral values
-  // via `useArxmlStore.getState()` inside callback bodies.
+  // AppHeader prop line ~635); `locale` → passed to the wizard/Tour
+  // JSX props; `setInfo` → used by Flow 4 inline callbacks (stay in
+  // shell). The DBC full-import preview/commit orchestration now lives
+  // in useWizardHandlers (`dbcFullImportPreview` / `dbcFullImportCommit`),
+  // which reads `locale` / `projectPath` via `useArxmlStore.getState()`
+  // inside the callback bodies (read-once at call time).
   const viewMode = useArxmlStore((s) => s.viewMode);
   const isImportMerged = viewMode === 'import-merged';
   const projectForGenerate = useArxmlStore((s) => s.project);
