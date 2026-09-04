@@ -345,6 +345,10 @@ const api = {
   // The IPC envelope is intentionally narrow — a future "re-bridge
   // without re-parsing" affordance can introduce a separate channel
   // rather than overloading this one.
+  /**
+   * @deprecated Renderer flow uses dbc:fullImportPreview / dbc:fullImportCommit.
+   * Keep this channel for external compatibility during the migration window.
+   */
   dbcImportComStack: (req: DbcImportComStackRequest): Promise<DbcImportComStackResponse> =>
     ipcRenderer.invoke(IPC_CHANNELS.DBC_IMPORT_COM_STACK, req),
   // 2026-09-03 — DBC full-import preview bridge. Read-only counterpart to
