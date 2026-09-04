@@ -12,17 +12,18 @@
  */
 
 import { describe, expect, it } from 'vitest';
+
 import type { ArxmlContainer, ArxmlModule, ParamValue } from '../../arxml/types.js';
 import type { BswModuleDef, ContainerDef, ParamDef } from '../../project/bswmd/types.js';
 import { buildDbcBswmdDefIndex, type DbcBswmdDefIndex } from '../bswmdDefIndex.js';
 import type { Dbm, DbmMessage } from '../dbm.js';
+import { filterMessagesForTargetNode, mapCanIf } from '../mappers/canIfMapper.js';
+import type { DbcMapperContext, MapperResult } from '../mappers/types.js';
 import {
   applyDbcPolicyOverrides,
   AUTOSAR_R22_CAN_PROFILE,
   type DbcImportProfile,
 } from '../profile.js';
-import { filterMessagesForTargetNode, mapCanIf } from '../mappers/canIfMapper.js';
-import type { DbcMapperContext, MapperResult } from '../mappers/types.js';
 
 // ---------------------------------------------------------------------------
 // Fixtures: synthetic R22-style CanIf BSWMD.

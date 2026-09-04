@@ -8,9 +8,10 @@
  */
 
 import type { ArxmlModule } from '../../arxml/types.js';
-import type { DbcWarningCode } from '../dbm.js';
 import type { DbcImportModule } from '../bswmdDefIndex.js';
+import type { DbcWarningCode } from '../dbm.js';
 import type { CommonMappingRule } from '../profile.js';
+
 import type { DbcMapperContext, MapperResult } from './types.js';
 
 /**

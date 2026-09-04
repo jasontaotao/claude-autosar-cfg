@@ -4,8 +4,8 @@
 // 由 shell 重新触发 mapping 预览（hash 变化），旧的预览结果被 seq guard 丢弃。
 // 数值输入为十进制，非法/空输入不产生 dispatch（保持既有状态不变）。
 
-import { t, type Locale } from '@shared/i18n/index.js';
 import type { PduIdPolicy, UpperLayerNamingPolicy } from '@core/dbc/profile.js';
+import { t, type Locale } from '@shared/i18n/index.js';
 
 interface MappingPolicyStepProps {
   readonly locale: Locale;

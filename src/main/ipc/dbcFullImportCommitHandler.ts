@@ -17,21 +17,26 @@ import { basename, join, relative } from 'node:path';
 import { parseArxml } from '../../core/arxml/parser.js';
 import { serializeArxml } from '../../core/arxml/serializer.js';
 import type { ArxmlDocument, ArxmlModule, ArxmlPackage } from '../../core/arxml/types.js';
+import type { DbcImportModule } from '../../core/dbc/bswmdDefIndex.js';
+import type { DbmWarning } from '../../core/dbc/dbm.js';
 import { applyPatchesToDocument } from '../../core/import/patch.js';
-import type { ImportPatchOp } from '../../core/import/types.js';
 import {
   collectImportContainers,
   hashContainerForProvenance,
   mergeModuleThreeWay,
 } from '../../core/import/threeWayMerge.js';
-import type { DbcImportModule } from '../../core/dbc/bswmdDefIndex.js';
-import type { DbmWarning } from '../../core/dbc/dbm.js';
-import type { ProjectManifest } from '../../shared/project.js';
-
-import { writeAtomic } from '../io/writeAtomic.js';
+import type { ImportPatchOp } from '../../core/import/types.js';
 import { isPathInsideReal } from '../../shared/paths/isPathInsideReal.js';
-import { getOpenProjectManifestPath } from './project-manifest-state.js';
-import { readFileWithCap } from './sizeCap.js';
+import type { ProjectManifest } from '../../shared/project.js';
+import type {
+  DbcFullImportCommitRequest,
+  DbcFullImportCommitResponse,
+  DbcImportDecision,
+  DbcImportError,
+  DbcImportRow,
+} from '../../shared/types/dbc-import.js';
+import { writeAtomic } from '../io/writeAtomic.js';
+
 import { computeDbcFullImportPreview } from './dbcFullImportPreviewHandler.js';
 import {
   computeDbcFullImportMappedModules,
@@ -46,14 +51,8 @@ import type {
   DbcProvenanceManifest,
   DbcProvenanceSource,
 } from './dbcFullImportRuntime.js';
-
-import type {
-  DbcFullImportCommitRequest,
-  DbcFullImportCommitResponse,
-  DbcImportDecision,
-  DbcImportError,
-  DbcImportRow,
-} from '../../shared/types/dbc-import.js';
+import { getOpenProjectManifestPath } from './project-manifest-state.js';
+import { readFileWithCap } from './sizeCap.js';
 
 interface PendingWrite {
   readonly path: string;

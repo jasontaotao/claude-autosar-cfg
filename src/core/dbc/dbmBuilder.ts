@@ -5,9 +5,12 @@
  */
 
 import { createHash } from 'node:crypto';
+
 import { parseDbc } from '@dbc-forge/core';
 import type { Comment, Multiplexed, Network } from '@dbc-forge/core';
+
 import { dedupeShortName, legalizeShortName } from '../odx/shortName.js';
+
 import type {
   Dbm,
   DbmAttributeValue,

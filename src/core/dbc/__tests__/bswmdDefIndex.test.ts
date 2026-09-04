@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { BswModuleDef, ContainerDef, ReferenceDef } from '../../project/bswmd/types.js';
 import { buildDbcBswmdDefIndex } from '../bswmdDefIndex.js';
 

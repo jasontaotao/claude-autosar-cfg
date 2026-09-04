@@ -30,8 +30,7 @@
 import type { ArxmlContainer, ArxmlElement, ArxmlModule, ParamValue } from '../../arxml/types.js';
 import type { Dbm, DbmMessage } from '../dbm.js';
 import type { CanIfProfile } from '../profile.js';
-import { resolveContainerKey, upperLayerName } from './transforms.js';
-import { makeContainer, makeParam, type DbcMapperContext, type MapperResult } from './types.js';
+
 import {
   findRule,
   lastSegment,
@@ -41,6 +40,8 @@ import {
   reconcileFieldDiffRange,
   resultOf,
 } from './helpers.js';
+import { resolveContainerKey, upperLayerName } from './transforms.js';
+import { makeContainer, makeParam, type DbcMapperContext, type MapperResult } from './types.js';
 
 export interface CanIfDirectionResult {
   readonly relevantMessages: readonly DbmMessage[];

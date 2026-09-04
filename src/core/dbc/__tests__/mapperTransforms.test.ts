@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type {
   BswModuleDef,
   ContainerDef,
@@ -7,7 +8,6 @@ import type {
 } from '../../project/bswmd/types.js';
 import { buildDbcBswmdDefIndex } from '../bswmdDefIndex.js';
 import type { Dbm, DbmSignal } from '../dbm.js';
-import { AUTOSAR_R22_CAN_PROFILE } from '../profile.js';
 import {
   assignPduIds,
   comSignalType,
@@ -22,6 +22,7 @@ import {
   type DbcMapperContext,
   type MapperFieldDiff,
 } from '../mappers/types.js';
+import { AUTOSAR_R22_CAN_PROFILE } from '../profile.js';
 
 // ---------------------------------------------------------------------------
 // Fixtures: synthetic R22-style BSWMD for Com / CanIf / PduR.

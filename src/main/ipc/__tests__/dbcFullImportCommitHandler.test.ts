@@ -10,10 +10,10 @@
 // tests for error-envelope shape.
 
 // @vitest-environment node
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createHash } from 'node:crypto';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,21 +23,21 @@ import {
   collectImportContainers,
   hashContainerForProvenance,
 } from '../../../core/import/threeWayMerge.js';
-import { computeDbcFullImportMappedModules, dbcManifestSourceId } from '../dbcFullImportRuntime.js';
-import { dbcFullImportPreviewHandler } from '../dbcFullImportPreviewHandler.js';
 import { isPathInsideReal } from '../../../shared/paths/isPathInsideReal.js';
-import {
-  __resetOpenProjectManifestPathForTests,
-  setOpenProjectManifestPath,
-} from '../project-manifest-state.js';
 import type {
   DbcFullImportCommitRequest,
   DbcImportDecision,
   DbcImportRow,
 } from '../../../shared/types/dbc-import.js';
+import { dbcFullImportCommitHandler } from '../dbcFullImportCommitHandler.js';
+import { dbcFullImportPreviewHandler } from '../dbcFullImportPreviewHandler.js';
+import { computeDbcFullImportMappedModules, dbcManifestSourceId } from '../dbcFullImportRuntime.js';
+import {
+  __resetOpenProjectManifestPathForTests,
+  setOpenProjectManifestPath,
+} from '../project-manifest-state.js';
 
 // Task 11 的实现尚不存在：import 失败会让全部用例 RED（TDD 第一步）。
-import { dbcFullImportCommitHandler } from '../dbcFullImportCommitHandler.js';
 
 // 路径逃逸校验注入点：默认放行，测试 4 单独改为拒绝。handler 只在
 // missing-module 路径上调用 isPathInsideReal，其它测试不受影响。
@@ -53,7 +53,9 @@ const writeAtomicState = vi.hoisted(() => ({
 }));
 
 vi.mock('../../io/writeAtomic.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../io/writeAtomic.js')>();
+  const actual = (await importOriginal()) as {
+    writeAtomic: (file: string, content: string) => Promise<void>;
+  };
   return {
     ...actual,
     writeAtomic: vi.fn(async (path: string, content: string) => {

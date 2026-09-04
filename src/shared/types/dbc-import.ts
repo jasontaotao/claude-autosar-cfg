@@ -5,10 +5,7 @@
 // Design source: docs/superpowers/specs/2026-09-03-dbc-full-import-design.md
 // §8.1 (preview row model) + §10.1 (IPC contract) + §12 (hard error closed set).
 import type { DbcWarningCode, DbmWarning } from '../../core/dbc/dbm.js';
-import type {
-  PduIdPolicy,
-  UpperLayerNamingPolicy,
-} from '../../core/dbc/profile.js';
+import type { PduIdPolicy, UpperLayerNamingPolicy } from '../../core/dbc/profile.js';
 import type { ImportDecision } from '../../core/odx/threeWayMerge.js';
 
 /** 复用既有泛化合并的决策类型，禁止新定义（spec §8.1）。 */

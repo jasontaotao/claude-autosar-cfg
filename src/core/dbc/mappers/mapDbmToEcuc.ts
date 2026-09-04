@@ -32,16 +32,17 @@
  * §7 (mapping pipeline) + §8.1 (stats / field diffs)。
  */
 
-import { collectImportContainers } from '../../import/threeWayMerge.js';
+import type { DbcImportStats } from '../../../shared/types/dbc-import.js';
 import type { ArxmlModule } from '../../arxml/types.js';
+import { collectImportContainers } from '../../import/threeWayMerge.js';
 import type { DbcImportModule, DbcBswmdDefIndex } from '../bswmdDefIndex.js';
 import type { Dbm, DbmMessage, DbmSignal, DbmWarning } from '../dbm.js';
 import type { DbcImportProfile } from '../profile.js';
-import type { DbcImportStats } from '../../../shared/types/dbc-import.js';
+
 import { filterMessagesForTargetNode, mapCanIf } from './canIfMapper.js';
 import { mapCom } from './comMapper.js';
-import { assignPduIds } from './transforms.js';
 import { mapPduR } from './pduRMapper.js';
+import { assignPduIds } from './transforms.js';
 import type { DbcMapperContext, MapperFieldDiff } from './types.js';
 
 export interface MapDbmToEcucRequest {

@@ -42,15 +42,7 @@
 import type { ArxmlContainer, ArxmlElement, ArxmlModule, ParamValue } from '../../arxml/types.js';
 import type { DbmMessage } from '../dbm.js';
 import type { CommonMappingRule, PduRProfile } from '../profile.js';
-import { resolveContainerKey } from './transforms.js';
-import {
-  makeContainer,
-  makeParam,
-  makeReference,
-  type DbcMapperContext,
-  type MapperFieldDiff,
-  type MapperResult,
-} from './types.js';
+
 import {
   findRule,
   lastSegment,
@@ -60,6 +52,15 @@ import {
   recordUnmappedDiff,
   resultOf,
 } from './helpers.js';
+import { resolveContainerKey } from './transforms.js';
+import {
+  makeContainer,
+  makeParam,
+  makeReference,
+  type DbcMapperContext,
+  type MapperFieldDiff,
+  type MapperResult,
+} from './types.js';
 
 /** facade 输入：参考目标路径必须来自实际生成的 Com / CanIf 模块树。 */
 export interface MapPduRInput {

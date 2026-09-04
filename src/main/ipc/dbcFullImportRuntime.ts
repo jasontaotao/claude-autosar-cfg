@@ -7,37 +7,40 @@
 // reads are tolerant (missing file → empty; malformed / wrong-version →
 // `dbc-manifest-ignored` warning + empty), matching spec §9.2.
 
-import { promises as fs } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { promises as fs } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 import { parseArxml } from '../../core/arxml/parser.js';
-import type { ArxmlDocument, ArxmlModule, ArxmlPackage } from '../../core/arxml/types.js';
-import { collectModules } from '../../renderer/store/helpers/importHelpers.js';
-import { parseBswmd } from '../../core/project/bswmd.js';
-import type { BswModuleDef, BswmdError } from '../../core/project/bswmd.js';
-import { loadManifest } from '../../core/project/manifest.js';
-import type { ProjectManifest } from '../../shared/project.js';
 import type { ParseError } from '../../core/arxml/parser.js';
-import { collectImportContainers } from '../../core/import/threeWayMerge.js';
+import type {
+  ArxmlDocument,
+  ArxmlElement,
+  ArxmlModule,
+  ArxmlPackage,
+} from '../../core/arxml/types.js';
 import { buildDbcBswmdDefIndex } from '../../core/dbc/bswmdDefIndex.js';
 import type { DbcBswmdDefIndex, DbcImportModule } from '../../core/dbc/bswmdDefIndex.js';
-import { buildDbm, createDbmDocument } from '../../core/dbc/dbmBuilder.js';
 import type { Dbm, DbmWarning } from '../../core/dbc/dbm.js';
+import { buildDbm, createDbmDocument } from '../../core/dbc/dbmBuilder.js';
+import { mapDbmToEcuc } from '../../core/dbc/mappers/mapDbmToEcuc.js';
+import type { MapDbmToEcucResult } from '../../core/dbc/mappers/mapDbmToEcuc.js';
 import { applyDbcPolicyOverrides, resolveDbcProfile } from '../../core/dbc/profile.js';
 import type {
   DbcImportProfile,
   PduIdPolicy,
   UpperLayerNamingPolicy,
 } from '../../core/dbc/profile.js';
-import { mapDbmToEcuc } from '../../core/dbc/mappers/mapDbmToEcuc.js';
-import type { MapDbmToEcucResult } from '../../core/dbc/mappers/mapDbmToEcuc.js';
-
+import { collectImportContainers } from '../../core/import/threeWayMerge.js';
+import type { BswModuleDef, BswmdError } from '../../core/project/bswmd.js';
+import { parseBswmd } from '../../core/project/bswmd.js';
+import { loadManifest } from '../../core/project/manifest.js';
+import type { ProjectManifest } from '../../shared/project.js';
 import type { DbcFullImportPreviewRequest } from '../../shared/types/dbc-import.js';
 
-import { readFileWithCap, DEFAULT_FILE_CAP_BYTES } from './sizeCap.js';
-import { getOpenProjectManifestPath } from './project-manifest-state.js';
 import { DBC_MAX_BYTES } from './dbcParseForBridgeHandler.js';
+import { getOpenProjectManifestPath } from './project-manifest-state.js';
+import { readFileWithCap, DEFAULT_FILE_CAP_BYTES } from './sizeCap.js';
 
 export const DBC_PROVENANCE_RELATIVE_PATH = join('.autosarcfg', 'dbc-import-manifest.json');
 
@@ -194,8 +197,22 @@ export async function readDbcProvenanceManifest(
 // ---------------------------------------------------------------------------
 
 /**
- * 递归收集文档中全部 ECUC module。复用 renderer 侧 `collectModules`
- * （element 子树遍历）+ 本地 package 递归（ArxmlPackage.packages 嵌套）。
+ * 递归遍历 ArxmlElement 子树，收集全部 module（本地实现，镜像 renderer
+ * `importHelpers.collectModules`——main 进程不得跨边界依赖 renderer，见
+ * `sws-validator` dependency-boundaries 回归测试）。
+ */
+function collectModules(el: ArxmlElement, visit: (m: ArxmlModule) => void): void {
+  if (el.kind === 'module') {
+    visit(el);
+    return;
+  }
+  if (el.kind === 'container') {
+    for (const c of el.children) collectModules(c, visit);
+  }
+}
+
+/**
+ * 递归收集文档中全部 ECUC module（element 子树遍历 + package 递归）。
  */
 export function collectModulesFromPackages(doc: ArxmlDocument): ArxmlModule[] {
   const modules: ArxmlModule[] = [];

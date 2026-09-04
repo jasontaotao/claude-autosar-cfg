@@ -12,20 +12,19 @@
 import { createHash } from 'node:crypto';
 import { basename, resolve } from 'node:path';
 
-import {
-  classifyImportRows,
-  collectImportContainers,
-  hashContainerForProvenance,
-} from '../../core/import/threeWayMerge.js';
+import type { ArxmlModule } from '../../core/arxml/types.js';
 import type { DbcImportModule } from '../../core/dbc/bswmdDefIndex.js';
 import type { DbmWarning } from '../../core/dbc/dbm.js';
-import type { ArxmlModule } from '../../core/arxml/types.js';
 import type {
   DbcImportProfile,
   PduIdPolicy,
   UpperLayerNamingPolicy,
 } from '../../core/dbc/profile.js';
-
+import {
+  classifyImportRows,
+  collectImportContainers,
+  hashContainerForProvenance,
+} from '../../core/import/threeWayMerge.js';
 import type {
   DbcFullImportPreview,
   DbcFullImportPreviewRequest,

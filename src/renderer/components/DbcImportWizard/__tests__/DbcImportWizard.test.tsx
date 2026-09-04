@@ -32,8 +32,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { t } from '@shared/i18n/index.js';
 import type { DbmWarning } from '@core/dbc/dbm.js';
+import { t } from '@shared/i18n/index.js';
 import type {
   DbcFullImportCommitRequest,
   DbcFullImportCommitResponse,

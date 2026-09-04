@@ -4,8 +4,8 @@
  * 设计来源：docs/superpowers/specs/2026-09-03-dbc-full-import-design.md §5。
  */
 
-import type { DbmAttributeValue } from './dbm.js';
 import type { DbcImportModule } from './bswmdDefIndex.js';
+import type { DbmAttributeValue } from './dbm.js';
 
 export const AUTOSAR_R22_CAN_PROFILE_ID = 'autosar-r22-can';
 

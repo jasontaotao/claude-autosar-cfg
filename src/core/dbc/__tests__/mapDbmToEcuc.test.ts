@@ -13,13 +13,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
+
 import type { ArxmlContainer, ArxmlModule, ParamValue } from '../../arxml/types.js';
 import { collectImportContainers } from '../../import/threeWayMerge.js';
 import type { BswModuleDef, ContainerDef, ParamDef } from '../../project/bswmd/types.js';
 import { buildDbcBswmdDefIndex } from '../bswmdDefIndex.js';
 import type { Dbm, DbmMessage, DbmSignal, DbmWarning } from '../dbm.js';
-import { AUTOSAR_R22_CAN_PROFILE, type DbcImportProfile } from '../profile.js';
 import { mapDbmToEcuc, type MapDbmToEcucRequest } from '../mappers/mapDbmToEcuc.js';
+import { AUTOSAR_R22_CAN_PROFILE, type DbcImportProfile } from '../profile.js';
 
 // ---------------------------------------------------------------------------
 // Fixtures: synthetic R22-style Com / CanIf / PduR BSWMD.

@@ -10,10 +10,10 @@
  * §7.4 (PduId numbering) + §7.5 (UL naming).
  */
 
-import type { DbmSignal, DbmWarning, DbcWarningCode } from '../dbm.js';
-import type { ModuleBswmdDefIndex } from '../bswmdDefIndex.js';
-import type { PduIdPolicy } from '../profile.js';
 import { legalizeShortName } from '../../odx/shortName.js';
+import type { ModuleBswmdDefIndex } from '../bswmdDefIndex.js';
+import type { DbmSignal, DbmWarning, DbcWarningCode } from '../dbm.js';
+import type { PduIdPolicy } from '../profile.js';
 
 function linearBit(bit: number): { readonly byte: number; readonly bitInByte: number } {
   return { byte: Math.floor(bit / 8), bitInByte: bit % 8 };

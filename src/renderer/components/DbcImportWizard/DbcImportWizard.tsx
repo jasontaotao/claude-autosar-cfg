@@ -24,9 +24,9 @@
 
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 
-import { t, type Locale } from '@shared/i18n/index.js';
 import { AUTOSAR_R22_CAN_PROFILE_ID } from '@core/dbc/profile.js';
 import type { PduIdPolicy, UpperLayerNamingPolicy } from '@core/dbc/profile.js';
+import { t, type Locale } from '@shared/i18n/index.js';
 import type {
   DbcFullImportCommitRequest,
   DbcFullImportCommitResponse,
@@ -38,10 +38,10 @@ import type {
 } from '@shared/types/dbc-import';
 
 import './DbcImportWizard.css';
-import { SourceTargetStep } from './steps/SourceTargetStep';
+import { ApplyStep } from './steps/ApplyStep';
 import { MappingPolicyStep } from './steps/MappingPolicyStep';
 import { PreviewDecisionsStep, sortRowsByModulePath } from './steps/PreviewDecisionsStep';
-import { ApplyStep } from './steps/ApplyStep';
+import { SourceTargetStep } from './steps/SourceTargetStep';
 
 export interface DbcImportWizardProps {
   readonly onClose: () => void;

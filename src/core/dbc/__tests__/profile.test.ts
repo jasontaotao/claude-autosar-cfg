@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { AUTOSAR_R22_CAN_PROFILE, applyDbcPolicyOverrides, resolveDbcProfile } from '../profile.js';
 
 describe('DBC import profile', () => {

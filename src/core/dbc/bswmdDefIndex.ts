@@ -1,5 +1,5 @@
-import type { BswModuleDef, ContainerDef, ParamDef, ReferenceDef } from '../project/bswmd/types.js';
 import { spineKey } from '../odx/bswmdDefIndex.js';
+import type { BswModuleDef, ContainerDef, ParamDef, ReferenceDef } from '../project/bswmd/types.js';
 
 export type DbcImportModule = 'Com' | 'CanIf' | 'PduR';
 

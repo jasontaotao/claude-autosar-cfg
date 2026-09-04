@@ -8,8 +8,8 @@
 
 import { useMemo, useState } from 'react';
 
-import { t, type Locale } from '@shared/i18n/index.js';
 import type { DbcWarningCode } from '@core/dbc/dbm.js';
+import { t, type Locale } from '@shared/i18n/index.js';
 import type {
   DbcImportCategory,
   DbcImportDecision,

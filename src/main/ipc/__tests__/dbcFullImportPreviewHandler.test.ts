@@ -9,18 +9,18 @@
 // inline DBC source.
 
 // @vitest-environment node
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 
-import { createHash } from 'node:crypto';
-import { hashContainerForProvenance } from '../../../core/import/threeWayMerge.js';
 import { serializeArxml } from '../../../core/arxml/serializer.js';
 import type { ArxmlContainer, ArxmlModule, ArxmlPackage } from '../../../core/arxml/types.js';
-import { dbcFullImportPreviewHandler } from '../dbcFullImportPreviewHandler.js';
+import { hashContainerForProvenance } from '../../../core/import/threeWayMerge.js';
 import type { DbcFullImportPreviewRequest } from '../../../shared/types/dbc-import.js';
+import { dbcFullImportPreviewHandler } from '../dbcFullImportPreviewHandler.js';
 import {
   __resetOpenProjectManifestPathForTests,
   setOpenProjectManifestPath,

@@ -5,13 +5,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
+
 import type { ArxmlContainer, ArxmlModule, ParamValue } from '../../arxml/types.js';
 import type { BswModuleDef, ContainerDef, ParamDef } from '../../project/bswmd/types.js';
 import { buildDbcBswmdDefIndex, type DbcBswmdDefIndex } from '../bswmdDefIndex.js';
 import type { DbmAttributeValue, DbmMessage, DbmSignal } from '../dbm.js';
-import { AUTOSAR_R22_CAN_PROFILE, type DbcImportProfile } from '../profile.js';
 import { mapCom, type ComMapperInput } from '../mappers/comMapper.js';
 import type { DbcMapperContext, MapperFieldDiff, MapperResult } from '../mappers/types.js';
+import { AUTOSAR_R22_CAN_PROFILE, type DbcImportProfile } from '../profile.js';
 
 // ---------------------------------------------------------------------------
 // Fixtures: synthetic R22-style Com BSWMD.

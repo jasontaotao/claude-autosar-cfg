@@ -13,6 +13,12 @@ import type {
 } from '../shared/headless/ipc-contract.js';
 import { IPC_CHANNELS } from '../shared/ipc-contract.js';
 import type {
+  DbcFullImportCommitRequest,
+  DbcFullImportCommitResponse,
+  DbcFullImportPreviewRequest,
+  DbcFullImportPreviewResponse,
+} from '../shared/types/dbc-import.js';
+import type {
   EcucInstanceRow,
   OpenArxmlMultiResult,
   OpenArxmlResult,
@@ -83,12 +89,6 @@ import type {
 // module (not the `types.js` barrel) per the Task 4 layout: the new
 // surface evolves independently of the legacy v1.23.0 `dbc:importComStack`
 // contract.
-import type {
-  DbcFullImportCommitRequest,
-  DbcFullImportCommitResponse,
-  DbcFullImportPreviewRequest,
-  DbcFullImportPreviewResponse,
-} from '../shared/types/dbc-import.js';
 
 import { getRendererPlatform } from './platform.js';
 

@@ -13,11 +13,10 @@
  */
 
 import type { ArxmlContainer, ParamValue } from '../../arxml/types.js';
-import type { DbcImportModule, ModuleBswmdDefIndex } from '../bswmdDefIndex.js';
+import type { ParamDef } from '../../project/bswmd/types.js';
+import type { DbcImportModule, ModuleBswmdDefIndex, DbcBswmdDefIndex } from '../bswmdDefIndex.js';
 import type { Dbm, DbmWarning, DbcWarningCode } from '../dbm.js';
 import type { DbcImportProfile } from '../profile.js';
-import type { DbcBswmdDefIndex } from '../bswmdDefIndex.js';
-import type { ParamDef } from '../../project/bswmd/types.js';
 
 /** 字段级 diff。与 shared `DbcImportFieldDiff` 结构兼容（§8.1）。 */
 export interface MapperFieldDiff {

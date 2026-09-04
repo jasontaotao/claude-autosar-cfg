@@ -15,14 +15,7 @@ import type { ArxmlContainer, ArxmlElement, ArxmlModule, ParamValue } from '../.
 import type { DbmMessage, DbmSignal } from '../dbm.js';
 import type { ComProfile } from '../profile.js';
 import { DEFAULT_COM_TX_MODE_ENUM_MAP } from '../profile.js';
-import { comSignalType, convertComBitPosition, resolveContainerKey } from './transforms.js';
-import {
-  makeContainer,
-  makeParam,
-  type DbcMapperContext,
-  type MapperFieldDiff,
-  type MapperResult,
-} from './types.js';
+
 import {
   findRule,
   lastSegment,
@@ -32,6 +25,14 @@ import {
   reconcileFieldDiffRange,
   resultOf,
 } from './helpers.js';
+import { comSignalType, convertComBitPosition, resolveContainerKey } from './transforms.js';
+import {
+  makeContainer,
+  makeParam,
+  type DbcMapperContext,
+  type MapperFieldDiff,
+  type MapperResult,
+} from './types.js';
 
 export interface ComMapperInput {
   readonly relevantMessages: readonly DbmMessage[];
