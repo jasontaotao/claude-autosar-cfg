@@ -661,6 +661,7 @@ PduRRoutingPaths/PduRRoutingPath/<key>
 - 引用 definition 的 `ReferenceDef.destKind` 必须与被引容器匹配（§4.3 第 5 条）。
 - **EcuC PduCollection 边界**：本设计不生成 EcuC PduCollection / Pdu 条目。若 BSWMD 中某 reference 的 destKind 指向 EcuC Pdu（而非模块内 PDU 容器）——典型如 `ComPduIdRef`、`CanIfTxPduRef`——该字段标记 `Unmapped` 并报 `dbc-reference-missing`，由用户后续在 EcuC 层手工补齐。预览必须如实呈现，不得静默成功。
 - **HandleId fallback**：若 BSWMD 只为 PduRSrcPdu / PduRDestPdu 声明了 `*HandleId` 参数而未声明 reference（项目既有 fixture 即此形态），按 PduId policy 生成 handle id，reference 字段显示 `Unmapped`。
+- **扁平 HandleId 布局（直接参数）**：部分真实 BSWMD 把 source / destination 建模为 routing path 的**直接参数**——`PduRRoutingPaths/PduRRoutingPath/PduRSrcPduHandleId` / `PduRDestPduHandleId` 直接挂在 route 实例下，没有 `PduRSrcPdu` / `PduRDestPdu` 子容器、没有 reference。此时以 Profile 的 `sourceHandleKey` / `destinationHandleKey` 声明为准（指向上述扁平 HandleId 参数 spine key）。mapper 判定：`containerPath.has(refParentKey)` 为真 → R22 子容器布局；为假且有扁平 handle key → 扁平布局（HandleId 参数并入 route 实例，不报子容器 `dbc-bswmd-def-missing`，因缺失是预期布局）；为假且无扁平 handle key → 维持整侧省略 + def-missing。
 - 若 BSWMD 将 source / destination 建模为 routing path 的直接参数而非 sub-container，以 Profile 的 `sourceReferenceKey` / `destinationReferenceKey` 声明为准。
 
 解析失败时：

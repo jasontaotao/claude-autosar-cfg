@@ -12,6 +12,14 @@
  * itself hangs the reference directly on the route instance (spec §7.6:
  * "以 Profile 的 sourceReferenceKey / destinationReferenceKey 声明为准").
  *
+ * Flat HandleId layout (§7.6 direct-param shape): when the BSWMD has no
+ * `PduRSrcPdu` / `PduRDestPdu` sub-container defs but declares the `*HandleId`
+ * params directly under `PduRRoutingPath`, the profile's `sourceHandleKey` /
+ * `destinationHandleKey` supply the flat HandleId spine keys and the mapper
+ * hangs those params on the route instance instead of a sub-container.
+ * Discriminator: `containerPath.has(refParentKey)` → sub-container layout;
+ * else flat handle key declared → flat fallback; else whole-side skip.
+ *
  * Reference topology (normative): Tx → SrcRef = the generated Com IPdu
  * instance path, DestRef = the generated CanIf Tx PDU instance path; Rx →
  * swapped. Target paths arrive from the FACADE, derived from the ACTUAL
@@ -121,6 +129,27 @@ function sideTargetPath(
 }
 
 /**
+ * 生成单个 HandleId 参数（共享实现）：handleKey 缺失 → 跳过；handleId 缺失 →
+ * 记 Unmapped diff；否则 makeParam(Profile-default) 按 `lastSegment` 存。
+ * buildSideValue.pushHandle 与 buildFlatHandleValue 共用此逻辑。
+ */
+function makeHandleParam(
+  context: DbcMapperContext,
+  handleKey: string | undefined,
+  handleId: number | undefined,
+  params: Record<string, ParamValue>,
+): Record<string, ParamValue> {
+  if (handleKey === undefined) return params;
+  if (handleId === undefined) {
+    recordUnmappedDiff(context, 'PduR', handleKey, undefined);
+    return params;
+  }
+  const handleParam = makeParam(context, 'PduR', handleKey, handleId, 'Profile-default');
+  if (handleParam === undefined) return params;
+  return { ...params, [lastSegment(handleKey)]: handleParam };
+}
+
+/**
  * 依据 ReferenceDef 与目标路径生成 src/dest 侧的值（spec §7.6 校验链）。
  * 失败时尝试 HandleId fallback：引用省略 + 共享 pduIds 生成 handle id。
  */
@@ -137,13 +166,7 @@ function buildSideValue(
   let params: Record<string, ParamValue> = {};
 
   const pushHandle = (): void => {
-    if (handleKey === undefined) return;
-    if (handleId !== undefined) {
-      const handleParam = makeParam(context, 'PduR', handleKey, handleId, 'Profile-default');
-      if (handleParam !== undefined) params = { ...params, [lastSegment(handleKey)]: handleParam };
-    } else {
-      recordUnmappedDiff(context, 'PduR', handleKey, undefined);
-    }
+    params = makeHandleParam(context, handleKey, handleId, params);
   };
 
   if (definition === undefined) {
@@ -198,13 +221,25 @@ function buildSideValue(
   return params;
 }
 
+/** §7.6 扁平 HandleId 布局：HandleId 参数直接挂 route 实例（无子容器）。 */
+function buildFlatHandleValue(
+  context: DbcMapperContext,
+  handleKey: string | undefined,
+  handleId: number | undefined,
+): Record<string, ParamValue> {
+  return makeHandleParam(context, handleKey, handleId, {});
+}
+
 /**
  * 生成单个 routing path 的 source 或 destination 侧：
- * - 子容器布局（refKey 有父段）：`PduRSrcPdu` / `PduRDestPdu` 实例，内含
- *   reference（或 fallback 的 handle id）。
+ * - 子容器布局（refKey 有父段且子容器定义存在）：`PduRSrcPdu` / `PduRDestPdu`
+ *   实例，内含 reference（或 fallback 的 handle id）。
+ * - 扁平 HandleId 布局（refKey 有父段但子容器缺失，Profile 声明了扁平 handle
+ *   key）：HandleId 参数直接并入 routing path 实例（§7.6 直接参数布局，不报
+ *   def-missing——缺失是预期布局）。
  * - 直接引用布局（refKey 无父段，Profile 声明为准）：reference 直接并入
  *   routing path 实例。
- * 子容器定义缺失时整侧省略（makeContainer 已告警）。
+ * 子容器缺失且无扁平回退 key 时整侧省略（makeContainer 报 def-missing）。
  */
 function mapSide(
   context: DbcMapperContext,
@@ -215,13 +250,27 @@ function mapSide(
   refKey: string,
   handleRule: CommonMappingRule | undefined,
   refSource: RefSource,
+  flatHandleKey: string | undefined,
   routePath: string,
 ): SideResult | undefined {
   const targetPath = sideTargetPath(input, message, direction, side);
 
   const refParentKey = parentKeyOf(refKey);
   if (refParentKey !== undefined) {
-    // 子容器布局 —— diff 锚定由调用方在 route 级 reconcile 之后覆盖为子容器路径。
+    // 子容器存在 → 子容器布局。先探测再 makeContainer：子容器缺失时若是扁平
+    // 布局（Profile 声明了扁平 handle key）直接回退，不产生 def-missing 警告
+    // （缺失是预期布局，非数据错误）。
+    const hasSubContainer = context.index.PduR.containerPath.has(refParentKey);
+    if (!hasSubContainer) {
+      if (flatHandleKey === undefined) {
+        // 无扁平回退 key：维持原行为 —— makeContainer 报 def-missing 并整侧省略。
+        makeContainer(context, 'PduR', refParentKey, lastSegment(refParentKey));
+        return undefined;
+      }
+      // §7.6 扁平 HandleId 布局：HandleId 参数并入 route 实例，不再整侧省略。
+      return { params: buildFlatHandleValue(context, flatHandleKey, input.pduIds.get(message.key)) };
+    }
+
     const container = makeContainer(context, 'PduR', refParentKey, lastSegment(refParentKey));
     if (container === undefined) return undefined;
 
@@ -316,6 +365,7 @@ export function mapPduR(context: DbcMapperContext, input: MapPduRInput): MapperR
             srcRefKey,
             srcHandleRule,
             'Derived',
+            pduRProfile.sourceHandleKey,
             routePath,
           );
     // 区间语义：[routeDiffStart, srcStart) = src 侧 diff；[srcStart, destStart) = dest 侧 diff。
@@ -332,6 +382,7 @@ export function mapPduR(context: DbcMapperContext, input: MapPduRInput): MapperR
             destRefKey,
             destHandleRule,
             'Derived',
+            pduRProfile.destinationHandleKey,
             routePath,
           );
     const destStart = context.fieldDiffs.length;

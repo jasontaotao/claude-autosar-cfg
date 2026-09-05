@@ -351,11 +351,58 @@ function buildPduRHandleOnlyModule(): BswModuleDef {
   };
 }
 
+/**
+ * 扁平 HandleId 布局 fixture：PduRSrcPduHandleId / PduRDestPduHandleId 直接挂
+ * routing path 下，无 PduRSrcPdu / PduRDestPdu 子容器、无 reference（§7.6 直接
+ * 参数布局，真实 BSWMD 形态）。
+ */
+function buildPduRFlatModule(): BswModuleDef {
+  const routingPath = container(
+    'PduRRoutingPath',
+    `${PDUR_ROOT}/PduRRoutingPaths/PduRRoutingPath`,
+    [
+      param(
+        'PduRSrcPduHandleId',
+        `${PDUR_ROOT}/PduRRoutingPaths/PduRRoutingPath`,
+        'integer',
+      ),
+      param(
+        'PduRDestPduHandleId',
+        `${PDUR_ROOT}/PduRRoutingPaths/PduRRoutingPath`,
+        'integer',
+      ),
+    ],
+    [],
+  );
+  return {
+    shortName: 'PduR',
+    path: PDUR_ROOT,
+    dialect: 'ecuc-module-def',
+    moduleId: null,
+    containers: [
+      container('PduRRoutingPaths', `${PDUR_ROOT}/PduRRoutingPaths`, [], [routingPath]),
+    ],
+    providedEntries: [],
+    references: [],
+    lowerMultiplicity: 1,
+    upperMultiplicity: 1,
+  };
+}
+
 const R22_INDEX = buildDbcBswmdDefIndex(
   new Map([
     ['Com', buildComModule()],
     ['CanIf', buildCanIfModule()],
     ['PduR', buildPduRModule()],
+  ]),
+);
+
+/** 扁平布局索引：PduR 用 buildPduRFlatModule，其余同 R22_INDEX。 */
+const FLAT_INDEX = buildDbcBswmdDefIndex(
+  new Map([
+    ['Com', buildComModule()],
+    ['CanIf', buildCanIfModule()],
+    ['PduR', buildPduRFlatModule()],
   ]),
 );
 
@@ -658,6 +705,69 @@ describe('mapDbmToEcuc — PduR HandleId fallback', () => {
       ?.find((d) => d.paramKey === 'PduRRoutingPaths/PduRRoutingPath/PduRSrcPdu/PduRSrcPduRef');
     expect(refDiff?.source).toBe('Unmapped');
     expect(refDiff?.containerPath).toBe('/PduR/PduRRoutingPaths/EngineMsg/PduRSrcPdu');
+  });
+
+  it('falls back to flat HandleId params when the R22 sub-containers are absent', () => {
+    // 扁平布局（demo-ecu / comstack fixture 形态）：无 PduRSrcPdu / PduRDestPdu
+    // 子容器，HandleId 参数直接挂 routing path 下。默认 R22 profile 已声明扁平
+    // handle key → mapSide 应降级为扁平布局而非整侧省略（spec §7.6 直接参数布局）。
+    const txMsg = message('EngineMsg', 'ECM', []);
+    const rxMsg = message('GearMsg', 'TCM', ['ECM']);
+    const result = mapDbmToEcuc(
+      makeRequest({ dbm: makeDbm([txMsg, rxMsg]), index: FLAT_INDEX }),
+    );
+
+    // 不再整侧省略：route 实例直接挂 HandleId 参数（无子容器）。
+    const txRoute = containerAt(moduleOf(result, 'PduR'), '/PduR/PduRRoutingPaths/EngineMsg');
+    expect(paramOf(txRoute, 'PduRSrcPduHandleId')).toMatchObject({ type: 'integer', value: 0 });
+    expect(paramOf(txRoute, 'PduRDestPduHandleId')).toMatchObject({ type: 'integer', value: 0 });
+    const rxRoute = containerAt(moduleOf(result, 'PduR'), '/PduR/PduRRoutingPaths/GearMsg');
+    expect(paramOf(rxRoute, 'PduRSrcPduHandleId')).toMatchObject({ type: 'integer', value: 0x1000 });
+    expect(paramOf(rxRoute, 'PduRDestPduHandleId')).toMatchObject({ type: 'integer', value: 0x1000 });
+
+    // 扁平布局下不产生子容器 def-missing 警告（缺失是预期布局，非数据错误）。
+    expect(
+      result.warnings.some(
+        (w) =>
+          w.code === 'dbc-bswmd-def-missing' &&
+          w.elementRef === 'PduRRoutingPaths/PduRRoutingPath/PduRSrcPdu',
+      ),
+    ).toBe(false);
+    expect(
+      result.warnings.some(
+        (w) =>
+          w.code === 'dbc-bswmd-def-missing' &&
+          w.elementRef === 'PduRRoutingPaths/PduRRoutingPath/PduRDestPdu',
+      ),
+    ).toBe(false);
+  });
+
+  it('reads the flat handle keys from the profile, not hard-coded defaults', () => {
+    // 用 FLAT_INDEX 中不存在的 handle key override：若 mapper 从 profile 读取，
+    // makeParam 找不到 def → 不生成参数 + def-missing；若硬编码默认 key 则会
+    // 生成参数。以此区分读取路径与硬编码。
+    const profile = {
+      ...AUTOSAR_R22_CAN_PROFILE,
+      modules: {
+        ...AUTOSAR_R22_CAN_PROFILE.modules,
+        PduR: {
+          ...AUTOSAR_R22_CAN_PROFILE.modules.PduR,
+          sourceHandleKey: 'No/Such/Flat/HandleId',
+          destinationHandleKey: 'No/Such/Flat/DestHandleId',
+        },
+      },
+    };
+    const txMsg = message('EngineMsg', 'ECM', []);
+    const result = mapDbmToEcuc(
+      makeRequest({ dbm: makeDbm([txMsg]), index: FLAT_INDEX, profile }),
+    );
+    const txRoute = containerAt(moduleOf(result, 'PduR'), '/PduR/PduRRoutingPaths/EngineMsg');
+    expect(paramOf(txRoute, 'PduRSrcPduHandleId')).toBeUndefined();
+    expect(paramOf(txRoute, 'PduRDestPduHandleId')).toBeUndefined();
+    // 不存在的 key 走 makeParam def-missing 路径（而非静默整侧省略）。
+    expect(
+      result.warnings.some((w) => w.code === 'dbc-bswmd-def-missing' && w.elementRef === 'No/Such/Flat/HandleId'),
+    ).toBe(true);
   });
 });
 

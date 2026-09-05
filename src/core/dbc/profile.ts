@@ -86,6 +86,13 @@ export interface PduRProfile {
   readonly parameters: readonly CommonMappingRule[];
   readonly sourceReferenceKey?: string;
   readonly destinationReferenceKey?: string;
+  /**
+   * §7.6 扁平 HandleId 布局：source / destination 建模为 routing path 的直接参数
+   * （无 PduRSrcPdu / PduRDestPdu 子容器）时的 HandleId 参数 spine key。
+   * 子容器缺失时 mapper 降级用此 key 直接挂 route 实例。
+   */
+  readonly sourceHandleKey?: string;
+  readonly destinationHandleKey?: string;
 }
 
 export const DEFAULT_PDU_ID_POLICY: PduIdPolicy = {
@@ -212,6 +219,10 @@ export const AUTOSAR_R22_CAN_PROFILE: DbcImportProfile = {
       routingPathContainerKeys: ['PduRRoutingPaths/PduRRoutingPath'],
       sourceReferenceKey: 'PduRRoutingPaths/PduRRoutingPath/PduRSrcPdu/PduRSrcPduRef',
       destinationReferenceKey: 'PduRRoutingPaths/PduRRoutingPath/PduRDestPdu/PduRDestPduRef',
+      // 扁平 HandleId 布局（§7.6 直接参数）：真实 BSWMD（如 demo-ecu / comstack
+      // fixture）把 source/destination 建模为 routing path 直接参数，无子容器。
+      sourceHandleKey: 'PduRRoutingPaths/PduRRoutingPath/PduRSrcPduHandleId',
+      destinationHandleKey: 'PduRRoutingPaths/PduRRoutingPath/PduRDestPduHandleId',
       parameters: [
         rule('PduRRoutingPaths/PduRRoutingPath/PduRSrcPdu', 'PduRSrcPduHandleId', 'policy'),
         rule('PduRRoutingPaths/PduRRoutingPath/PduRDestPdu', 'PduRDestPduHandleId', 'policy'),
