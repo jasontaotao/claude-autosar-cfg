@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { parseDbc } from '@dbc-forge/core';
 import type { Comment, Multiplexed, Network } from '@dbc-forge/core';
 
+import { normalizeCanId } from './canId.js';
 import { dedupeShortName, legalizeShortName } from '../odx/shortName.js';
 
 import type {
@@ -65,11 +66,15 @@ export function buildDbm(document: DbmDocument): Dbm {
   for (const message of network.messages) {
     const messageKey = projectMessageKey(message.name, messageTaken, warnings);
 
-    if (message.id < 0 || message.id > 0x1fffffff) {
+    // Vector bit-31 标志剥离见 normalizeCanId（canId.ts）。
+    // attribute/comments 匹配继续用原始 message.id（dbc-forge 的 attributeAssignments 也是原始 id）。
+    const canId = normalizeCanId(message.id);
+
+    if (canId < 0 || canId > 0x1fffffff) {
       warnings.push({
         code: 'dbc-invalid-can-id',
         elementRef: messageKey,
-        message: `Message '${messageKey}' has invalid CAN id ${message.id}`,
+        message: `Message '${messageKey}' has invalid CAN id ${canId}`,
       });
     }
     if (message.dlc < 0 || message.dlc > 8) {
@@ -127,7 +132,7 @@ export function buildDbm(document: DbmDocument): Dbm {
     messages.push({
       key: messageKey,
       shortName: message.name,
-      messageId: message.id,
+      messageId: canId,
       isExtended: message.isExtended,
       dlc: message.dlc,
       ...(message.transmitter ? { transmitter: message.transmitter } : {}),

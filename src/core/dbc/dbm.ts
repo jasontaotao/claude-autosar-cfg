@@ -46,8 +46,9 @@ export interface DbmMeta {
   readonly dbcVersion?: string;
   /**
    * DBC 无可靠的 CAN FD 自描述字段；FD 判定属于 Profile 职责（见 §7.3）。
-   * CAN ID 按 DBC 标准透传：29-bit ID 以普通数值（≤ 0x1fffffff）进入 messageId；
-   * `isExtended` 来自 dbc-forge 的 `id > 0x7ff` 判定。解析层不做任何扩展帧标志位剥离。
+   * 29-bit CAN ID 以普通数值（≤ 0x1fffffff）进入 messageId；`isExtended` 来自
+   * dbc-forge 的 `id > 0x7ff` 判定。仅处理 Vector CANdb++ 的 bit-31 扩展标志：
+   * 解析层把 `0x80000000 | id` 归一化为真实 29-bit id（见 dbmBuilder）。
    */
   readonly protocol: 'CAN' | 'UNKNOWN';
   readonly sourceHash: string; // sha256 hex，与 ODX provenance 的 sourceHash 对齐
@@ -63,7 +64,7 @@ export interface DbmNode {
 export interface DbmMessage {
   readonly key: string; // 稳定 key：legalized shortName，冲突时后缀 _2 起（见 §3.2）
   readonly shortName: string; // 原始 message name，未合法化
-  readonly messageId: number; // 去掉 extended flag 后的 CAN ID
+  readonly messageId: number; // 归一化 Vector bit-31 扩展标志后的真实 CAN ID（见 canId.ts）
   readonly isExtended: boolean;
   readonly dlc: number;
   readonly transmitter?: string;

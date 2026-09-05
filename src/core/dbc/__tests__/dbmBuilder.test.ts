@@ -137,9 +137,65 @@ describe('createDbmDocument and buildDbm', () => {
       ].join('\n'),
     );
     const dbm = buildDbm(doc);
-    // 0x1fffffff 是合法 29-bit ID 上界：透传，不剥离标志位，也不触发 invalid-can-id。
+    // 0x1fffffff 是合法 29-bit ID 上界：无 bit-31 标志，透传，不触发 invalid-can-id。
     expect(dbm.messages[0]).toMatchObject({ messageId: 536870911, isExtended: true });
     expect(dbm.warnings.map((warning) => warning.code)).not.toContain('dbc-invalid-can-id');
+  });
+
+  it('strips the Vector bit-31 extended-frame flag from messageId', () => {
+    // Vector CANdb++ 导出的 DBC 对扩展帧 BO_ id 写 0x80000000 | id。
+    // 0x80000000 | 0x123 = 0x80000123 = 2147483939：应剥离 bit-31，恢复真实 29-bit ID 0x123。
+    const doc = createDbmDocument(
+      'vector-ext.dbc',
+      [
+        'VERSION ""',
+        'BS_:',
+        'BU_: ECM',
+        'BO_ 2147483939 ExtMsg: 8 ECM',
+        ' SG_ S : 0|8@1+ (1,0) [0|0] "" ECM',
+      ].join('\n'),
+    );
+    const dbm = buildDbm(doc);
+    expect(dbm.messages[0]).toMatchObject({ messageId: 0x123, isExtended: true });
+    expect(dbm.warnings.map((warning) => warning.code)).not.toContain('dbc-invalid-can-id');
+  });
+
+  it('matches message attributes against the raw Vector id after stripping', () => {
+    // attributeAssignments 的 target.messageId 用原始 id（带 bit-31），
+    // 剥离只作用于 DbmMessage.messageId；attribute 匹配必须仍命中原始 id。
+    const rawId = 0x80000123;
+    const document = {
+      sourcePath: 'memory.dbc',
+      sourceHash: 'sha256:test',
+      network: {
+        version: '1.0',
+        nodes: [],
+        messages: [
+          {
+            id: rawId,
+            name: 'ExtMsg',
+            dlc: 8,
+            transmitter: 'ECM',
+            isExtended: true,
+            additionalTransmitters: [],
+            signals: [],
+          },
+        ],
+        valueTables: [],
+        signalGroups: [],
+        attributeDefs: [],
+        attributeAssignments: [
+          { name: 'GenMsgCycleTime', target: { kind: 'message', messageId: rawId }, value: 100 },
+        ],
+        relationAttributeDefs: [],
+        relationAttributeAssignments: [],
+        comments: [],
+      },
+    } as const;
+
+    const dbm = buildDbm(document);
+    expect(dbm.messages[0]).toMatchObject({ messageId: 0x123, isExtended: true });
+    expect(dbm.messages[0]?.attributes).toEqual({ GenMsgCycleTime: 100 });
   });
 
   it('groups node-level attribute assignments', () => {
@@ -182,7 +238,25 @@ describe('createDbmDocument and buildDbm', () => {
         'VERSION ""',
         'BS_:',
         'BU_: ECM',
-        'BO_ 2147483648 M: 8 ECM',
+        // 0x20000000：无 bit-31 标志且超出 29-bit 上界（0x1fffffff）→ 真 invalid。
+        'BO_ 536870912 M: 8 ECM',
+        ' SG_ S : 0|8@1+ (1,0) [0|0] "" ECM',
+      ].join('\n'),
+    );
+    const dbm = buildDbm(doc);
+    expect(dbm.warnings.map((warning) => warning.code)).toContain('dbc-invalid-can-id');
+  });
+
+  it('strips the Vector flag then still flags a genuinely out-of-range real id', () => {
+    // 0x80000000 | 0x20000000 = 0xA0000000 = 2684354560：剥离 bit-31 后
+    // 真实 id 仍是 0x20000000（超 29-bit 上界）→ strip-then-recheck 路径。
+    const doc = createDbmDocument(
+      'vector-bad-ext.dbc',
+      [
+        'VERSION ""',
+        'BS_:',
+        'BU_: ECM',
+        'BO_ 2684354560 M: 8 ECM',
         ' SG_ S : 0|8@1+ (1,0) [0|0] "" ECM',
       ].join('\n'),
     );
