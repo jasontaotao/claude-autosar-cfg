@@ -361,16 +361,8 @@ function buildPduRFlatModule(): BswModuleDef {
     'PduRRoutingPath',
     `${PDUR_ROOT}/PduRRoutingPaths/PduRRoutingPath`,
     [
-      param(
-        'PduRSrcPduHandleId',
-        `${PDUR_ROOT}/PduRRoutingPaths/PduRRoutingPath`,
-        'integer',
-      ),
-      param(
-        'PduRDestPduHandleId',
-        `${PDUR_ROOT}/PduRRoutingPaths/PduRRoutingPath`,
-        'integer',
-      ),
+      param('PduRSrcPduHandleId', `${PDUR_ROOT}/PduRRoutingPaths/PduRRoutingPath`, 'integer'),
+      param('PduRDestPduHandleId', `${PDUR_ROOT}/PduRRoutingPaths/PduRRoutingPath`, 'integer'),
     ],
     [],
   );
@@ -379,9 +371,7 @@ function buildPduRFlatModule(): BswModuleDef {
     path: PDUR_ROOT,
     dialect: 'ecuc-module-def',
     moduleId: null,
-    containers: [
-      container('PduRRoutingPaths', `${PDUR_ROOT}/PduRRoutingPaths`, [], [routingPath]),
-    ],
+    containers: [container('PduRRoutingPaths', `${PDUR_ROOT}/PduRRoutingPaths`, [], [routingPath])],
     providedEntries: [],
     references: [],
     lowerMultiplicity: 1,
@@ -713,17 +703,21 @@ describe('mapDbmToEcuc — PduR HandleId fallback', () => {
     // handle key → mapSide 应降级为扁平布局而非整侧省略（spec §7.6 直接参数布局）。
     const txMsg = message('EngineMsg', 'ECM', []);
     const rxMsg = message('GearMsg', 'TCM', ['ECM']);
-    const result = mapDbmToEcuc(
-      makeRequest({ dbm: makeDbm([txMsg, rxMsg]), index: FLAT_INDEX }),
-    );
+    const result = mapDbmToEcuc(makeRequest({ dbm: makeDbm([txMsg, rxMsg]), index: FLAT_INDEX }));
 
     // 不再整侧省略：route 实例直接挂 HandleId 参数（无子容器）。
     const txRoute = containerAt(moduleOf(result, 'PduR'), '/PduR/PduRRoutingPaths/EngineMsg');
     expect(paramOf(txRoute, 'PduRSrcPduHandleId')).toMatchObject({ type: 'integer', value: 0 });
     expect(paramOf(txRoute, 'PduRDestPduHandleId')).toMatchObject({ type: 'integer', value: 0 });
     const rxRoute = containerAt(moduleOf(result, 'PduR'), '/PduR/PduRRoutingPaths/GearMsg');
-    expect(paramOf(rxRoute, 'PduRSrcPduHandleId')).toMatchObject({ type: 'integer', value: 0x1000 });
-    expect(paramOf(rxRoute, 'PduRDestPduHandleId')).toMatchObject({ type: 'integer', value: 0x1000 });
+    expect(paramOf(rxRoute, 'PduRSrcPduHandleId')).toMatchObject({
+      type: 'integer',
+      value: 0x1000,
+    });
+    expect(paramOf(rxRoute, 'PduRDestPduHandleId')).toMatchObject({
+      type: 'integer',
+      value: 0x1000,
+    });
 
     // 扁平布局下不产生子容器 def-missing 警告（缺失是预期布局，非数据错误）。
     expect(
@@ -758,15 +752,15 @@ describe('mapDbmToEcuc — PduR HandleId fallback', () => {
       },
     };
     const txMsg = message('EngineMsg', 'ECM', []);
-    const result = mapDbmToEcuc(
-      makeRequest({ dbm: makeDbm([txMsg]), index: FLAT_INDEX, profile }),
-    );
+    const result = mapDbmToEcuc(makeRequest({ dbm: makeDbm([txMsg]), index: FLAT_INDEX, profile }));
     const txRoute = containerAt(moduleOf(result, 'PduR'), '/PduR/PduRRoutingPaths/EngineMsg');
     expect(paramOf(txRoute, 'PduRSrcPduHandleId')).toBeUndefined();
     expect(paramOf(txRoute, 'PduRDestPduHandleId')).toBeUndefined();
     // 不存在的 key 走 makeParam def-missing 路径（而非静默整侧省略）。
     expect(
-      result.warnings.some((w) => w.code === 'dbc-bswmd-def-missing' && w.elementRef === 'No/Such/Flat/HandleId'),
+      result.warnings.some(
+        (w) => w.code === 'dbc-bswmd-def-missing' && w.elementRef === 'No/Such/Flat/HandleId',
+      ),
     ).toBe(true);
   });
 });
@@ -914,6 +908,33 @@ describe('mapDbmToEcuc — result shape', () => {
       (w) => w.code === 'dbc-pdu-id-conflict' && w.elementRef === 'EngineMsg',
     );
     expect(conflicts).toHaveLength(1);
+  });
+
+  // Regression: per-module PduId conflict semantics (spec §7.4 trigger 2).
+  // Existing Com handleIds + empty CanIf set → the CanIf pduId assignment
+  // produces NO dbc-pdu-id-conflict; only the Com-side ComHandleId collides.
+  it('checks PduId conflicts per module: existing Com ids do not block CanIf pduIds', () => {
+    const dbm = makeDbm([message('EngineMsg', 'ECM', [])]);
+    const currentIds: ReadonlyMap<'Com' | 'CanIf', ReadonlySet<number>> = new Map([
+      ['Com', new Set([0])],
+      ['CanIf', new Set()],
+    ]);
+    const result = mapDbmToEcuc(makeRequest({ dbm, currentIds }));
+    // CanIf 侧：存量集合为空 → pduId 0 正常写入，无冲突。
+    const pdu = containerAt(moduleOf(result, 'CanIf'), '/CanIf/CanIfConfig/EngineMsg');
+    expect(paramOf(pdu, 'CanIfTxPduId')).toMatchObject({ type: 'integer', value: 0 });
+    // Com 侧：ComHandleId 0 与存量 Com 集合冲突 → 跳过并告警。
+    const ipdu = containerAt(moduleOf(result, 'Com'), '/Com/ComConfig/EngineMsg');
+    expect(paramOf(ipdu, 'ComHandleId')).toBeUndefined();
+    const conflicts = result.warnings.filter(
+      (w) => w.code === 'dbc-pdu-id-conflict' && w.elementRef === 'EngineMsg',
+    );
+    expect(conflicts).toHaveLength(1);
+    const handleDiff = result.fieldDiffsByModule
+      .get('Com')
+      ?.find((d) => d.paramKey === 'ComConfig/ComIPdu/ComHandleId');
+    expect(handleDiff?.source).toBe('Error');
+    expect(handleDiff?.warningCodes).toContain('dbc-pdu-id-conflict');
   });
 });
 

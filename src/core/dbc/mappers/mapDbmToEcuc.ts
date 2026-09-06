@@ -11,8 +11,10 @@
  * 3. `assignPduIds` 只调用一次（RULING: directions 必须传入，perDirection
  *    scope 下 Tx/Rx 各自编号），结果同时喂给 CanIf `pduIds`、Com
  *    `ComHandleId`（handleIds）与 PduR HandleId fallback — 三处同源。
- * 4. CanIf 存量 id 校验（R22 module-internal）：`existingTxIds` 与
- *    `existingRxIds` 都传当前 CanIf 全量 id 集合。
+ * 4. PduId 存量冲突校验是 **per-module** 语义（§7.4 trigger 2）：生成的 id
+ *    落到哪个模块就只与该模块的存量集合比较 —— CanIf 侧由 mapCanIf 对照
+ *    CanIf 全量 id 集合检查；Com 侧（ComHandleId）由 mapCom 对照 Com 存量
+ *    handleId 集合检查。绝不做跨模块并集检查。
  * 5. PduR 引用的目标路径从**实际生成**的 Com / CanIf 模块树推导
  *    （collectImportContainers），绝不从 BSWMD spine 重推（RULING 10）。
  *
@@ -20,8 +22,8 @@
  * - `modules`：Com / CanIf / PduR 三个 ArxmlModule（immutable）。
  * - `warnings`：mapper warnings（Com → CanIf → PduR 顺序）+ assignPduIds
  *   warnings + `dbm.warnings`（解析期）。合并时按 `(code, elementRef)` 去重
- *   —— assignPduIds 与 mapCanIf 会对同一存量 id 冲突各 emit 一条
- *   `dbc-pdu-id-conflict`，用户可见只保留第一条。
+ *   —— 同一 message 的 Com / CanIf 两侧可能各 emit 一条同 code 的 warning，
+ *   用户可见只保留第一条。
  * - `stats`：§8.1 — messages/signals 为解析总量；skippedIrrelevantMessages
  *   来自相关性过滤；skippedMultiplexedSignals 用与 Com mapper 相同的规则从
  *   `dbm.signals` 确定性重推（只统计相关 message 中的 muxed 信号）。
@@ -50,7 +52,11 @@ export interface MapDbmToEcucRequest {
   readonly targetNode: string;
   readonly index: DbcBswmdDefIndex;
   readonly profile: DbcImportProfile;
-  /** 当前文档中已存在的模块内 id（Com / CanIf），用于 PduId 冲突检测。 */
+  /**
+   * 当前文档中已存在的各模块内 id（Com / CanIf），用于 §7.4 trigger 2 的
+   * per-module PduId 冲突检测：CanIf id 对照 CanIf 集合，Com handleId 对照
+   * Com 集合，二者绝不并集。
+   */
   readonly currentIds: ReadonlyMap<'Com' | 'CanIf', ReadonlySet<number>>;
 }
 
@@ -160,11 +166,11 @@ export function mapDbmToEcuc(request: MapDbmToEcucRequest): MapDbmToEcucResult {
   );
 
   // PduId 编号 —— 恰好一次，perDirection 依赖 directions（RULING）：
-  // 缺省会退化成全 Tx 编号空间，这里显式传入相关性结果。
+  // 缺省退化成全 Tx 编号空间，这里显式传入相关性结果。存量冲突不在
+  // assignPduIds 做 —— per-module 检查在各 mapper 消费 id 的位置（§7.4）。
   const assigned = assignPduIds({
     messageKeys: relevantMessageKeys,
     policy: profile.modules.CanIf.pduIdPolicy,
-    existingIds: currentIds,
     directions: filtered.directionByMessageKey,
   });
 
@@ -185,6 +191,7 @@ export function mapDbmToEcuc(request: MapDbmToEcucRequest): MapDbmToEcucResult {
     signalsByMessageKey,
     directionByMessageKey: filtered.directionByMessageKey,
     handleIds: assigned.ids,
+    existingHandleIds: currentIds.get('Com') ?? EMPTY_ID_SET,
   });
 
   // R22 module-internal 唯一性：CanIf 全量存量 id 同时作为 Tx 与 Rx 的 existing set。
@@ -262,7 +269,8 @@ const EMPTY_ID_SET: ReadonlySet<number> = new Set<number>();
 
 /**
  * 按 `(code, elementRef)` 去重 warning，保留首次出现的条目（确定性：依赖输入
- * 顺序）。用于消除 assignPduIds 与 mapCanIf 对同一存量 id 冲突的重复 emit。
+ * 顺序）。用于消除不同 mapper 对同一元素同一问题（如同一条 message 的存量
+ * id 冲突）的重复 emit。
  */
 function dedupeWarnings(warnings: readonly DbmWarning[]): readonly DbmWarning[] {
   const seen = new Set<string>();

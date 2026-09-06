@@ -641,6 +641,43 @@ describe('mapCanIf — upper-layer naming policy', () => {
       value: 'CanIf_Bad_Name_TxConfirmation',
     });
   });
+
+  // Regression (spec §7.5): the {pdu} placeholder expands to the PDU instance
+  // shortName — the legalized AND deduped message.key — so two messages with
+  // the same raw name must render distinct UL names.
+  it('uses the deduped instance key so same-shortName messages get distinct UL names', () => {
+    const ulProfile = applyDbcPolicyOverrides(AUTOSAR_R22_CAN_PROFILE, undefined, {
+      enabled: true,
+      txTemplate: '{module}_{pdu}_TxConfirmation',
+    });
+    const msgA = message('Engine_Msg', 'ECM', [], { shortName: 'Engine Msg' });
+    const msgB = message('Engine_Msg_2', 'ECM', [], { shortName: 'Engine Msg' });
+    const result = run(
+      [msgA, msgB],
+      new Map([
+        ['Engine_Msg', 'SEND'],
+        ['Engine_Msg_2', 'SEND'],
+      ]),
+      new Map([
+        ['Engine_Msg', 0],
+        ['Engine_Msg_2', 1],
+      ]),
+      new Set(),
+      new Set(),
+      ulProfile,
+    );
+    const ulA = paramOf(
+      pduOf(result, 'CanIfConfig', 'Engine_Msg'),
+      'CanIfTxPduUserTxConfirmationUL',
+    );
+    const ulB = paramOf(
+      pduOf(result, 'CanIfConfig', 'Engine_Msg_2'),
+      'CanIfTxPduUserTxConfirmationUL',
+    );
+    expect(ulA).toMatchObject({ value: 'CanIf_Engine_Msg_TxConfirmation' });
+    expect(ulB).toMatchObject({ value: 'CanIf_Engine_Msg_2_TxConfirmation' });
+    expect(ulA).not.toEqual(ulB);
+  });
 });
 
 describe('mapCanIf — PduId conflict policy', () => {

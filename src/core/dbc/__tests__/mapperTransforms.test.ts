@@ -23,6 +23,7 @@ import {
   type MapperFieldDiff,
 } from '../mappers/types.js';
 import { AUTOSAR_R22_CAN_PROFILE } from '../profile.js';
+import { signalExceedsDlc } from '../mappers/transforms.js';
 
 // ---------------------------------------------------------------------------
 // Fixtures: synthetic R22-style BSWMD for Com / CanIf / PduR.
@@ -309,8 +310,6 @@ describe('comSignalType', () => {
 // ---------------------------------------------------------------------------
 
 describe('assignPduIds', () => {
-  const none: ReadonlyMap<'Com' | 'CanIf', ReadonlySet<number>> = new Map();
-
   it('numbers Tx and Rx independently for per-direction scope', () => {
     const { ids } = assignPduIds({
       messageKeys: ['MsgA', 'MsgB', 'MsgC', 'MsgD'],
@@ -321,7 +320,7 @@ describe('assignPduIds', () => {
         step: 1,
         order: 'document-order',
       },
-      existingIds: none,
+
       directions: new Map([
         ['MsgA', 'SEND'],
         ['MsgB', 'SEND'],
@@ -339,7 +338,6 @@ describe('assignPduIds', () => {
     const { ids } = assignPduIds({
       messageKeys: ['MsgA', 'MsgB'],
       policy: { scope: 'global', txBase: 0, rxBase: 0x1000, step: 1, order: 'document-order' },
-      existingIds: none,
     });
     expect(ids.get('MsgA')).toBe(0);
     expect(ids.get('MsgB')).toBe(1);
@@ -349,7 +347,6 @@ describe('assignPduIds', () => {
     const { ids } = assignPduIds({
       messageKeys: ['MsgA', 'MsgB', 'MsgC'],
       policy: { scope: 'global', txBase: 10, rxBase: 0, step: 2, order: 'document-order' },
-      existingIds: none,
     });
     expect(ids.get('MsgA')).toBe(10);
     expect(ids.get('MsgB')).toBe(12);
@@ -360,7 +357,6 @@ describe('assignPduIds', () => {
     const { ids } = assignPduIds({
       messageKeys: ['Zeta', 'Alpha', 'Mid'],
       policy: { scope: 'global', txBase: 0, rxBase: 0, step: 1, order: 'shortName-order' },
-      existingIds: none,
     });
     expect(ids.get('Alpha')).toBe(0);
     expect(ids.get('Mid')).toBe(1);
@@ -371,7 +367,6 @@ describe('assignPduIds', () => {
     const { ids } = assignPduIds({
       messageKeys: ['Zeta', 'Alpha', 'Mid'],
       policy: { scope: 'global', txBase: 0, rxBase: 0, step: 1, order: 'document-order' },
-      existingIds: none,
     });
     expect(ids.get('Zeta')).toBe(0);
     expect(ids.get('Alpha')).toBe(1);
@@ -382,7 +377,6 @@ describe('assignPduIds', () => {
     const { ids, warnings } = assignPduIds({
       messageKeys: ['MsgA', 'MsgB', 'MsgC'],
       policy: { scope: 'global', txBase: 0, rxBase: 0, step: 0, order: 'document-order' },
-      existingIds: none,
     });
     expect(ids.get('MsgA')).toBe(0);
     expect(ids.get('MsgB')).toBe(0);
@@ -390,14 +384,54 @@ describe('assignPduIds', () => {
     expect(warnings.filter((warning) => warning.code === 'dbc-pdu-id-conflict')).toHaveLength(2);
   });
 
-  it('reports conflicts with existing ids in other containers', () => {
+  // Per-module semantics (spec §7.4 trigger 2): assignPduIds only detects
+  // intra-generation duplicates. Existing-id conflict detection lives at the
+  // per-module consumers — mapCanIf checks the CanIf set, mapCom checks the
+  // Com set (see comMapper.test.ts / mapDbmToEcuc.test.ts regression tests:
+  // existing Com ids + empty CanIf set → NO dbc-pdu-id-conflict for the
+  // CanIf pduId assignment).
+  it('performs only intra-generation conflict checks (per-module delegation)', () => {
     const { warnings } = assignPduIds({
       messageKeys: ['MsgA', 'MsgB'],
       policy: { scope: 'global', txBase: 0, rxBase: 0, step: 1, order: 'document-order' },
-      existingIds: new Map([['Com', new Set([0])]]),
     });
-    expect(warnings.filter((warning) => warning.code === 'dbc-pdu-id-conflict')).toHaveLength(1);
-    expect(warnings[0]?.elementRef).toBe('MsgA');
+    expect(warnings).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// signalExceedsDlc — spec §7.2.1 DLC-boundary rule.
+// ---------------------------------------------------------------------------
+
+describe('signalExceedsDlc', () => {
+  it.each([
+    // little-endian: linear coverage [startBit, startBit + length).
+    [0, 8, 'little-endian', 8, false],
+    [0, 8, 'little-endian', 1, false],
+    [8, 8, 'little-endian', 2, false],
+    [8, 8, 'little-endian', 1, true],
+    [0, 16, 'little-endian', 1, true],
+    // big-endian: validated on the converted LSB position — the signal occupies
+    // the contiguous byte range [floor(startBit/8), floor(comBitPosition/8)]
+    // (Motorola sawtooth descends within a byte, rolls up at byte boundaries).
+    [7, 8, 'big-endian', 1, false],
+    [7, 12, 'big-endian', 2, false],
+    [7, 16, 'big-endian', 2, false],
+    [7, 16, 'big-endian', 1, true],
+    [15, 4, 'big-endian', 2, false],
+    [15, 9, 'big-endian', 2, true],
+    [16, 1, 'big-endian', 3, false],
+    [23, 8, 'big-endian', 2, true],
+    [23, 8, 'big-endian', 3, false],
+  ])('start %i length %i %s dlc %i → outOfBounds=%j', (start, length, order, dlc, expected) => {
+    expect(
+      signalExceedsDlc(
+        start as number,
+        length as number,
+        order as 'little-endian' | 'big-endian',
+        dlc as number,
+      ),
+    ).toBe(expected);
   });
 });
 

@@ -218,6 +218,7 @@ function message(
   key: string,
   _direction: 'SEND' | 'RECEIVE',
   attributes: Readonly<Record<string, DbmAttributeValue>> = {},
+  overrides: Partial<DbmMessage> = {},
 ): DbmMessage {
   return {
     key,
@@ -229,6 +230,7 @@ function message(
     receivers: [],
     attributes,
     comments: {},
+    ...overrides,
   };
 }
 
@@ -286,6 +288,7 @@ function run(
   directions: ReadonlyMap<string, 'SEND' | 'RECEIVE'> = new Map(),
   handleIds: ReadonlyMap<string, number> = new Map(),
   profile: DbcImportProfile = AUTOSAR_R22_CAN_PROFILE,
+  existingHandleIds: ReadonlySet<number> = new Set(),
 ): MapperResult<ArxmlModule> {
   const signalsByMessageKey = new Map<string, readonly DbmSignal[]>();
   for (const s of signals) {
@@ -297,6 +300,7 @@ function run(
     signalsByMessageKey,
     directionByMessageKey: directions,
     handleIds,
+    existingHandleIds,
   };
   return mapCom(context, input);
 }
@@ -591,6 +595,7 @@ describe('mapCom', () => {
       signalsByMessageKey: new Map([['MsgA', [signal('Speed', 'MsgA')]]]),
       directionByMessageKey: new Map([['MsgA', 'SEND']]),
       handleIds: new Map([['MsgA', 1]]),
+      existingHandleIds: new Set(),
     };
     const result = mapCom(context, input);
     const config = comConfigOf(result);
@@ -695,6 +700,7 @@ describe('mapCom', () => {
       signalsByMessageKey: new Map([['MsgA', [signal('Speed', 'MsgA')]]]),
       directionByMessageKey: new Map([['MsgA', 'SEND']]),
       handleIds: new Map([['MsgA', 1]]),
+      existingHandleIds: new Set(),
     };
     const result2 = mapCom(context, input);
     expect(paramOf(signalOf(result2, 'MsgA', 'Speed'), 'ComSignalType')).toBeUndefined();
@@ -716,6 +722,7 @@ describe('mapCom', () => {
       signalsByMessageKey: new Map(),
       directionByMessageKey: new Map([['MsgA', 'SEND']]),
       handleIds: new Map([['MsgA', 1]]),
+      existingHandleIds: new Set(),
     };
     const result = mapCom(context, input);
     expect(findChild(ipduOf(result, 'MsgA'), 'ComTxIPdu')).toBeUndefined();
@@ -740,5 +747,97 @@ describe('mapCom', () => {
     expect(bitPositionDiff?.containerPath).toBe('/Com/ComConfig/MsgA/Speed');
     const modeDiff = result.fieldDiffs.find((d) => d.paramKey.endsWith('ComTxModeMode'));
     expect(modeDiff?.containerPath).toBe('/Com/ComConfig/MsgA/ComTxIPdu/ComTxModeTrue/ComTxMode');
+  });
+
+  // Regression: per-module PduId conflict semantics (spec §7.4 trigger 2).
+  // Com-destined handleIds are checked against the Com existing-id set only;
+  // assignPduIds no longer unions Com + CanIf sets.
+  it('emits dbc-pdu-id-conflict and skips ComHandleId when the id collides with the existing Com set', () => {
+    const msgA = message('MsgA', 'SEND');
+    const result = run(
+      [msgA],
+      [],
+      new Map([['MsgA', 'SEND']]),
+      new Map([['MsgA', 5]]),
+      AUTOSAR_R22_CAN_PROFILE,
+      new Set([5]),
+    );
+    expect(paramOf(ipduOf(result, 'MsgA'), 'ComHandleId')).toBeUndefined();
+    expect(
+      result.warnings.some((w) => w.code === 'dbc-pdu-id-conflict' && w.elementRef === 'MsgA'),
+    ).toBe(true);
+    const conflictDiff = result.fieldDiffs.find(
+      (d) => d.paramKey === 'ComConfig/ComIPdu/ComHandleId',
+    );
+    expect(conflictDiff?.source).toBe('Error');
+    expect(conflictDiff?.warningCodes).toContain('dbc-pdu-id-conflict');
+    expect(conflictDiff?.containerPath).toBe('/Com/ComConfig/MsgA');
+  });
+
+  it('assigns ComHandleId normally when the id is absent from the existing Com set', () => {
+    const msgA = message('MsgA', 'SEND');
+    const result = run(
+      [msgA],
+      [],
+      new Map([['MsgA', 'SEND']]),
+      new Map([['MsgA', 5]]),
+      AUTOSAR_R22_CAN_PROFILE,
+      new Set([0, 1, 2, 3, 4]),
+    );
+    expect(paramOf(ipduOf(result, 'MsgA'), 'ComHandleId')).toMatchObject({ value: 5 });
+    expect(result.warnings.some((w) => w.code === 'dbc-pdu-id-conflict')).toBe(false);
+  });
+
+  // Regression: signal-level DLC-boundary validation (spec §7.2.1).
+  it('emits dbc-invalid-dlc and skips ComBitPosition/ComBitSize for a little-endian signal crossing the DLC boundary', () => {
+    const msgA = message('MsgA', 'SEND', {}, { dlc: 1 });
+    const sig = signal('Overflow', 'MsgA', { startBit: 8, length: 8, byteOrder: 'little-endian' });
+    const result = run([msgA], [sig], new Map([['MsgA', 'SEND']]), new Map([['MsgA', 1]]));
+    expect(
+      result.warnings.some((w) => w.code === 'dbc-invalid-dlc' && w.elementRef === 'Overflow'),
+    ).toBe(true);
+    const overflow = signalOf(result, 'MsgA', 'Overflow');
+    expect(paramOf(overflow, 'ComBitPosition')).toBeUndefined();
+    expect(paramOf(overflow, 'ComBitSize')).toBeUndefined();
+    // 其余字段照常生成（§4.3：只跳过越界字段，不做半成品容器丢弃）。
+    expect(paramOf(overflow, 'ComSignalEndianness')).toMatchObject({ value: 'LITTLE_ENDIAN' });
+    const bitPosDiff = result.fieldDiffs.find(
+      (d) => d.paramKey === 'ComConfig/ComIPdu/ComSignal/ComBitPosition',
+    );
+    expect(bitPosDiff?.source).toBe('Unmapped');
+  });
+
+  it('emits dbc-invalid-dlc for a big-endian signal crossing the DLC boundary (validated after conversion)', () => {
+    const msgA = message('MsgA', 'SEND', {}, { dlc: 1 });
+    const sig = signal('OverflowBE', 'MsgA', { startBit: 7, length: 16, byteOrder: 'big-endian' });
+    const result = run([msgA], [sig], new Map([['MsgA', 'SEND']]), new Map([['MsgA', 1]]));
+    expect(
+      result.warnings.some((w) => w.code === 'dbc-invalid-dlc' && w.elementRef === 'OverflowBE'),
+    ).toBe(true);
+    const overflow = signalOf(result, 'MsgA', 'OverflowBE');
+    expect(paramOf(overflow, 'ComBitPosition')).toBeUndefined();
+    expect(paramOf(overflow, 'ComBitSize')).toBeUndefined();
+  });
+
+  it('keeps a big-endian signal that wraps within the DLC in bounds and unmodified', () => {
+    // 16-bit Motorola 信号 MSB 在 byte0.bit7，占满 dlc=2 的两个字节 —— 合法：
+    // 换算后 LSB 位 8，所在字节 1 < dlc，绝不误报（§7.2.1 越界语义）。
+    const msgA = message('MsgA', 'SEND', {}, { dlc: 2 });
+    const sig = signal('Full16', 'MsgA', { startBit: 7, length: 16, byteOrder: 'big-endian' });
+    const result = run([msgA], [sig], new Map([['MsgA', 'SEND']]), new Map([['MsgA', 1]]));
+    expect(result.warnings.some((w) => w.code === 'dbc-invalid-dlc')).toBe(false);
+    const full = signalOf(result, 'MsgA', 'Full16');
+    expect(paramOf(full, 'ComBitPosition')).toMatchObject({ type: 'integer', value: 8 });
+    expect(paramOf(full, 'ComBitSize')).toMatchObject({ value: 16 });
+  });
+
+  it('leaves an in-bounds little-endian signal unchanged with no warning', () => {
+    const msgA = message('MsgA', 'SEND', {}, { dlc: 2 });
+    const sig = signal('Edge', 'MsgA', { startBit: 8, length: 8, byteOrder: 'little-endian' });
+    const result = run([msgA], [sig], new Map([['MsgA', 'SEND']]), new Map([['MsgA', 1]]));
+    expect(result.warnings.some((w) => w.code === 'dbc-invalid-dlc')).toBe(false);
+    const edge = signalOf(result, 'MsgA', 'Edge');
+    expect(paramOf(edge, 'ComBitPosition')).toMatchObject({ type: 'integer', value: 8 });
+    expect(paramOf(edge, 'ComBitSize')).toMatchObject({ value: 8 });
   });
 });

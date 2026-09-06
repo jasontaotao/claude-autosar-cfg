@@ -210,7 +210,9 @@ function mapPdu(
   if (naming.enabled === true) {
     const template = naming[fields.ulTemplateKey];
     if (template !== undefined) {
-      const ulName = upperLayerName({ pduShortName: message.shortName, template });
+      // §7.5：{pdu} 展开为 PDU 实例 shortName —— 即 message.key（已合法化并
+      // 去重）。用原始 shortName 会让两条同名 message 渲染出相同的 UL 名。
+      const ulName = upperLayerName({ pduShortName: message.key, template });
       const ulParam = makeParam(context, 'CanIf', ulKey, ulName, 'Profile-default');
       if (ulParam !== undefined) params = { ...params, [fields.ul]: ulParam };
     } else {

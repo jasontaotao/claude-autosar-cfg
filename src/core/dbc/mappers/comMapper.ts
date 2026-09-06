@@ -25,7 +25,12 @@ import {
   reconcileFieldDiffRange,
   resultOf,
 } from './helpers.js';
-import { comSignalType, convertComBitPosition, resolveContainerKey } from './transforms.js';
+import {
+  comSignalType,
+  convertComBitPosition,
+  resolveContainerKey,
+  signalExceedsDlc,
+} from './transforms.js';
 import {
   makeContainer,
   makeParam,
@@ -39,6 +44,11 @@ export interface ComMapperInput {
   readonly signalsByMessageKey: ReadonlyMap<string, readonly DbmSignal[]>;
   readonly directionByMessageKey: ReadonlyMap<string, 'SEND' | 'RECEIVE'>;
   readonly handleIds: ReadonlyMap<string, number>;
+  /**
+   * 当前值文件中已存在的 Com handleId 集合（§7.4 trigger 2 per-module 语义）：
+   * ComHandleId 只与 Com 存量集合比较，绝不与 CanIf 存量并集比较。
+   */
+  readonly existingHandleIds: ReadonlySet<number>;
 }
 
 /** ComTxMode chain spine keys relative to the resolved IPdu container key. */
@@ -64,12 +74,16 @@ function computePeriodSeconds(message: DbmMessage): number | undefined {
 /**
  * 构建单个 signal 的 ComSignal 容器。multiplex 策略（§7.7）在字段映射前应用；
  * 返回 undefined 表示该信号被跳过（multiplexed 且未开启 plain 导入）。
+ * `dlc` 是所属 message 的 DLC（§7.2.1）：信号位覆盖超出 PDU 容量时发
+ * `dbc-invalid-dlc` 并跳过 ComBitPosition / ComBitSize（镜像其他校验失败
+ * 路径 —— warning + Unmapped diff，容器与其余字段照常生成）。
  */
 function mapSignal(
   context: DbcMapperContext,
   signalKey: string,
   signal: DbmSignal,
   comProfile: ComProfile,
+  dlc: number,
   signalBasePath: string,
 ): { readonly container: ArxmlContainer } | undefined {
   if (signal.multiplex.kind === 'multiplexed' || signal.multiplex.kind === 'extended-multiplexed') {
@@ -89,17 +103,34 @@ function mapSignal(
   let params: Record<string, ParamValue> = {};
 
   const bitPosition = convertComBitPosition(signal.startBit, signal.length, signal.byteOrder);
-  const bitPositionParam = makeParam(
-    context,
-    'Com',
-    `${signalKey}/ComBitPosition`,
-    bitPosition,
-    'Auto',
-  );
-  if (bitPositionParam !== undefined) params = { ...params, ComBitPosition: bitPositionParam };
+  if (signalExceedsDlc(signal.startBit, signal.length, signal.byteOrder, dlc)) {
+    pushWarning(
+      context,
+      'dbc-invalid-dlc',
+      signal.key,
+      `Signal ${signal.key} (${signal.length} bits at start bit ${signal.startBit}, ${signal.byteOrder}) exceeds the ${dlc}-byte PDU capacity`,
+    );
+    recordUnmappedDiff(context, 'Com', `${signalKey}/ComBitPosition`, bitPosition);
+    recordUnmappedDiff(context, 'Com', `${signalKey}/ComBitSize`, signal.length);
+  } else {
+    const bitPositionParam = makeParam(
+      context,
+      'Com',
+      `${signalKey}/ComBitPosition`,
+      bitPosition,
+      'Auto',
+    );
+    if (bitPositionParam !== undefined) params = { ...params, ComBitPosition: bitPositionParam };
 
-  const bitSizeParam = makeParam(context, 'Com', `${signalKey}/ComBitSize`, signal.length, 'Auto');
-  if (bitSizeParam !== undefined) params = { ...params, ComBitSize: bitSizeParam };
+    const bitSizeParam = makeParam(
+      context,
+      'Com',
+      `${signalKey}/ComBitSize`,
+      signal.length,
+      'Auto',
+    );
+    if (bitSizeParam !== undefined) params = { ...params, ComBitSize: bitSizeParam };
+  }
 
   const endiannessValue = signal.byteOrder === 'little-endian' ? 'LITTLE_ENDIAN' : 'BIG_ENDIAN';
   const endiannessParam = makeParam(
@@ -321,14 +352,32 @@ function mapMessage(
 
   const handleId = input.handleIds.get(message.key);
   if (handleId !== undefined) {
-    const handleParam = makeParam(
-      context,
-      'Com',
-      `${ipduKey}/ComHandleId`,
-      handleId,
-      'Profile-default',
-    );
-    if (handleParam !== undefined) params = { ...params, ComHandleId: handleParam };
+    if (input.existingHandleIds.has(handleId)) {
+      // §7.4 trigger 2（per-module）：ComHandleId 只与 Com 存量集合比较。
+      pushWarning(
+        context,
+        'dbc-pdu-id-conflict',
+        message.key,
+        `ComHandleId ${handleId} for ${message.key} collides with an existing Com handle id`,
+      );
+      context.fieldDiffs.push({
+        moduleName: 'Com',
+        containerPath: ipduInstancePath,
+        paramKey: `${ipduKey}/ComHandleId`,
+        incoming: handleId,
+        source: 'Error',
+        warningCodes: ['dbc-pdu-id-conflict'],
+      });
+    } else {
+      const handleParam = makeParam(
+        context,
+        'Com',
+        `${ipduKey}/ComHandleId`,
+        handleId,
+        'Profile-default',
+      );
+      if (handleParam !== undefined) params = { ...params, ComHandleId: handleParam };
+    }
   } else {
     recordUnmappedDiff(context, 'Com', `${ipduKey}/ComHandleId`, undefined);
   }
@@ -350,7 +399,14 @@ function mapMessage(
   const nestedSignals = signalKey !== undefined && signalKey.startsWith(`${ipduKey}/`);
   if (nestedSignals) {
     for (const signal of input.signalsByMessageKey.get(message.key) ?? []) {
-      const built = mapSignal(context, signalKey, signal, comProfile, ipduInstancePath);
+      const built = mapSignal(
+        context,
+        signalKey,
+        signal,
+        comProfile,
+        message.dlc,
+        ipduInstancePath,
+      );
       if (built !== undefined) children = [...children, built.container];
     }
   }
@@ -419,7 +475,7 @@ export function mapCom(
   if (signalKey !== undefined && !signalKey.startsWith(`${ipduKey}/`)) {
     for (const message of input.relevantMessages) {
       for (const signal of input.signalsByMessageKey.get(message.key) ?? []) {
-        const built = mapSignal(context, signalKey, signal, comProfile, instanceBase);
+        const built = mapSignal(context, signalKey, signal, comProfile, message.dlc, instanceBase);
         if (built !== undefined) wrapperChildren = [...wrapperChildren, built.container];
       }
     }
