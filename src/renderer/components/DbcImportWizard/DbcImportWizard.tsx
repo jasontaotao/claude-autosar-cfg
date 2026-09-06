@@ -346,13 +346,15 @@ export function DbcImportWizard({
       upperLayerNaming?: Partial<UpperLayerNamingPolicy>,
     ): void => {
       const prev = stateRef.current;
-      // 合并 partial：immutable，未提供的 partial 保持原引用。
+      // 合并 partial：immutable。未提供的 partial 保留既有 state 槽位
+      // （而非清空）——否则编辑一组策略会把另一组的用户输入静默抹掉
+      // （commit 回落默认值 / UL 复选框自行取消勾选）。
       const mergedPdu =
-        pduIdPolicy !== undefined ? { ...prev.pduIdPolicy, ...pduIdPolicy } : undefined;
+        pduIdPolicy !== undefined ? { ...prev.pduIdPolicy, ...pduIdPolicy } : prev.pduIdPolicy;
       const mergedUl =
         upperLayerNaming !== undefined
           ? { ...prev.upperLayerNaming, ...upperLayerNaming }
-          : undefined;
+          : prev.upperLayerNaming;
       dispatch({
         type: 'POLICY_CHANGED',
         pduIdPolicy: mergedPdu,

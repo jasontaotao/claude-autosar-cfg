@@ -453,6 +453,54 @@ describe('DbcImportWizard (4-step full import)', () => {
     expect(screen.queryByTestId('dbc-wizard-group-Com')).toBeNull();
   });
 
+  // Cross-group preservation: editing ONE policy group must never wipe the
+  // OTHER group's user input. Regression for handlePolicyChange dispatching
+  // `undefined` for the absent partial, which silently reset the other slot.
+  it('toggling UL after setting a PduId value keeps pduIdPolicy.txBase in the preview request', async () => {
+    const harness = createHarness();
+    await driveToPolicyStep(harness);
+    expect(harness.onPreview).toHaveBeenCalledTimes(2);
+
+    // Set PduId txBase = 2048 → preview call #3
+    fireEvent.change(screen.getByTestId('dbc-wizard-pdu-tx-base'), { target: { value: '2048' } });
+    await waitFor(() => expect(harness.onPreview).toHaveBeenCalledTimes(3));
+
+    // Toggle the UL checkbox (upperLayerNaming partial; pduIdPolicy absent)
+    fireEvent.click(screen.getByTestId('dbc-wizard-ul-enabled'));
+    await waitFor(() => expect(harness.onPreview).toHaveBeenCalledTimes(4));
+
+    const ulRequest = callsOf(harness.onPreview)[3]?.[0] as {
+      pduIdPolicy?: { txBase?: number };
+      upperLayerNaming?: { enabled?: boolean };
+    };
+    expect(ulRequest.upperLayerNaming?.enabled).toBe(true);
+    // The PduId override set before the UL toggle must survive.
+    expect(ulRequest.pduIdPolicy?.txBase).toBe(2048);
+  });
+
+  it('editing a PduId field after enabling UL keeps upperLayerNaming enabled', async () => {
+    const harness = createHarness();
+    await driveToPolicyStep(harness);
+    expect(harness.onPreview).toHaveBeenCalledTimes(2);
+
+    // Enable UL → preview call #3
+    fireEvent.click(screen.getByTestId('dbc-wizard-ul-enabled'));
+    await waitFor(() => expect(harness.onPreview).toHaveBeenCalledTimes(3));
+
+    // Edit a PduId field (pduIdPolicy partial; upperLayerNaming absent)
+    fireEvent.change(screen.getByTestId('dbc-wizard-pdu-tx-base'), { target: { value: '2048' } });
+    await waitFor(() => expect(harness.onPreview).toHaveBeenCalledTimes(4));
+
+    const pduRequest = callsOf(harness.onPreview)[3]?.[0] as {
+      pduIdPolicy?: { txBase?: number };
+      upperLayerNaming?: { enabled?: boolean };
+    };
+    expect(pduRequest.pduIdPolicy?.txBase).toBe(2048);
+    // The UL enablement must survive; the controlled checkbox stays checked.
+    expect(pduRequest.upperLayerNaming?.enabled).toBe(true);
+    expect((screen.getByTestId('dbc-wizard-ul-enabled') as HTMLInputElement).checked).toBe(true);
+  });
+
   it('shows the current profileId on the Mapping Policy step', async () => {
     const harness = createHarness();
     await driveToPolicyStep(harness);
