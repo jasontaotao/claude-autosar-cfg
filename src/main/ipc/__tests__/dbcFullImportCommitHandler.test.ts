@@ -17,6 +17,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { parseArxml } from '../../../core/arxml/parser.js';
 import { serializeArxml } from '../../../core/arxml/serializer.js';
 import type { ArxmlContainer, ArxmlModule, ArxmlPackage } from '../../../core/arxml/types.js';
 import {
@@ -810,8 +811,8 @@ describe('dbcFullImportCommitHandler', () => {
     const preview = await runPreview(dbcPath);
     const engRow = preview.rows.find((row) => row.path === '/Com/ComConfig/EngState');
     expect(engRow?.category).toBe('updated'); // base==current、incoming 不同 → 默认 import
-    // 只 import EngState，其余行 keep-local：当前源 entries 应只剩被替换的
-    // EngState 一条（其余容器不属于本次 commit 导入）。
+    // 只 import EngState，其余行 keep-local：当前源 entries 覆盖所有 merge 后
+    // 存活且归当前源的容器（EngState + keep-local 存活容器）。
     const decisions = preview.rows.map((row) => ({
       module: row.module,
       path: row.path,
@@ -832,13 +833,35 @@ describe('dbcFullImportCommitHandler', () => {
     ]);
     const current = manifest.sources.find((s) => s.sourceId === currentSourceId());
     expect(current).toBeDefined();
-    expect(current!.entries).toHaveLength(1);
-    expect(current!.entries[0]).toMatchObject({
-      module: 'Com',
-      containerPath: '/Com/ComConfig/EngState',
-    });
+    // 新语义（ODX parity）：entry 按「merge 后存活的容器」记录，与 decision
+    // 无关 —— EngState（import）与 keep-local 存活容器都要有 baseline。
+    expect(current!.entries.some((e) => e.containerPath === '/Com/ComConfig/EngState')).toBe(true);
     // 当前源 entry 的 contentHash 已更新为 post-merge 容器 hash（与旧 base 不同）。
-    expect(current!.entries[0]).not.toMatchObject({ contentHash: currentHash });
+    const engEntry = current!.entries.find((e) => e.containerPath === '/Com/ComConfig/EngState');
+    expect(engEntry).not.toMatchObject({ contentHash: currentHash });
+    // 完整同构校验：entries 集合 == 所有已提交文档 merge 后存活、且出现在
+    // preview rows 中的容器路径集合（Com 在 Values0；CanIf/PduR 为新建 ecuc）。
+    const surviving = new Set<string>();
+    for (const docPath of [
+      join(tmpDir, 'Values0.arxml'),
+      join(tmpDir, 'ecuc', 'CanIf_EcucValues.arxml'),
+      join(tmpDir, 'ecuc', 'PduR_EcucValues.arxml'),
+    ]) {
+      const parsed = parseArxml(readFileSync(docPath, 'utf8'));
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok) continue;
+      for (const element of parsed.value.packages[0]!.elements) {
+        if (element.kind !== 'module') continue;
+        for (const containerPath of collectImportContainers(element).keys()) {
+          surviving.add(containerPath);
+        }
+      }
+    }
+    const expectedPaths = preview.rows
+      .filter((row) => surviving.has(row.path))
+      .map((row) => row.path)
+      .sort();
+    expect(current!.entries.map((e) => e.containerPath).sort()).toEqual(expectedPaths);
   });
 
   // Brief item 8: a container owned by another DBC source is treated as conflict.
@@ -889,10 +912,109 @@ describe('dbcFullImportCommitHandler', () => {
     if (!result.ok) return;
     const content = readFileSync(join(tmpDir, 'Values0.arxml'), 'utf8');
     expect(content).toContain('ManualParam');
-    // 当前源不认领该容器。
+    // 当前源不认领该容器（§9.2：owner 是其他 source 的容器不得被当前源认领）。
     const manifest = readProvenance();
     const current = manifest.sources.find((s) => s.sourceId === currentSourceId());
     expect(current?.entries.some((e) => e.containerPath === '/Com/ComConfig/EngState')).toBe(false);
+    // 正向对照：同一 commit 中 owner 缺失/归当前源的存活容器仍被当前源记录。
+    expect(current?.entries.some((e) => e.containerPath === '/Com/ComConfig')).toBe(true);
+  });
+
+  // 回归：keep-local 容器也必须留下 provenance baseline（ODX parity —— entry
+  // 按「merge 后存活」记录，与 decision 无关），否则下一轮 classifyImportRows
+  // 因 baseHash === undefined 把它当 added（默认 import），用户的 keep-local
+  // 决定与后续手工修改会被点击默认值静默覆盖。
+  it('records a provenance baseline for keep-local containers so the next import classifies them as locally-modified', async () => {
+    const dbcPath0 = writeDbc();
+    const currentEng = container('EngState', {
+      ComHandleId: { type: 'integer', value: 0 },
+      LocalParam: { type: 'integer', value: 9 },
+    });
+    const currentDoc = moduleDoc('Com', [container('ComConfig', {}, [currentEng])]);
+    writeProject({
+      bswmds: [COM_BSWMD, CANIF_BSWMD, PDUR_BSWMD],
+      values: [currentDoc],
+    });
+    const dbcPath = dbcPath0;
+    // base == incoming：先在当前项目状态下取 incoming EngState hash 作为 base。
+    const mappedModules = await computeDbcFullImportMappedModules(previewRequest(dbcPath));
+    const incomingCom = mappedModules.get('Com');
+    expect(incomingCom).toBeDefined();
+    const incomingEng = collectImportContainers(incomingCom!).get('/Com/ComConfig/EngState');
+    expect(incomingEng).toBeDefined();
+    const baseHash = hashContainerForProvenance(incomingEng!);
+    const currentHash = hashContainerForProvenance(currentEng);
+    // GhostContainer 只存在于 base（本地与 incoming 均无）→ removed-in-dbc。
+    writeProvenanceManifest({
+      version: 1,
+      sources: [
+        {
+          sourceId: currentSourceId(),
+          sourceFile: 'input.dbc',
+          sourceHash: `sha256:${createHash('sha256').update(DBC_CONTENT).digest('hex')}`,
+          targetNode: 'ECM',
+          profileId: 'autosar-r22-can',
+          importedAt: '2026-01-01T00:00:00.000Z',
+          entries: [
+            { module: 'Com', containerPath: '/Com/ComConfig/EngState', contentHash: baseHash },
+            {
+              module: 'Com',
+              containerPath: '/Com/ComConfig/GhostContainer',
+              contentHash: 'dead',
+            },
+          ],
+        },
+      ],
+    });
+    const preview = await runPreview(dbcPath);
+    const row = preview.rows.find((r) => r.path === '/Com/ComConfig/EngState');
+    expect(row?.category).toBe('locally-modified');
+    expect(row?.defaultDecision).toBe('keep-local');
+    // 空 decisions → 全部用默认（keep-local）。
+    const result = await dbcFullImportCommitHandler(
+      commitRequest(dbcPath, preview.previewHash, []),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const manifest = readProvenance();
+    const current = manifest.sources.find((s) => s.sourceId === currentSourceId());
+    expect(current).toBeDefined();
+    // keep-local 容器获得 baseline（post-merge 内容 == 本地内容）。
+    expect(
+      current!.entries.some(
+        (e) =>
+          e.containerPath === '/Com/ComConfig/EngState' &&
+          e.module === 'Com' &&
+          e.contentHash === currentHash,
+      ),
+    ).toBe(true);
+    // removed-in-dbc（merge 后容器不存在）不得获得 entry。
+    expect(current!.entries.some((e) => e.containerPath === '/Com/ComConfig/GhostContainer')).toBe(
+      false,
+    );
+    // 下一轮：baseline 存在 → 不再是 added（那是丢 baseline 的 bug 行为，
+    // 会以默认 import 静默覆盖）。同一 DBC 再导入且本地未再改动 → base==current
+    // → updated；本地在 keep-local 之后又手工改动 → conflict + 默认 keep-local
+    // （用户的决定与手工修改被记住，不会被点击默认值覆盖）。
+    const nextPreview = await runPreview(dbcPath);
+    const nextRow = nextPreview.rows.find((r) => r.path === '/Com/ComConfig/EngState');
+    expect(nextRow?.category).not.toBe('added');
+    expect(nextRow?.category).toBe('updated');
+    // keep-local 之后的进一步手工修改 → conflict，默认 keep-local（受保护）。
+    const editedEng = container('EngState', {
+      ComHandleId: { type: 'integer', value: 0 },
+      LocalParam: { type: 'integer', value: 9 },
+      AnotherParam: { type: 'integer', value: 5 },
+    });
+    writeFileSync(
+      join(tmpDir, 'Values0.arxml'),
+      moduleDoc('Com', [container('ComConfig', {}, [editedEng])]),
+      'utf8',
+    );
+    const thirdPreview = await runPreview(dbcPath);
+    const thirdRow = thirdPreview.rows.find((r) => r.path === '/Com/ComConfig/EngState');
+    expect(thirdRow?.category).toBe('conflict');
+    expect(thirdRow?.defaultDecision).toBe('keep-local');
   });
 
   // Brief item 9: ECUC write failure rolls back already-written ECUC files and

@@ -325,11 +325,23 @@ export async function dbcFullImportCommitHandler(
 
     // 9. Replace this source's entries with committed containers owned by this
     // source (post-merge contentHash); keep other sources untouched.
+    // ODX parity (odxImportCommitHandler.provenanceEntries): record an entry
+    // for EVERY row whose container survives the merge — no decision filter —
+    // so keep-local / locally-modified / removed-in-dbc-kept / conflict-kept
+    // containers keep their provenance baseline (otherwise the next import
+    // classifies them as `added` with defaultDecision `import` and silently
+    // overwrites the user's decision). Containers dropped by the merge
+    // (explicit `delete`, dropped keep-local additions, removed-in-dbc rows
+    // with nothing left locally) are absent from the merged module and get no
+    // entry, exactly like ODX. Per spec §9.2 a container whose provenance
+    // owner is another DBC source is never claimed by this source.
     const committedEntries: DbcProvenanceEntry[] = [];
     for (const { module, rows } of mergedRows) {
+      const mergedContainers = collectImportContainers(module);
       for (const row of rows) {
-        if ((decisions.get(row.path) ?? row.defaultDecision) !== 'import') continue;
-        const container = collectImportContainers(module).get(row.path);
+        const owner = provenance.ownerSourceIdByPath.get(row.path);
+        if (owner !== undefined && owner !== currentSourceId) continue;
+        const container = mergedContainers.get(row.path);
         if (container === undefined) continue;
         committedEntries.push({
           module: module.shortName as DbcImportModule,
