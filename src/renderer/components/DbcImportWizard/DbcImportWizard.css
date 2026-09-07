@@ -473,7 +473,7 @@
   color: var(--text-primary);
 }
 .dbc-wizard-source-Profile-default {
-  background: color-mix(in srgb, var(--accent-amber) 30%, transparent);
+  background: color-mix(in srgb, var(--accent-yellow) 30%, transparent);
   color: var(--text-primary);
 }
 .dbc-wizard-source-Unmapped {
