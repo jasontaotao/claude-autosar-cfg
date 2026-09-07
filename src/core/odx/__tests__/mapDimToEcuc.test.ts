@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { BswModuleDef, ContainerDef } from '../../project/bswmd/types.js';
-import type { Dim } from '../dim.js';
 import { buildBswmdDefIndex } from '../bswmdDefIndex.js';
+import type { Dim } from '../dim.js';
 import { mapDimToEcuc } from '../mapDimToEcuc.js';
 
 function module(shortName: string): BswModuleDef {

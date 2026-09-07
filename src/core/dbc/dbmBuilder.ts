@@ -9,9 +9,9 @@ import { createHash } from 'node:crypto';
 import { parseDbc } from '@dbc-forge/core';
 import type { Comment, Multiplexed, Network } from '@dbc-forge/core';
 
-import { normalizeCanId } from './canId.js';
 import { dedupeShortName, legalizeShortName } from '../odx/shortName.js';
 
+import { normalizeCanId } from './canId.js';
 import type {
   Dbm,
   DbmAttributeValue,

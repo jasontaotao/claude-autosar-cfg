@@ -268,7 +268,9 @@ function mapSide(
         return undefined;
       }
       // §7.6 扁平 HandleId 布局：HandleId 参数并入 route 实例，不再整侧省略。
-      return { params: buildFlatHandleValue(context, flatHandleKey, input.pduIds.get(message.key)) };
+      return {
+        params: buildFlatHandleValue(context, flatHandleKey, input.pduIds.get(message.key)),
+      };
     }
 
     const container = makeContainer(context, 'PduR', refParentKey, lastSegment(refParentKey));

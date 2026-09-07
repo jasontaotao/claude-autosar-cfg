@@ -24,7 +24,6 @@ import { parseDbc } from '@dbc-forge/core';
 import type { Network } from '@dbc-forge/core';
 
 import { normalizeCanId } from '../../core/dbc/canId.js';
-
 import type {
   DbcMessageSummary,
   DbcSummary,

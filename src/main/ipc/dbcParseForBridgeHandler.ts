@@ -19,8 +19,8 @@
 
 import { parseDbc, type Message, type Network, type Signal } from '@dbc-forge/core';
 
-import { normalizeCanId } from '../../core/dbc/canId.js';
 import type { Result } from '../../core/arxml/types.js';
+import { normalizeCanId } from '../../core/dbc/canId.js';
 import type { DbcMessageSummary, DbcSummary, ParseDbcRequest } from '../../shared/types.js';
 
 /**

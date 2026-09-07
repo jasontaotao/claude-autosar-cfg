@@ -14,6 +14,7 @@ import {
   convertComBitPosition,
   resolveContainerKey,
   upperLayerName,
+  signalExceedsDlc,
 } from '../mappers/transforms.js';
 import {
   makeContainer,
@@ -23,7 +24,6 @@ import {
   type MapperFieldDiff,
 } from '../mappers/types.js';
 import { AUTOSAR_R22_CAN_PROFILE } from '../profile.js';
-import { signalExceedsDlc } from '../mappers/transforms.js';
 
 // ---------------------------------------------------------------------------
 // Fixtures: synthetic R22-style BSWMD for Com / CanIf / PduR.

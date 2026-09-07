@@ -80,11 +80,21 @@
   background: var(--surface-background);
 }
 
-.diagnostics-item--debug { border-left-color: var(--text-muted); }
-.diagnostics-item--info { border-left-color: var(--brand-500); }
-.diagnostics-item--success { border-left-color: var(--accent-emerald); }
-.diagnostics-item--warn { border-left-color: var(--accent-amber-strong); }
-.diagnostics-item--error { border-left-color: var(--accent-rose-strong); }
+.diagnostics-item--debug {
+  border-left-color: var(--text-muted);
+}
+.diagnostics-item--info {
+  border-left-color: var(--brand-500);
+}
+.diagnostics-item--success {
+  border-left-color: var(--accent-emerald);
+}
+.diagnostics-item--warn {
+  border-left-color: var(--accent-amber-strong);
+}
+.diagnostics-item--error {
+  border-left-color: var(--accent-rose-strong);
+}
 
 .diagnostics-item-main {
   min-width: 0;
