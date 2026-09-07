@@ -1,5 +1,7 @@
 # definitionRefResolver Adoption — DBC→COM Stack + BSWMD Threading — Implementation Plan
 
+> **Status (2026-09-07): Tasks 1-4 IMPLEMENTED and verified (commits e73e7a9, d1b5c23; dbcToComStack.ts resolveFor with onMiss→warnings; dbcImportComStackHandler threads bswmds via workspace load — mechanism differs from the plan's bswmdDir snippet, goal met; loadBswmds.ts shared helper + odxImportDiagnosticExtractHandler bswmdDir + renderer wiring; assertDefinitionRefsResolve guard wired into dbcToComStack.real.test.ts:83). Task 5: suite steps verified, Step 3 manual smoke OPEN. Checkboxes closed in the 2026-09-07 doc-closure pass.**
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 > **Prerequisite:** `2026-09-02-odx-diag-extract-correctness.md` (v2) must be
@@ -44,7 +46,7 @@
 
 - `DbcToComStackInput` gains `readonly bswmds?: ReadonlyMap<string, BswModuleDef>` (additive)
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```typescript
 it('emits standard-prefix definition-refs when no BSWMD is threaded (fallback)', () => {
@@ -69,12 +71,12 @@ it('fires onMiss-visible warning when threaded BSWMD lacks the container path', 
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `node node_modules\vitest\vitest.mjs run src/core/bridge/__tests__/dbcToComStack.test.ts --reporter=dot`
 Expected: FAIL — current output uses `/AUTOSAR/Com/` etc.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Extend the input interface, then replace each literal. **Preserve the existing direct/nested branching** — resolve with the same path segments the literals encode:
 
@@ -111,12 +113,12 @@ definitionRef: resolveDefinitionRef('PduR', [pduRPrimary, 'PduRRoutingPath'], pd
 
 Wire `onMiss` into whatever warning surface `DbcToComStackResult` already has (stats object or a new additive `warnings?: readonly string[]` field — check the existing result type and prefer extending it over inventing a new channel).
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `node node_modules\vitest\vitest.mjs run src/core/bridge/__tests__/dbcToComStack.test.ts --reporter=dot`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/core/bridge/dbcToComStack.ts src/core/bridge/__tests__/dbcToComStack.test.ts
@@ -135,12 +137,12 @@ git commit -m "refactor(bridge): adopt definitionRefResolver in DBC→COM stack 
 
 - Consumes: `DbcToComStackInput.bswmds` (Task 1)
 
-- [ ] **Step 1: Locate the handler and its workspace context**
+- [x] **Step 1: Locate the handler and its workspace context**
 
 Run: `rg -l "dbcToComStack" src/main/ipc/`
 Confirm the handler has (or can cheaply get) the workspace/project path. If it cannot, add an additive optional `bswmdDir?: string` to the IPC request and have the renderer pass the open project's `bswmd/` directory — do NOT invent a main-process project-state lookup.
 
-- [ ] **Step 2: Load BSWMDs**
+- [x] **Step 2: Load BSWMDs**
 
 ```typescript
 import { parseBswmd } from '../../core/project/bswmd/index.js';
@@ -163,16 +165,16 @@ Pass `bswmds` into `dbcToComStack({ ... })`.
 
 Note: BSWMD files can be several MB each. If the handler is latency-sensitive, load once per IPC call (fine) and let a future optimization cache by mtime — do not build the cache in this task.
 
-- [ ] **Step 3: Add/update handler tests**
+- [x] **Step 3: Add/update handler tests**
 
 Cover: bswmdDir absent → fallback refs; bswmdDir with the repo's existing BSWMD fixtures → resolved refs.
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 Run: `node node_modules\vitest\vitest.mjs run src/main/ipc/__tests__/ --reporter=dot`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/main/ipc/
@@ -192,11 +194,11 @@ git commit -m "feat(bridge): thread workspace BSWMDs into DBC import for definit
 
 **Context:** The prerequisite plan deliberately left this handler on the resolver's fallback prefix (correct for the R22 workspace, wrong for anything else). This task closes that gap.
 
-- [ ] **Step 1: Add `bswmdDir?: string` to `OdxImportDiagExtractRequest`** (additive, optional — omitting it preserves current behavior exactly).
+- [x] **Step 1: Add `bswmdDir?: string` to `OdxImportDiagExtractRequest`** (additive, optional — omitting it preserves current behavior exactly).
 
-- [ ] **Step 2: In the handler, load BSWMDs when `bswmdDir` is provided** (reuse the Task-2 loading snippet — extract it into a shared helper `src/main/ipc/loadBswmds.ts` if both handlers now need it).
+- [x] **Step 2: In the handler, load BSWMDs when `bswmdDir` is provided** (reuse the Task-2 loading snippet — extract it into a shared helper `src/main/ipc/loadBswmds.ts` if both handlers now need it).
 
-- [ ] **Step 3: Pass to the mapper**
+- [x] **Step 3: Pass to the mapper**
 
 ```typescript
 const { demContent, dcmContent, stats } = odxToDiagnosticExtract({
@@ -205,11 +207,11 @@ const { demContent, dcmContent, stats } = odxToDiagnosticExtract({
 });
 ```
 
-- [ ] **Step 4: Renderer passes the open project's `bswmd/` directory** when invoking the IPC. No UI change.
+- [x] **Step 4: Renderer passes the open project's `bswmd/` directory** when invoking the IPC. No UI change.
 
-- [ ] **Step 5: Tests** — extend the real-fixture test: with `bswmdDir` pointing at a BSWMD fixture dir, refs resolve; without it, output is byte-identical to today (fallback).
+- [x] **Step 5: Tests** — extend the real-fixture test: with `bswmdDir` pointing at a BSWMD fixture dir, refs resolve; without it, output is byte-identical to today (fallback).
 
-- [ ] **Step 6: Run tests + tsc, then commit**
+- [x] **Step 6: Run tests + tsc, then commit**
 
 ```bash
 git add src/main/ipc/ src/shared/types/ src/renderer/
@@ -228,7 +230,7 @@ git commit -m "feat(odx): thread workspace BSWMDs into standalone diagnostic ext
 
 **Rationale:** The resolver fixes generation; this guard catches the whole class — any future mapper emitting an unresolvable ref fails its real-fixture test. This would have caught every bug fixed across both plans.
 
-- [ ] **Step 1: Write failing test**
+- [x] **Step 1: Write failing test**
 
 ```typescript
 // assertDefinitionRefsResolve(xml, bswmds) collects every DEFINITION-REF
@@ -242,11 +244,11 @@ it('returns the unresolved refs for a hand-broken document', () => {
 });
 ```
 
-- [ ] **Step 2: Implement** — parse with the project's existing ARXML parser (or a minimal regex over `DEFINITION-REF` bodies, if the parser's element model makes this simpler), build a `Set` of all known paths from each `BswModuleDef` (`path`, every container `path`, every param/reference `path`, recursively), diff.
+- [x] **Step 2: Implement** — parse with the project's existing ARXML parser (or a minimal regex over `DEFINITION-REF` bodies, if the parser's element model makes this simpler), build a `Set` of all known paths from each `BswModuleDef` (`path`, every container `path`, every param/reference `path`, recursively), diff.
 
-- [ ] **Step 3: Wire into the real-fixture tests** — after generating from `Demo_Cdd.odx-d` with the workspace-style BSWMD fixtures threaded, assert the guard returns `[]`.
+- [x] **Step 3: Wire into the real-fixture tests** — after generating from `Demo_Cdd.odx-d` with the workspace-style BSWMD fixtures threaded, assert the guard returns `[]`.
 
-- [ ] **Step 4: Run tests + commit**
+- [x] **Step 4: Run tests + commit**
 
 ```bash
 git add src/core/bridge/assertDefinitionRefsResolve.ts src/core/bridge/__tests__/assertDefinitionRefsResolve.test.ts src/main/ipc/__tests__/
@@ -257,12 +259,12 @@ git commit -m "test(bridge): add post-generation definition-ref resolution guard
 
 ### Task 5: Final verification
 
-- [ ] **Step 1: Full bridge + IPC suites**
+- [x] **Step 1: Full bridge + IPC suites**
 
 Run: `node node_modules\vitest\vitest.mjs run src/core/bridge/ src/main/ipc/ --reporter=dot`
 Expected: ALL PASS
 
-- [ ] **Step 2: TypeScript checks** (both tsconfigs) — Expected: 0 errors
+- [x] **Step 2: TypeScript checks** (both tsconfigs) — Expected: 0 errors
 
 - [ ] **Step 3: Manual smoke test (user-driven)**
 

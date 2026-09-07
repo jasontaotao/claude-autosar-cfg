@@ -1,5 +1,7 @@
 # ODX-D → Diagnostic Extract Correctness Fix — Implementation Plan (v2, revised)
 
+> **Status (2026-09-07): Tasks 1-3 IMPLEMENTED (odx.ts identifier fields; parseOdxHandler extractIdParam; definitionRefResolver e73e7a9). Tasks 4-5 IMPLEMENTED but SUPERSEDED architecturally — odxToDiagnosticExtract.ts was deleted in the DIM pipeline migration (e67d313); the fix intent (numeric IDs, resolver-accurate refs, canonical ECUC Dem/Dcm containers) is fully realized in src/core/odx/{dcmMapper,demMapper,dimToDiagnosticExtract}.ts. Task 6: suite steps verified, Step 3 manual smoke OPEN. Task 7: DEFERRED as planned. Checkboxes closed in the 2026-09-07 doc-closure pass.**
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 > **v2 revision (2026-09-02):** Revised after plan review against the real Vector
@@ -60,7 +62,7 @@
 
 - Produces: `OdxDidSummary.identifier?: number` and `OdxRoutineSummary.identifier?: number`
 
-- [ ] **Step 1: Add `identifier` to `OdxDidSummary`**
+- [x] **Step 1: Add `identifier` to `OdxDidSummary`**
 
 In `src/shared/types/odx.ts`, add after the `data` field:
 
@@ -78,7 +80,7 @@ export interface OdxDidSummary {
 }
 ```
 
-- [ ] **Step 2: Add `identifier` to `OdxRoutineSummary`**
+- [x] **Step 2: Add `identifier` to `OdxRoutineSummary`**
 
 ```typescript
 export interface OdxRoutineSummary {
@@ -93,12 +95,12 @@ export interface OdxRoutineSummary {
 }
 ```
 
-- [ ] **Step 3: Run TypeScript to verify type compilation**
+- [x] **Step 3: Run TypeScript to verify type compilation**
 
 Run: `node node_modules\typescript\bin\tsc --noEmit -p tsconfig.json`
 Expected: PASS (new optional fields are additive)
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add src/shared/types/odx.ts
@@ -122,11 +124,11 @@ git commit -m "feat(odx): add optional numeric identifier to Did/Routine summari
 
 **Key correction from v1:** Both DID and Routine identifiers use `SEMANTIC="ID"` (verified: `Demo_Cdd.odx-d:10154` and `:12166`). One shared helper serves both — do NOT write two near-identical functions keyed on different semantics.
 
-- [ ] **Step 1: Write failing test — DID + Routine identifier extraction (hand-crafted)**
+- [x] **Step 1: Write failing test — DID + Routine identifier extraction (hand-crafted)**
 
 In `parseOdxHandler.odx.test.ts`, add tests with an ODX snippet whose 0x22 REQUEST carries `<PARAM SEMANTIC="ID"><CODED-VALUE>258</CODED-VALUE>` and whose 0x31 REQUEST carries `<PARAM SEMANTIC="ID"><CODED-VALUE>515</CODED-VALUE>`; assert `identifier: 258` / `identifier: 515` on the summaries. Also assert a REQUEST whose ID param has no CODED-VALUE yields `identifier: undefined`.
 
-- [ ] **Step 2: Write failing test — real-fixture identifiers**
+- [x] **Step 2: Write failing test — real-fixture identifiers**
 
 In `parseOdxHandler.real.test.ts`, add:
 
@@ -152,12 +154,12 @@ it('extracts numeric identifiers from every DID and Routine in Demo_Cdd.odx-d', 
 
 (Adapt to the file's existing fixture-loading pattern.)
 
-- [ ] **Step 3: Run tests to verify they fail**
+- [x] **Step 3: Run tests to verify they fail**
 
 Run: `node node_modules\vitest\vitest.mjs run src/main/ipc/__tests__/parseOdxHandler.odx.test.ts src/main/ipc/__tests__/parseOdxHandler.real.test.ts --reporter=dot`
 Expected: FAIL — `identifier` is undefined
 
-- [ ] **Step 4: Implement the shared extraction helper**
+- [x] **Step 4: Implement the shared extraction helper**
 
 In `parseOdxHandler.ts`, add ONE helper (uses the existing `attrOf`, mirroring `serviceIdOf`'s style):
 
@@ -201,12 +203,12 @@ And into the Routine collection inside `extractRoutines`:
 out.push({ id, shortName: attrOf(el, 'SHORT-NAME'), identifier: extractIdParam(el['PARAMS']) });
 ```
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `node node_modules\vitest\vitest.mjs run src/main/ipc/__tests__/parseOdxHandler.odx.test.ts src/main/ipc/__tests__/parseOdxHandler.real.test.ts --reporter=dot`
 Expected: PASS — including the new real-fixture pins (258 / 515)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/main/ipc/parseOdxHandler.ts src/main/ipc/__tests__/parseOdxHandler.odx.test.ts src/main/ipc/__tests__/parseOdxHandler.real.test.ts
@@ -229,7 +231,7 @@ git commit -m "feat(odx): extract numeric DID/Routine identifiers via SEMANTIC=I
 - Consumes: `BswModuleDef` / `ContainerDef` / `ParamDef` / `ReferenceDef` from `src/core/project/bswmd/types.ts`
 - Produces: `resolveDefinitionRef(moduleName, containerPath, bswmd?, onMiss?): string`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Use a typed fixture builder (no `as unknown as` casts):
 
@@ -310,12 +312,12 @@ Tests:
 4. falls back to `/AUTOSAR_R22/EcucDefs/{module}/...` when `bswmd` is undefined
 5. falls back AND fires `onMiss` when bswmd is provided but the path is not found
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `node node_modules\vitest\vitest.mjs run src/core/bridge/__tests__/definitionRefResolver.test.ts --reporter=dot`
 Expected: FAIL — module not found
 
-- [ ] **Step 3: Implement `definitionRefResolver.ts`**
+- [x] **Step 3: Implement `definitionRefResolver.ts`**
 
 ```typescript
 // definitionRefResolver — central definition-ref path resolver.
@@ -389,12 +391,12 @@ function findPathInTree(
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `node node_modules\vitest\vitest.mjs run src/core/bridge/__tests__/definitionRefResolver.test.ts --reporter=dot`
 Expected: PASS (5 tests)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/core/bridge/definitionRefResolver.ts src/core/bridge/__tests__/definitionRefResolver.test.ts
@@ -423,7 +425,7 @@ git commit -m "feat(bridge): add central definitionRefResolver for BSWMD-accurat
 - KEEP the `<ECUC-MODULE-CONFIGURATION-VALUES>` wrapper (required by the v1.27.0 xlsx apply step's `findByPath('/DiagExtract/Dcm')`).
 - The standalone extract handler (`odxImportDiagnosticExtractHandler`) is NOT threaded in this plan — it resolves via the fallback prefix (correct for the R22 workspace). Threading it is Task 3 of the follow-up plan.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```typescript
 it('emits full-path DcmDspDid definition-ref including DcmConfigSet/DcmDsp', () => {
@@ -488,12 +490,12 @@ it('resolves refs from a threaded BSWMD instead of the fallback prefix', () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `node node_modules\vitest\vitest.mjs run src/core/bridge/__tests__/odxToDiagnosticExtract.test.ts --reporter=dot`
 Expected: FAIL — current output uses `/Dcm/...` paths and no PARAMETER-VALUES
 
-- [ ] **Step 3: Implement the fix**
+- [x] **Step 3: Implement the fix**
 
 Extend the request interface and thread through:
 
@@ -580,16 +582,16 @@ Update `odxToDiagnosticExtract` to pass `request.bswmds` into both builders, and
 const extract = odxToDiagnosticExtract({ odx: request.odx, bswmds: request.bswmds });
 ```
 
-- [ ] **Step 4: Fix pre-existing tests that assert the old paths**
+- [x] **Step 4: Fix pre-existing tests that assert the old paths**
 
 Update any test expecting `/Dcm/DcmDspDid` or `DEST="DCM-DSP-DID"` to the new shape. **Keep** the `<DCM-DSP-DID-DATA>` assertions — the block is retained.
 
-- [ ] **Step 5: Run mapper + pipeline tests to verify they pass**
+- [x] **Step 5: Run mapper + pipeline tests to verify they pass**
 
 Run: `node node_modules\vitest\vitest.mjs run src/core/bridge/__tests__/odxToDiagnosticExtract.test.ts src/core/bridge/__tests__/dcmConfigPipeline.test.ts --reporter=dot`
 Expected: PASS. The pipeline test's `/AUTOSAR/Dcm/DcmDspDid` assertion (real-OEM xlsx half) stays green — and with BSWMDs now threaded, the ODX half resolves against the same real-OEM BSWMD, making the stitched document internally consistent for the first time.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/core/bridge/odxToDiagnosticExtract.ts src/core/bridge/__tests__/odxToDiagnosticExtract.test.ts src/core/bridge/dcmConfigPipeline.ts
@@ -614,7 +616,7 @@ git commit -m "fix(odx): emit standard ECUC params with BSWMD-resolved definitio
 2. `TROUBLE-CODE` is decimal in real Vector exports (`687361`, Demo_Cdd.odx-d:116) — parse `0x`-prefixed as hex, everything else as decimal.
 3. DTC text maps to `<LONG-NAME><L-4>` on the container (no `DemEventDescription` param exists in the BSWMD). Note `dtc.text` is the `buildDtcText` combined form (`"P0A7D01 — …"`), so the J2012 code survives in the LONG-NAME.
 
-- [ ] **Step 1: Write failing tests (hand-crafted)**
+- [x] **Step 1: Write failing tests (hand-crafted)**
 
 ```typescript
 it('wraps DTC events in ECUC-MODULE-CONFIGURATION-VALUES (not bare DEM-EVENT-PARAMETER)', () => {
@@ -679,7 +681,7 @@ it('does NOT emit LONG-NAME when DTC text is empty', () => {
 });
 ```
 
-- [ ] **Step 2: Update the SHIP-BLOCKING real-fixture test for the deliberate format change**
+- [x] **Step 2: Update the SHIP-BLOCKING real-fixture test for the deliberate format change**
 
 `odxImportDiagnosticExtractHandler.real.test.ts` asserts `<DTC-VALUE>687361</DTC-VALUE>` and `<DISPLAY-CODE>P0A7D01</DISPLAY-CODE>` — elements this task removes **by design**. This is an intentional format change (the file's "fix the mapper, NOT the test" rule covers regressions, not format migrations). Update the DTC test to assert the new shape against the same real values:
 
@@ -696,12 +698,12 @@ expect(demContent).not.toContain('<DEM-EVENT-PARAMETER>');
 
 The count assertions (99/34/4) and the `<DCM-DSP-DID-DATA>` tests stay UNTOUCHED.
 
-- [ ] **Step 3: Run tests to verify they fail**
+- [x] **Step 3: Run tests to verify they fail**
 
 Run: `node node_modules\vitest\vitest.mjs run src/core/bridge/__tests__/odxToDiagnosticExtract.test.ts src/main/ipc/__tests__/odxImportDiagnosticExtractHandler.real.test.ts --reporter=dot`
 Expected: FAIL — current output uses bare `DEM-EVENT-PARAMETER`
 
-- [ ] **Step 4: Implement the fix**
+- [x] **Step 4: Implement the fix**
 
 ```typescript
 /** Parse a TROUBLE-CODE string to its numeric value. Real Vector
@@ -756,16 +758,16 @@ ${events}
 
 Also update `odxToDiagnosticExtract` to pass `request.bswmds` into `buildDemContent`.
 
-- [ ] **Step 5: Fix pre-existing hand-crafted tests that assert the old bare DEM-EVENT-PARAMETER shape**
+- [x] **Step 5: Fix pre-existing hand-crafted tests that assert the old bare DEM-EVENT-PARAMETER shape**
 
 Update `odxToDiagnosticExtract.test.ts` assertions on `<EVENT-KIND>` / `<DISPLAY-CODE>` / `<DTC-VALUE>` / `<TEXT>` to the new shape (EVENT-KIND is dropped — no such param on DemDTC; DISPLAY-CODE survives via LONG-NAME).
 
-- [ ] **Step 6: Run all mapper + handler tests to verify they pass**
+- [x] **Step 6: Run all mapper + handler tests to verify they pass**
 
 Run: `node node_modules\vitest\vitest.mjs run src/core/bridge/__tests__/odxToDiagnosticExtract.test.ts src/main/ipc/__tests__/odxImportDiagnosticExtractHandler.real.test.ts --reporter=dot`
 Expected: PASS
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/core/bridge/odxToDiagnosticExtract.ts src/core/bridge/__tests__/odxToDiagnosticExtract.test.ts src/main/ipc/__tests__/odxImportDiagnosticExtractHandler.real.test.ts
@@ -780,12 +782,12 @@ git commit -m "fix(odx): wrap Dem DTCs in standard ECUC structure with BSWMD-res
 
 - No new files — integration verification
 
-- [ ] **Step 1: Run the full affected test suites**
+- [x] **Step 1: Run the full affected test suites**
 
 Run: `node node_modules\vitest\vitest.mjs run src/core/bridge/ src/main/ipc/__tests__/parseOdxHandler.odx.test.ts src/main/ipc/__tests__/parseOdxHandler.real.test.ts src/main/ipc/__tests__/odxImportDiagnosticExtractHandler.real.test.ts --reporter=dot`
 Expected: ALL PASS
 
-- [ ] **Step 2: Run TypeScript checks**
+- [x] **Step 2: Run TypeScript checks**
 
 Run: `node node_modules\typescript\bin\tsc --noEmit -p tsconfig.json`
 Run: `node node_modules\typescript\bin\tsc --noEmit -p tsconfig.web.json`
