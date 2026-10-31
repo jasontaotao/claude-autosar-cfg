@@ -1,6 +1,7 @@
-// P4+ (spec §6) — Dock workbench e2e (9-panel IA).
+// P4+ (spec §6) — Dock workbench e2e (7 non-viewer panels in the View menu).
 // Covers: default layout (project/files/validation tabs + arxml-tree below + param-editor right),
-// View menu (9 panels + reset), layout persistence, reset.
+// View menu (7 panels + reset), layout persistence, reset.
+// dbc-viewer / odx-viewer stay out of the menu: ViewMenu filters defaultGroup === 'viewer'.
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
@@ -15,7 +16,7 @@ test.describe('Dock workbench (P4)', () => {
     await expect(page.locator('.dv-dockview').first()).toBeVisible({ timeout: 10000 });
   });
 
-  test('View menu opens and lists all 9 panels + reset', async ({ page }) => {
+  test('View menu opens and lists the 7 non-viewer panels + reset', async ({ page }) => {
     await page.goto('/');
     await waitForAppReady(page);
     await page.click('[data-testid="btn-view-menu"]');
@@ -26,8 +27,6 @@ test.describe('Dock workbench (P4)', () => {
       'arxml-tree',
       'param-editor',
       'script-panel',
-      'dbc-viewer',
-      'odx-viewer',
       'diagnostics',
     ]) {
       await expect(page.locator(`[data-testid="menu-item-${id}"]`)).toBeVisible();

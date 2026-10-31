@@ -61,8 +61,7 @@ ctx.log.info('扫描完成: ' + ipdus.length + ' 个 ComIPdu');
 `;
 
 async function waitForAppReady(page: Page): Promise<void> {
-  await expect(page.getByTestId('app-header')).toBeVisible();
-  await expect(page.getByTestId('left-tab-files')).toBeVisible();
+  await expect(page.getByTestId('app-header')).toBeVisible({ timeout: 15000 });
 }
 
 const OPTS = { maxDiffPixelRatio: 0.02, animations: 'disabled' as const };

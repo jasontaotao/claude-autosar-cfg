@@ -46,11 +46,11 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '@playwright/test';
 
 /** Dynamic import path to the renderer store. Vite serves the renderer
- *  source tree from `/` (root = `src/renderer`), so the relative path
- *  below resolves to `src/renderer/store/useArxmlStore.ts` on the dev
- *  server. The `.ts` extension is required — Vite does NOT auto-resolve
- *  `import '.../foo'` to `foo.ts` for dynamic imports served over HTTP. */
-const STORE_MODULE_PATH = '/src/renderer/store/useArxmlStore.ts';
+ *  source tree from `/` (root = `src/renderer`), so the URL below is
+ *  `/store/useArxmlStore.ts` on the dev server. The `.ts` extension is
+ *  required — Vite does NOT auto-resolve `import '.../foo'` to `foo.ts`
+ *  for dynamic imports served over HTTP. */
+const STORE_MODULE_PATH = '/store/useArxmlStore.ts';
 
 /** Wait for the AppHeader to mount. */
 async function waitForHeader(page: Page): Promise<void> {

@@ -19,7 +19,7 @@
 //
 // Seeding strategy: each test drives `useArxmlStore.setState(...)` from
 // `page.evaluate` via a dynamic `import()` of the renderer-side store
-// module through Vite's dev server (`/src/renderer/store/useArxmlStore.ts`).
+// module through Vite's dev server (`/store/useArxmlStore.ts`).
 // The Vite config serves the renderer source root with `@core` + `@shared`
 // aliases, so the same module the React tree already imports is reachable
 // from the test runner without exposing any new test-only API. The store
@@ -47,12 +47,12 @@ import type { Page } from '@playwright/test';
 
 /**
  * Dynamic import path to the renderer store. Vite serves the renderer
- * source tree from `/` (root = `src/renderer`), so the relative path
- * below resolves to `src/renderer/store/useArxmlStore.ts` at the dev
- * server. The `.ts` extension is required — Vite does NOT auto-resolve
- * `import '.../foo'` to `foo.ts` for dynamic imports served over HTTP.
+ * source tree from `/` (root = `src/renderer`), so the URL below is
+ * `/store/useArxmlStore.ts` at the dev server. The `.ts` extension is
+ * required — Vite does NOT auto-resolve `import '.../foo'` to `foo.ts`
+ * for dynamic imports served over HTTP.
  */
-const STORE_MODULE_PATH = '/src/renderer/store/useArxmlStore.ts';
+const STORE_MODULE_PATH = '/store/useArxmlStore.ts';
 
 interface BswmdSeed {
   readonly moduleName: string;

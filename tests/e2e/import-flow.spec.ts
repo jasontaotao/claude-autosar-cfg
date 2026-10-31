@@ -52,10 +52,10 @@ import type { Page } from '@playwright/test';
 
 /**
  * Path to the renderer store module. Vite serves the renderer tree
- * from `/` (root = `src/renderer`), so the relative path below resolves
- * to `src/renderer/store/useArxmlStore.ts` on the dev server.
+ * from `/` (root = `src/renderer`), so the URL below is
+ * `/store/useArxmlStore.ts` on the dev server.
  */
-const STORE_MODULE_PATH = '/src/renderer/store/useArxmlStore.ts';
+const STORE_MODULE_PATH = '/store/useArxmlStore.ts';
 
 /**
  * Canned incoming ECUC documents returned by the mocked

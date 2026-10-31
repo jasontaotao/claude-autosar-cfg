@@ -19,7 +19,7 @@
 // expects (see `src/shared/types.ts` ScriptListResponse / ScriptRunResponse).
 //
 // Seeding strategy: useScriptStore is reachable via Vite's dev server
-// at `/src/renderer/store/useScriptStore.ts`. We seed a single
+// at `/store/useScriptStore.ts`. We seed a single
 // validator-kind script so the library row is clickable.
 //
 // Deliberately OUT of scope (per Phase D brief):
@@ -39,10 +39,10 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 /** Vite dev-server path to the renderer script store. */
-const SCRIPT_STORE_PATH = '/src/renderer/store/useScriptStore.ts';
+const SCRIPT_STORE_PATH = '/store/useScriptStore.ts';
 
 /** Vite dev-server path to the renderer arxml store (locale + ScriptPanel gate). */
-const ARXML_STORE_PATH = '/src/renderer/store/useArxmlStore.ts';
+const ARXML_STORE_PATH = '/store/useArxmlStore.ts';
 
 /** Single canned validator script — mirrors tests/fixtures/scripts/pduid-uniqueness.js. */
 const FIXTURE_SCRIPT = {
