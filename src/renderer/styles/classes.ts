@@ -116,8 +116,10 @@ export const typeBadgeByType: Record<string, string> = {
 };
 
 // ── 阶梯 ─────────────────────────────────────────────────────────
-/** 叠放契约：picker < cascade < confirm < newProject < toast。 */
+/** 叠放契约：menu < picker < cascade < confirm < newProject < toast。 */
 export const zIndex = {
+  /** 菜单栏下拉面板：低于所有对话框，避免盖住 picker / confirm。 */
+  menu: 'z-[9990]',
   modalPicker: 'z-[9994]',
   cascade: 'z-[9995]',
   confirm: 'z-[9998]',

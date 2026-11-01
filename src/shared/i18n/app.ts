@@ -92,6 +92,22 @@ export interface AppMessages {
   // P3 Dock 工作台 — View menu (spec §5.6)
   readonly 'app.menu.view': string;
   readonly 'app.menu.resetLayout': string;
+  // UI v3 菜单栏（spec §4.1） — 顶栏四项 + 菜单项文案
+  readonly 'menuBar.file': string;
+  readonly 'menuBar.edit': string;
+  readonly 'menuBar.view': string;
+  readonly 'menuBar.help': string;
+  readonly 'menuBar.newProject': string;
+  readonly 'menuBar.openProject': string;
+  readonly 'menuBar.closeProject': string;
+  readonly 'menuBar.save': string;
+  readonly 'menuBar.settings': string;
+  readonly 'menuBar.importExport': string;
+  readonly 'menuBar.undo': string;
+  readonly 'menuBar.redo': string;
+  readonly 'menuBar.toggleDockMode': string;
+  readonly 'menuBar.resetLayout': string;
+  readonly 'menuBar.about': string;
   readonly 'panels.leftPanel': string;
   readonly 'panels.paramEditor': string;
   readonly 'panels.scriptPanel': string;
