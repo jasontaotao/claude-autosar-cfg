@@ -24,8 +24,6 @@ import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore';
 
-import './ModuleSelectionPanel.css';
-
 interface RowProps {
   readonly mergedPath: string;
   readonly moduleShortName: string;
@@ -53,7 +51,7 @@ function SelectionRow({
 }: RowProps): JSX.Element {
   const collision = collidesWithTarget ? (
     <span
-      className="module-selection-collision-badge"
+      className="whitespace-nowrap rounded-[3px] border border-amber-500 bg-amber-100 px-[0.4em] text-[0.8em] text-amber-700"
       data-testid="module-selection-collision-badge"
       title={mergedPath}
     >
@@ -61,17 +59,16 @@ function SelectionRow({
     </span>
   ) : null;
   return (
-    <li className="module-selection-row" data-testid="module-selection-row">
-      <label className="module-selection-row-label">
+    <li className="rounded-[3px] bg-slate-50 px-2 py-1 hover:bg-slate-100" data-testid="module-selection-row">
+      <label className="grid cursor-pointer items-center gap-2 [grid-template-columns:auto_1fr_auto_auto]">
         <input
           type="checkbox"
-          className="module-selection-checkbox"
           data-testid="module-selection-checkbox"
           checked={selected}
           onChange={(e) => onToggle(e.currentTarget.checked)}
         />
-        <span className="module-selection-row-name">{moduleShortName}</span>
-        <span className="module-selection-row-source">{sourceFile}</span>
+        <span className="font-medium">{moduleShortName}</span>
+        <span className="overflow-hidden text-ellipsis whitespace-nowrap text-[0.85em] text-slate-600">{sourceFile}</span>
         {collision}
       </label>
     </li>
@@ -127,14 +124,14 @@ export function ModuleSelectionPanel(): JSX.Element | null {
 
   return (
     <section
-      className="module-selection-panel"
+      className="flex flex-col gap-2 rounded border border-slate-300 bg-white p-3"
       data-testid="module-selection-panel"
       aria-label={t(locale, 'app.import.moduleSelection.title')}
     >
-      <header className="module-selection-header">
-        <h2 className="module-selection-title">{t(locale, 'app.import.moduleSelection.title')}</h2>
+      <header className="flex items-center justify-between">
+        <h2 className="m-0 text-[0.95rem] font-semibold">{t(locale, 'app.import.moduleSelection.title')}</h2>
       </header>
-      <ul className="module-selection-rows">
+      <ul className="m-0 flex max-h-[320px] list-none flex-col gap-1 overflow-y-auto p-0">
         {importSession.selections.map((sel) => {
           const sourceFile = importSession.originalPaths[sel.sourceDocIndex] ?? '(unknown)';
           return (
@@ -150,10 +147,10 @@ export function ModuleSelectionPanel(): JSX.Element | null {
           );
         })}
       </ul>
-      <footer className="module-selection-footer">
+      <footer className="flex justify-end gap-2 border-t border-slate-300 pt-2">
         <button
           type="button"
-          className="module-selection-cancel"
+          className="cursor-pointer rounded-[3px] border border-slate-300 bg-white px-[0.8em] py-[0.3em] disabled:cursor-not-allowed disabled:opacity-55"
           data-testid="module-selection-cancel"
           onClick={handleCancel}
         >
@@ -161,7 +158,7 @@ export function ModuleSelectionPanel(): JSX.Element | null {
         </button>
         <button
           type="button"
-          className="module-selection-commit"
+          className="cursor-pointer rounded-[3px] border px-[0.8em] py-[0.3em] enabled:border-blue-500 enabled:bg-blue-500 enabled:text-white disabled:cursor-not-allowed disabled:opacity-55"
           data-testid="module-selection-commit"
           disabled={!canCommit}
           onClick={handleCommit}

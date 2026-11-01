@@ -164,10 +164,9 @@ describe('DiffTable (Sprint 14 / T12)', () => {
     await waitFor(() => {
       expect(getByTestId('diff-table-param-override-threshold')).toBeInTheDocument();
     });
-    expect(
-      getByTestId('diff-table-param-override-threshold').classList.contains(
-        'diff-table-cell-highlight',
-      ),
-    ).toBe(true);
+    expect(getByTestId('diff-table-param-override-threshold')).toHaveAttribute(
+      'data-highlight',
+      'true',
+    );
   });
 });

@@ -42,8 +42,29 @@ class ResizeObserverPolyfill {
     this.callbacks.add(cb);
   }
 
-  observe(): void {
-    // No-op: jsdom does not produce layout, so we never fire.
+  observe(target?: Element): void {
+    // UI v3 — dockview 依赖首次 resize 回调才会渲染面板内容。
+    // 空实现会让 `DockviewReact` 在 jsdom 里渲染出一片空白，
+    // 进而让任何「挂载 App 后查找树节点」的测试在并发环境下失败
+    // （单独跑时偶有其他测试先装了真实实现，才碰巧通过）。
+    // 这里同步给一次 1024×768 的初始尺寸，与 jsdom 的默认视口一致。
+    // target 必须是真实元素：消费方会读 `entry.target.scrollWidth`。
+    if (target === undefined) return;
+    const rect = { width: 1024, height: 768, top: 0, left: 0, bottom: 768, right: 1024, x: 0, y: 0 };
+    for (const cb of this.callbacks) {
+      cb(
+        [
+          {
+            target,
+            contentRect: rect,
+            borderBoxSize: [{ inlineSize: 1024, blockSize: 768 }],
+            contentBoxSize: [{ inlineSize: 1024, blockSize: 768 }],
+            devicePixelContentBoxSize: [{ inlineSize: 1024, blockSize: 768 }],
+          } as unknown as ResizeObserverEntry,
+        ],
+        this as unknown as ResizeObserver,
+      );
+    }
   }
 
   unobserve(): void {

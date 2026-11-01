@@ -35,7 +35,7 @@ export function ProjectPanelWrapper(): JSX.Element {
           onConfigureModules={ctx?.handleAddEcucFromBswmd}
         />
       ) : (
-        <div className="left-panel-pane-empty" data-testid="left-pane-project-empty">
+        <div className="px-3 py-4 text-xs italic leading-normal text-slate-500" data-testid="left-pane-project-empty">
           {''}
         </div>
       )}

@@ -34,8 +34,6 @@ import {
 
 import { useArxmlStore } from '../../../store/useArxmlStore';
 
-import './EnumEditor.css';
-
 interface Props {
   readonly paramKey: string;
   readonly value: ParamValue;
@@ -96,7 +94,7 @@ export function EnumEditor({ paramKey, value, containerPath }: Props): JSX.Eleme
   if (literals !== null && literals.length > 0) {
     return (
       <select
-        className="enum-editor"
+        className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm leading-5 text-slate-900 focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-blue-500"
         value={value.value}
         aria-label={`${paramKey} value (enum)`}
         onChange={(e) =>
@@ -118,7 +116,7 @@ export function EnumEditor({ paramKey, value, containerPath }: Props): JSX.Eleme
 
   return (
     <input
-      className="enum-editor"
+      className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm leading-5 text-slate-900 focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-blue-500"
       type="text"
       value={value.value}
       aria-label={`${paramKey} value (enum)`}

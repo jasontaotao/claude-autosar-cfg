@@ -17,7 +17,7 @@ import { useEffect, useRef } from 'react';
 import { t } from '@shared/i18n/index.js';
 import type { Locale, MessageKey } from '@shared/i18n/index.js';
 
-import './DcmConfigErrorToast.css';
+import { shadow } from '../../styles/classes.js';
 
 /**
  * v1.35.0 MINOR — 9-value camelCase error class union. 1:1 with
@@ -85,17 +85,18 @@ export function DcmConfigErrorToast(props: DcmConfigErrorToastProps): JSX.Elemen
   const i18nKey = CLASS_KEY_TO_I18N[error.classKey];
   return (
     <div
-      className={`dcm-config-error-toast dcm-config-error-toast--${error.classKey}`}
+      className={`fixed bottom-6 right-6 z-[1100] flex min-w-[320px] max-w-[480px] items-center gap-3 rounded-md border border-red-300 bg-red-50 px-4 py-3 ${shadow.toastSoft}`}
       role="status"
       aria-live="polite"
+      data-class-key={error.classKey}
       data-testid="dcm-config-error-toast"
     >
-      <span className="dcm-config-error-toast-message">
+      <span className="flex-1 text-[13px] text-red-700">
         {t(locale, i18nKey, { message: error.message })}
       </span>
       <button
         type="button"
-        className="dcm-config-error-toast-dismiss"
+        className="cursor-pointer rounded border border-red-300 bg-transparent px-3 py-1 text-xs text-red-700 hover:bg-red-100"
         onClick={onDismiss}
         data-testid="dcm-config-error-toast-dismiss"
       >

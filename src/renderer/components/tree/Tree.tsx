@@ -216,8 +216,10 @@ export function Tree({
     );
   }
 
+  // min-h-[80px]：旧 LeftPanel.css 的 `.left-panel-tree > .tree { min-height: 80px }`。
+  // 父级是 grid 行（auto 1fr auto）且 min-h-0，没有这个下限时树在矮窗口里会被压成 0 高。
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-[80px] flex-col">
       <aside
         className={`tree min-h-0 flex-1 overflow-y-auto p-1 ${surfaceApp} ${textPrimary}`}
         role="tree"

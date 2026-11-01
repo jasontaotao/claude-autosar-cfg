@@ -175,19 +175,26 @@ describe('ErrorBanner (Sprint 13+)', () => {
 
 describe('ErrorBanner kind rendering (Sprint 17b T6)', () => {
   it.each([
-    ['error', 'error-banner--error'],
-    ['warning', 'error-banner--warning'],
-    ['info', 'error-banner--info'],
-    ['success', 'error-banner--success'],
-  ] as const)('renders kind=%s with modifier class %s', (kind, modClass) => {
+    ['error', null],
+    ['warning', 'Warning notification'],
+    ['info', 'Information notification'],
+    ['success', 'Success notification'],
+  ] as const)('renders kind=%s with kind-specific announcement', (kind, ariaLabel) => {
     useArxmlStore.setState({
       toast: { kind, message: `test-${kind}` },
       error: `test-${kind}`,
     });
     render(<ErrorBanner />);
     const banner = screen.getByTestId('error-banner');
-    expect(banner.className).toContain(modClass);
-    expect(banner.className).toContain('error-banner');
+    if (kind === 'error') {
+      // error 用既有 role="alert" / aria-live 语义，不另设 aria-label。
+      expect(banner.getAttribute('role')).toBe('alert');
+      expect(banner.getAttribute('aria-live')).toBe('assertive');
+      expect(banner.getAttribute('aria-label')).toBeNull();
+    } else {
+      expect(banner.getAttribute('aria-label')).toBe(ariaLabel);
+      expect(banner.getAttribute('aria-live')).toBe('polite');
+    }
   });
 
   it('error kind renders with assertive aria-live (manual dismiss)', () => {

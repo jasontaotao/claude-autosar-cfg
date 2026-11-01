@@ -4,7 +4,6 @@
 import { type JSX } from 'react';
 
 import { t, type Locale } from '../../../shared/i18n/index.js';
-import './ParamEditorEmptyState.css';
 
 export interface ParamEditorEmptyStateProps {
   readonly locale: Locale;
@@ -19,16 +18,16 @@ export function ParamEditorEmptyState({
 }: ParamEditorEmptyStateProps): JSX.Element {
   return (
     <section
-      className="param-editor-empty"
+      className="flex h-full flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-slate-300 bg-white p-4 text-center"
       aria-label="Parameter editor"
       data-testid="param-editor-empty-state"
     >
-      <span className="param-editor-empty__icon" aria-hidden="true">
+      <span className="text-[32px]" aria-hidden="true">
         🗂
       </span>
-      <h2 className="param-editor-empty__title">{t(locale, 'editor.empty.title')}</h2>
-      <p className="param-editor-empty__hint">{t(locale, 'editor.empty.hint')}</p>
-      <div className="param-editor-empty__actions">
+      <h2 className="m-0 text-sm font-semibold text-slate-900">{t(locale, 'editor.empty.title')}</h2>
+      <p className="m-0 text-xs text-slate-500">{t(locale, 'editor.empty.hint')}</p>
+      <div className="mt-1.5 flex gap-1.5">
         {onOpenProject !== undefined && (
           <button type="button" className="app-btn" onClick={onOpenProject}>
             {t(locale, 'app.project.open')}

@@ -15,7 +15,7 @@
 // so the user can undo via `undoInternal` (pre-commit only).
 //
 // Param overrides — when an existing param has a different value than
-// the incoming one — render in a highlighted cell (`diff-table-cell-highlight`)
+// the incoming one — render in a highlighted cell (`data-highlight="true"`)
 // so the user can spot the difference without reading both columns.
 //
 // The component is a pure renderer + dispatch. It does NOT compute
@@ -30,8 +30,6 @@ import type { ImportResolution } from '@core/import/types';
 import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore';
-
-import './DiffTable.css';
 
 interface RowProps {
   readonly path: string;
@@ -65,8 +63,8 @@ function paramTestId(key: string): string {
 /**
  * One diff row. Renders two text cells (existing + incoming labels)
  * and a decision cell with four radios. When `isParamOverride` is
- * true the row gets the `diff-table-cell-highlight` class so visual
- * diffs surface even when the values look similar at a glance.
+ * true the row gets `data-highlight="true"` so visual diffs surface
+ * even when the values look similar at a glance.
  */
 function DiffRow({
   path,
@@ -78,19 +76,19 @@ function DiffRow({
 }: RowProps): JSX.Element {
   const side: 'existing' | 'incoming-only' | 'both' =
     existingLabel === null ? 'incoming-only' : incomingLabel === null ? 'existing' : 'both';
-  const highlightClass = isParamOverride ? 'diff-table-cell-highlight' : '';
   return (
     <tr
-      className={`diff-table-row diff-table-row-${side} ${highlightClass}`}
+      className="data-[highlight=true]:bg-amber-100 data-[highlight=true]:text-amber-700"
+      data-highlight={isParamOverride ? 'true' : undefined}
       data-testid={rowTestId(path, side)}
     >
-      <td className="diff-table-cell-existing">{existingLabel ?? '—'}</td>
-      <td className="diff-table-cell-incoming">{incomingLabel ?? '—'}</td>
-      <td className="diff-table-cell-decision">
+      <td>{existingLabel ?? '—'}</td>
+      <td>{incomingLabel ?? '—'}</td>
+      <td>
         {RESOLUTION_VALUES.map((value) => {
           const radioId = `${rowTestId(path, side)}-decision-${value}`;
           return (
-            <label key={value} className="diff-table-radio">
+            <label key={value} className="mr-2 inline-flex items-center gap-[0.25em] whitespace-nowrap">
               <input
                 type="radio"
                 name={`diff-table-${path}`}
@@ -218,26 +216,26 @@ export function DiffTable(): JSX.Element | null {
     // blocked at this module.
     return (
       <section
-        className="diff-table diff-table-error"
+        className="flex flex-col gap-2 rounded border border-slate-300 bg-white p-3"
         data-testid="diff-table-error"
         aria-label={t(locale, 'app.import.diff.title', {
           shortName: activeSelection.moduleShortName,
         })}
       >
-        <header className="diff-table-header">
-          <h3 className="diff-table-title">
+        <header className="flex items-center justify-between">
+          <h3 className="m-0 text-[0.95rem] font-semibold">
             {t(locale, 'app.import.diff.title', { shortName: activeSelection.moduleShortName })}
           </h3>
           <button
             type="button"
-            className="diff-table-close"
+            className="cursor-pointer rounded-[3px] border border-slate-300 bg-white px-[0.6em] py-[0.3em]"
             data-testid="diff-table-close"
             onClick={() => closeDiff()}
           >
             {t(locale, 'common.cancel')}
           </button>
         </header>
-        <p className="diff-table-error-message">{diffResult.error.kind}</p>
+        <p className="font-medium text-rose-500">{diffResult.error.kind}</p>
       </section>
     );
   }
@@ -249,26 +247,26 @@ export function DiffTable(): JSX.Element | null {
 
   return (
     <section
-      className="diff-table"
+      className="flex flex-col gap-2 rounded border border-slate-300 bg-white p-3"
       data-testid="diff-table"
       aria-label={t(locale, 'app.import.diff.title', {
         shortName: activeSelection.moduleShortName,
       })}
     >
-      <header className="diff-table-header">
-        <h3 className="diff-table-title">
+      <header className="flex items-center justify-between">
+        <h3 className="m-0 text-[0.95rem] font-semibold">
           {t(locale, 'app.import.diff.title', { shortName: activeSelection.moduleShortName })}
         </h3>
         <button
           type="button"
-          className="diff-table-close"
+          className="cursor-pointer rounded-[3px] border border-slate-300 bg-white px-[0.6em] py-[0.3em]"
           data-testid="diff-table-close"
           onClick={() => closeDiff()}
         >
           {t(locale, 'common.cancel')}
         </button>
       </header>
-      <table className="diff-table-grid">
+      <table className="w-full border-collapse text-[0.9em] [&_td]:border [&_td]:border-slate-300 [&_td]:px-2 [&_td]:py-1 [&_td]:text-left [&_td]:align-top [&_th]:border [&_th]:border-slate-300 [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_th]:align-top [&_thead_th]:bg-slate-50 [&_thead_th]:font-semibold">
         <thead>
           <tr>
             <th data-testid="diff-table-column-existing">
@@ -336,15 +334,14 @@ export function DiffTable(): JSX.Element | null {
         <span
           key={`marker-${p.path}/${p.param}`}
           data-testid={paramTestId(p.param)}
-          className={`diff-table-param-override-marker ${
-            p.existingValue !== p.incomingValue ? 'diff-table-cell-highlight' : ''
-          }`}
+          className="hidden"
+          data-highlight={p.existingValue !== p.incomingValue ? 'true' : undefined}
           hidden
         />
       ))}
       {/* Reference counts as a footnote so the user sees them but
           per-reference resolution is out of scope for T12 (T13+). */}
-      <footer className="diff-table-footer">
+      <footer className="text-[0.85em] text-slate-600">
         <span>
           {t(locale, 'app.import.diff.title', { shortName: activeSelection.moduleShortName })}
           {' · '}

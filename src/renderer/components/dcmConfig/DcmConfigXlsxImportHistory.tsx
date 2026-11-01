@@ -37,7 +37,7 @@ export function DcmConfigXlsxImportHistory(props: DcmConfigXlsxImportHistoryProp
   }
 
   return (
-    <ol className="xlsx-import-history__list">
+    <ol className="my-2 list-none pl-0 [&>li]:flex [&>li]:items-center [&>li]:gap-2 [&>li]:border-b [&>li]:border-slate-200 [&>li]:py-1 [&>li>button]:ml-auto [&>li>time]:text-slate-600">
       {history.map((record) => (
         <li key={record.importedAt} data-testid={`xlsx-import-history-row-${record.importedAt}`}>
           <time dateTime={new Date(record.importedAt).toISOString()}>

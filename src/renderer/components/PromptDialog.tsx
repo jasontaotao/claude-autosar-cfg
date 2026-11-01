@@ -13,8 +13,7 @@ import { createPortal } from 'react-dom';
 import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore';
-
-import './PromptDialog.css';
+import { promptBtn, shadow, zIndex } from '../styles/classes.js';
 
 export interface PromptOptions {
   readonly message: string;
@@ -98,21 +97,21 @@ export function PromptRoot(): JSX.Element | null {
   };
 
   return createPortal(
-    <div className="prompt-overlay" data-testid="prompt-overlay">
-      <div className="prompt-dialog" role="dialog" aria-modal="true">
-        <label className="prompt-label">{state.options.message}</label>
+    <div className={`fixed inset-0 flex items-center justify-center bg-black/50 ${zIndex.newProject}`} data-testid="prompt-overlay">
+      <div className={`min-w-[320px] max-w-[480px] rounded-md border border-slate-300 border-t-2 border-t-blue-500 bg-white px-6 py-5 ${shadow.prompt}`} role="dialog" aria-modal="true">
+        <label className="mb-2 block text-[13px] font-medium text-slate-900">{state.options.message}</label>
         <input
           ref={inputRef}
           type="text"
-          className="prompt-input"
+          className="box-border block w-full rounded border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-[13px] text-slate-900 outline-none focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/[0.12]"
           defaultValue={state.options.defaultValue ?? ''}
           onKeyDown={handleKeyDown}
           data-testid="prompt-input"
         />
-        <div className="prompt-actions">
+        <div className="mt-4 flex justify-end gap-2">
           <button
             type="button"
-            className="prompt-btn prompt-btn-cancel"
+            className={`${promptBtn} border-slate-300 bg-slate-100 text-slate-900 hover:border-slate-400 hover:bg-slate-200`}
             onClick={handleCancel}
             data-testid="prompt-cancel"
           >
@@ -120,7 +119,7 @@ export function PromptRoot(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="prompt-btn prompt-btn-confirm"
+            className={`${promptBtn} border-blue-500 bg-blue-500 font-medium text-white hover:border-blue-500 hover:bg-blue-500`}
             onClick={handleConfirm}
             data-testid="prompt-confirm"
           >

@@ -26,7 +26,7 @@ import { useEffect, useRef } from 'react';
 import { t } from '@shared/i18n/index.js';
 import type { Locale } from '@shared/i18n/index.js';
 
-import './DiagnosticExtractSuccessDialog.css';
+import { shadow, zIndex } from '../styles/classes.js';
 
 export interface DiagnosticExtractSuccessDialogProps {
   /** Render-gate — when false, the modal is not in the DOM. */
@@ -82,7 +82,7 @@ export function DiagnosticExtractSuccessDialog(
 
   return (
     <div
-      className="diag-extract-success-backdrop"
+      className={`fixed inset-0 flex items-center justify-center bg-black/50 ${zIndex.diagExtract}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="diag-extract-success-title"
@@ -90,33 +90,33 @@ export function DiagnosticExtractSuccessDialog(
       onClick={onClose}
     >
       <div
-        className="diag-extract-success-card"
+        className={`flex w-[520px] max-w-[calc(100vw-32px)] flex-col gap-4 rounded-xl border border-slate-300 bg-slate-200 px-6 pb-5 pt-6 text-slate-900 ${shadow.diagExtract}`}
         onClick={(e): void => {
           e.stopPropagation();
         }}
       >
         <h2
           id="diag-extract-success-title"
-          className="diag-extract-success-title"
+          className="m-0 font-mono text-base font-semibold text-emerald-500"
           data-testid="diag-extract-success-title"
         >
           {t(locale, 'odx.export.diagnosticExtract.success.title')}
         </h2>
-        <p className="diag-extract-success-body" data-testid="diag-extract-success-body">
+        <p className="m-0 text-[13px] leading-relaxed text-slate-900" data-testid="diag-extract-success-body">
           {t(locale, 'odx.export.diagnosticExtract.success.body', {
             dtcCount: stats.dtcCount,
             didCount: stats.didCount,
             routineCount: stats.routineCount,
           })}
         </p>
-        <dl className="diag-extract-success-paths" data-testid="diag-extract-success-paths">
-          <div className="diag-extract-success-path-row">
+        <dl className="m-0 flex flex-col gap-2.5 rounded-md border border-slate-300 bg-white px-3.5 py-3" data-testid="diag-extract-success-paths">
+          <div className="flex flex-col gap-0.5 [&_code]:select-text [&_code]:break-all [&_code]:font-mono [&_code]:text-[11px] [&_code]:text-blue-500 [&_dd]:m-0 [&_dt]:m-0 [&_dt]:text-[10px] [&_dt]:font-medium [&_dt]:uppercase [&_dt]:tracking-[0.04em] [&_dt]:text-slate-500">
             <dt>Dem</dt>
             <dd>
               <code>{demPath}</code>
             </dd>
           </div>
-          <div className="diag-extract-success-path-row">
+          <div className="flex flex-col gap-0.5 [&_code]:select-text [&_code]:break-all [&_code]:font-mono [&_code]:text-[11px] [&_code]:text-blue-500 [&_dd]:m-0 [&_dt]:m-0 [&_dt]:text-[10px] [&_dt]:font-medium [&_dt]:uppercase [&_dt]:tracking-[0.04em] [&_dt]:text-slate-500">
             <dt>Dcm</dt>
             <dd>
               <code>{dcmPath}</code>
@@ -125,7 +125,7 @@ export function DiagnosticExtractSuccessDialog(
         </dl>
         <button
           type="button"
-          className="diag-extract-success-close"
+          className="cursor-pointer rounded-md border border-blue-500 bg-blue-500 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:border-blue-400 hover:bg-blue-400"
           data-testid="diag-extract-open-in-workspace"
           onClick={() => {
             void onOpenInWorkspace();
@@ -133,11 +133,11 @@ export function DiagnosticExtractSuccessDialog(
         >
           {t(locale, 'diagExtract.openInWorkspace.button')}
         </button>
-        <div className="diag-extract-success-actions">
+        <div className="flex justify-end">
           <button
             ref={closeButtonRef}
             type="button"
-            className="diag-extract-success-close"
+            className="cursor-pointer rounded-md border border-blue-500 bg-blue-500 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:border-blue-400 hover:bg-blue-400"
             onClick={onClose}
             data-testid="diag-extract-success-close"
           >

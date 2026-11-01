@@ -43,8 +43,7 @@ import { createPortal } from 'react-dom';
 
 import { t } from '../../shared/i18n/index.js';
 import { useArxmlStore } from '../store/useArxmlStore.js';
-
-import './RemoveModuleConfirmDialog.css';
+import { modalScrim } from '../styles/classes.js';
 
 export type RemoveBswmdChoice = 'cancel' | 'only' | 'cascade' | 'cascade-and-unlink';
 
@@ -155,49 +154,56 @@ export function RemoveModuleConfirmRoot(): JSX.Element | null {
 
   return createPortal(
     <div
-      className="remove-overlay"
+      className={`${modalScrim} z-[9997]`}
       data-testid="remove-overlay"
       onClick={handleBackdropClick}
       onKeyDown={handleKeyDown}
     >
       <div
-        className="remove-dialog"
+        className="flex max-h-[80vh] w-full min-w-[480px] max-w-[620px] flex-col overflow-hidden rounded-xl border border-slate-300 bg-slate-200 text-slate-900 shadow-lg"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={messageId}
         onClick={handleDialogClick}
       >
-        <div className="remove-dialog-header">
+        <div className="border-b border-slate-300 bg-white px-5 py-3.5 [&_h2]:m-0 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-slate-900">
           <h2 id={titleId} data-testid="remove-title">
             {title}
           </h2>
         </div>
-        <div className="remove-dialog-body">
-          <div id={messageId} className="remove-message" data-testid="remove-message">
+        <div className="flex flex-col gap-2.5 overflow-y-auto px-5 py-4">
+          <div
+            id={messageId}
+            className="mb-1 text-sm leading-relaxed text-slate-900"
+            data-testid="remove-message"
+          >
             {message}
           </div>
-          <ul className="remove-deps" data-testid="remove-deps">
+          <ul
+            className="m-0 flex max-h-[280px] list-none flex-col gap-1 overflow-y-auto rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600"
+            data-testid="remove-deps"
+          >
             {visibleDeps.map((dep, i) => (
               <li
                 key={`${dep.filePath}::${i}`}
-                className="remove-dep-item"
+                className="break-all font-mono leading-snug"
                 data-testid="remove-dep-item"
               >
-                <span className="remove-dep-file">{dep.filePath}</span>
+                <span className="font-semibold text-blue-500">{dep.filePath}</span>
               </li>
             ))}
           </ul>
           {hiddenCount > 0 ? (
-            <div className="remove-more" data-testid="remove-more">
+            <div className="text-right text-xs italic text-slate-600" data-testid="remove-more">
               {`... and ${hiddenCount} more`}
             </div>
           ) : null}
         </div>
-        <div className="remove-dialog-footer">
+        <div className="flex justify-end gap-2 border-t border-slate-300 bg-white px-5 py-3">
           <button
             type="button"
-            className="remove-btn remove-btn-cancel"
+            className="cursor-pointer rounded-md border border-slate-300 bg-slate-300 px-4 py-[7px] text-[13px] font-medium text-slate-900 transition-colors"
             data-testid="remove-cancel"
             onClick={handleCancel}
           >
@@ -205,7 +211,7 @@ export function RemoveModuleConfirmRoot(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="remove-btn remove-btn-only"
+            className="cursor-pointer rounded-md border border-blue-500 bg-blue-500 px-4 py-[7px] text-[13px] font-semibold text-white transition-colors hover:border-blue-300 hover:bg-blue-300"
             data-testid="remove-only"
             onClick={handleOnly}
             autoFocus
@@ -214,7 +220,7 @@ export function RemoveModuleConfirmRoot(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="remove-btn remove-btn-cascade"
+            className="cursor-pointer rounded-md border border-rose-500 bg-rose-500 px-4 py-[7px] text-[13px] font-semibold text-white transition-colors"
             data-testid="remove-cascade"
             onClick={handleCascade}
           >
@@ -222,7 +228,7 @@ export function RemoveModuleConfirmRoot(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="remove-btn remove-btn-cascadeAndUnlink"
+            className="cursor-pointer rounded-md border border-amber-500 bg-amber-500 px-4 py-[7px] text-[13px] font-semibold text-white transition-colors"
             data-testid="remove-cascadeAndUnlink"
             onClick={handleCascadeAndUnlink}
           >

@@ -219,6 +219,90 @@ export const scriptStatusToneByStatus: Record<
   'import-error': 'bg-red-50 text-red-800',
 };
 
+// ── OdxImportWizard 家族（原 OdxImportWizard.css 146 行）──────────
+/** ODX 导入向导的主按钮（原 `.odx-import-primary`）：比全局 btnPrimary 更高更宽。 */
+export const odxImportPrimaryBtn =
+  'inline-flex items-center gap-1 self-start rounded border border-blue-600 bg-blue-600 px-[0.8rem] py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40';
+
+/** 全量导入的行分类徽标底（原 `.badge-<category>`，color-mix 25%/30% tint）。
+ *  与 DBC 家族的 `dbcImportBadgeByCategory` 同义不同色：ODX 侧保留旧的浅 tint 底。 */
+export const odxImportBadgeByCategory: Record<
+  'added' | 'updated' | 'locally-modified' | 'conflict' | 'converged' | 'removed-in-odx',
+  string
+> = {
+  added: 'bg-emerald-500/[0.25]',
+  updated: 'bg-blue-400/[0.25]',
+  'locally-modified': 'bg-slate-400/[0.25]',
+  conflict: 'bg-amber-500/[0.3]',
+  converged: 'bg-slate-400/[0.25]',
+  'removed-in-odx': 'bg-rose-500/[0.3]',
+};
+
+// ── DiagnosticsPanel 家族（原 DiagnosticsPanel.css 134 行）────────
+/** 工具栏控件（筛选 / 复制 / 清空 / 展开共用）：3px 圆角小按钮。 */
+export const diagnosticsControl =
+  'cursor-pointer whitespace-nowrap rounded-[3px] border border-white/10 bg-slate-100 px-[7px] py-0.5 text-slate-900 disabled:cursor-default disabled:opacity-55';
+/** 当前生效的筛选按钮（原 `.diagnostics-filter.is-active`）。 */
+export const diagnosticsControlActive = 'border-blue-500 bg-blue-500 text-blue-100';
+/** 诊断条目的左侧 3px 级别指示条（原 `.diagnostics-item--<level>`）。 */
+export const diagnosticItemToneByLevel: Record<'debug' | 'info' | 'success' | 'warn' | 'error', string> = {
+  debug: 'border-l-slate-400',
+  info: 'border-l-blue-500',
+  success: 'border-l-emerald-500',
+  warn: 'border-l-amber-700',
+  error: 'border-l-red-700',
+};
+
+// ── 确认对话框家族（原 ConfirmDialog.css 130 行 + ConfirmDialog2.css 73 行）──
+/** 三按钮确认对话框（ConfirmDialog）的按钮底：13px 字 / 6px 圆角。边框色/字重由各变体指定。 */
+export const confirmBtn = `inline-flex cursor-pointer items-center rounded-md border px-4 py-[7px] text-[13px] transition-colors ${focusRing}`;
+/** 两按钮破坏性确认（ConfirmDialog2）的按钮底：13px 字 / 4px 圆角。边框色由各变体指定。 */
+export const confirmDestructiveBtn = `inline-flex cursor-pointer items-center rounded border px-4 py-1.5 text-[13px] ${focusRing}`;
+
+/** PromptDialog（原 PromptDialog.css 85 行）12px 小按钮底；边框/底色/字色由变体指定。 */
+export const promptBtn = `inline-flex cursor-pointer items-center rounded border px-4 py-[5px] text-xs transition-colors ${focusRing}`;
+
+// ── ContextMenu 家族（原 ContextMenu.css 62 行）──────────────────
+/** 右键菜单项（原 `.context-menu-item`）：focus / hover 用底色表示，
+ *  **不用**外描边（与原 `outline: none` 一致）；aria-disabled 时弱化且无 hover 底。 */
+export const contextMenuItem =
+  'flex items-center gap-2 px-3.5 py-[7px] text-[13px] text-slate-900 outline-none cursor-pointer select-none hover:bg-slate-300 focus:bg-slate-300 aria-disabled:cursor-not-allowed aria-disabled:text-slate-500 aria-disabled:hover:bg-transparent aria-disabled:focus:bg-transparent';
+
+// ── ErrorBanner 家族（原 ErrorBanner.css 215 行）────────────────────
+/** 横幅四种 kind 的底色 + 文字色 + 底边（原 `.error-banner--<kind>`）。
+ *  对比度按原 token 选择：深底 + 浅字。 */
+export const errorBannerToneByKind: Record<'error' | 'warning' | 'info' | 'success', string> = {
+  error: 'bg-red-700 text-red-100 border-b-red-700',
+  warning: 'bg-amber-700 text-amber-100 border-b-amber-700',
+  info: 'bg-blue-500 text-blue-100 border-b-blue-500',
+  success: 'bg-emerald-500 text-green-100 border-b-emerald-500',
+};
+
+// ── ValidationPanel 家族（原 ValidationPanel/ValidationPanel.css 202 行）──
+/** SWS 面板严重度徽标（原 `.sws-severity-<level>`）。 */
+export const swsSeverityToneByLevel: Record<'error' | 'warning' | 'info', string> = {
+  error: 'bg-red-100 text-red-700',
+  warning: 'bg-amber-100 text-amber-700',
+  info: 'bg-blue-100 text-blue-500',
+};
+
+// ── ValidationPanel 家族（原 ValidationPanel.css 190 行）──────────
+/** ECUC 校验错误分类徽标（原 `.kind-<kind>` + `.kind-script-violation`）。
+ *  未在旧 CSS 中定义的 kind 落到中性灰，避免迁移后出现无样式裸字。 */
+export const validationKindToneByKind: Record<string, string> = {
+  range: 'bg-amber-100 text-amber-700',
+  enum: 'bg-amber-100 text-amber-700',
+  reference: 'bg-purple-100 text-purple-800',
+  required: 'bg-red-50 text-red-700',
+  schema: 'bg-slate-100 text-slate-600',
+  multiplicity: 'bg-blue-50 text-indigo-800',
+  'cross-ref': 'bg-emerald-100 text-emerald-500',
+  'ref-dest': 'bg-amber-100 text-amber-700',
+  'ref-cycle': 'bg-pink-50 text-pink-800',
+  'schema-unknown': 'bg-slate-100 text-slate-600',
+  'script-violation': 'bg-slate-100 text-slate-600',
+};
+
 // ── 阶梯 ─────────────────────────────────────────────────────────
 /** 叠放契约：menu < picker < cascade < confirm < newProject < toast。 */
 export const zIndex = {
@@ -226,6 +310,10 @@ export const zIndex = {
   menu: 'z-[9990]',
   modalPicker: 'z-[9994]',
   cascade: 'z-[9995]',
+  /** 查看器（DBC / ODX）：高于 cascade，低于 confirm。 */
+  viewer: 'z-[9996]',
+  /** 诊断提取成功对话框：高于 viewer，低于 confirm。 */
+  diagExtract: 'z-[9997]',
   confirm: 'z-[9998]',
   newProject: 'z-[9999]',
   toast: 'z-[10000]',
@@ -236,6 +324,22 @@ export const shadow = {
   sm: 'shadow-sm',
   md: 'shadow-md',
   lg: 'shadow-[0_12px_32px_rgba(15,23,42,0.12)]',
+  /** 只读查看器（DbcViewer）：更深的 16/48 投影。 */
+  viewer: 'shadow-[0_16px_48px_rgba(0,0,0,0.2)]',
+  /** 底部停靠面板（SwsValidationPanel）：向上投影。 */
+  up: 'shadow-[0_-2px_8px_rgba(0,0,0,0.2)]',
+  /** 三按钮确认框（ConfirmDialog）：12/40 深投影。 */
+  confirm: 'shadow-[0_12px_40px_rgba(0,0,0,0.5)]',
+  /** 提取成功对话框（DiagnosticExtractSuccessDialog）：24/48，全仓最重。 */
+  diagExtract: 'shadow-[0_24px_48px_rgba(0,0,0,0.5)]',
+  /** 右键菜单（ContextMenu）：8/24 深投影。 */
+  contextMenu: 'shadow-[0_8px_24px_rgba(0,0,0,0.5)]',
+  /** 轻量结果卡片（ConfirmDialog2 / DcmConfigSuccessDialog）：8/24 软投影。 */
+  card: 'shadow-[0_8px_24px_rgba(0,0,0,0.2)]',
+  /** 输入提示框（PromptDialog）：12/40 软投影。 */
+  prompt: 'shadow-[0_12px_40px_rgba(0,0,0,0.2)]',
+  /** 右下角错误提示（DcmConfigErrorToast）：4/12 软投影。 */
+  toastSoft: 'shadow-[0_4px_12px_rgba(0,0,0,0.2)]',
 } as const;
 
 export const radius = { sm: 'rounded', md: 'rounded-md', lg: 'rounded-lg' } as const;

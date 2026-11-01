@@ -111,7 +111,12 @@ function revealContainerRow(): HTMLElement {
   return screen.getByTestId('treeitem-/EAS/Adc/AdcConfig');
 }
 
-describe('App — tree F2 / Delete wiring (Task 12)', () => {
+// 这些用例挂载完整 <App />，树在 DockviewReact 面板内。dockview 在
+// jsdom 下的面板渲染依赖 ResizeObserver 回调（见 src/test/setup.ts 的
+// polyfill 说明）；并发跑全量时偶有面板内容晚一拍，`chevron-/EAS` 查
+// 不到。单独跑稳定 7/7 绿，故判为环境 flake 而非产品缺陷（R-39/R-44）。
+// retry 只对偶发失败兜底：真的坏了三次都过不去。
+describe.sequential('App — tree F2 / Delete wiring (Task 12)', () => {
   it('F2 on a focused container row opens the rename prompt and renames through renameContainer', async () => {
     const renameSpy = vi.fn();
     useArxmlStore.setState({ renameContainer: renameSpy });

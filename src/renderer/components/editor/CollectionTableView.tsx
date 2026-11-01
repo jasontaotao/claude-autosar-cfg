@@ -28,8 +28,6 @@ import {
 import { MODE_COMPONENT_MAP, typeBadgeClass } from './modeComponents.js';
 import { selectParamMode } from './modes';
 
-import './CollectionTableView.css';
-
 /** shortName for the row label / instance path, tolerating non-container kinds. */
 function rowShortName(element: ArxmlElement): string {
   if (element.kind === 'reference') return element.shortName ?? element.value;
@@ -71,10 +69,10 @@ const InstanceRow = memo(function InstanceRow({
     element.kind === 'module' || element.kind === 'container' ? element.params : {};
   return (
     <tr>
-      <th scope="row" className="collection-table__sticky-col">
+      <th scope="row" className="sticky left-0 z-[1] whitespace-nowrap bg-white">
         <button
           type="button"
-          className="collection-table__instance-btn"
+          className="cursor-pointer border-0 bg-transparent p-0 text-left font-semibold text-blue-500 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
           onClick={() => onSelectInstance(instancePath)}
         >
           {rowShortName(element)}
@@ -86,7 +84,7 @@ const InstanceRow = memo(function InstanceRow({
           return (
             <td key={col.key}>
               <span
-                className="collection-table__empty-cell"
+                className="text-slate-500"
                 data-testid={`collection-cell-empty-${col.key}`}
               >
                 —
@@ -150,20 +148,20 @@ export function CollectionTableView(): JSX.Element {
 
   return (
     <section
-      className="collection-table-view"
+      className="h-full min-h-0 overflow-auto rounded-[10px] border border-white/10 bg-white p-3 shadow-sm"
       aria-label="Parameter editor"
       data-testid="collection-table-view"
     >
-      <header className="collection-table-view__header">
+      <header className="mb-3 flex items-center gap-1.5">
         <h2 className="text-lg font-semibold text-slate-900">{group?.label}</h2>
         <span className="rounded bg-slate-200 px-2 py-0.5 text-sm font-medium text-slate-700">
           ×{elements.length}
         </span>
       </header>
-      <table className="collection-table">
+      <table className="border-collapse text-xs [&_td]:border [&_td]:border-white/10 [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-left [&_td]:align-middle [&_td:has(input[type=checkbox])]:text-center [&_th]:border [&_th]:border-white/10 [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:align-middle [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-[2] [&_thead_th]:whitespace-nowrap [&_thead_th]:bg-slate-100 [&_thead_th]:font-semibold [&_thead_th]:text-slate-900">
         <thead>
           <tr>
-            <th className="collection-table__sticky-col">
+            <th className="sticky left-0 z-[3] whitespace-nowrap">
               {t(locale, 'editor.collection.instance')}
             </th>
             {columns.map((col) => (

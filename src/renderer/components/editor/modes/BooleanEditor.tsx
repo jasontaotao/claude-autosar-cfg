@@ -5,8 +5,6 @@ import type { ParamValue } from '@core/arxml/types';
 
 import { useArxmlStore } from '../../../store/useArxmlStore';
 
-import './BooleanEditor.css';
-
 interface Props {
   readonly paramKey: string;
   readonly value: ParamValue;
@@ -22,7 +20,7 @@ export function BooleanEditor({ paramKey, value, containerPath }: Props): JSX.El
       type="checkbox"
       checked={value.value}
       aria-label={`${paramKey} value`}
-      className="boolean-editor"
+      className="h-4 w-4 cursor-pointer rounded border border-slate-300 bg-white text-slate-900 accent-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
       onChange={(e) =>
         updateParam(containerPath, paramKey, { type: 'boolean', value: e.target.checked })
       }

@@ -31,8 +31,7 @@ import type { Locale } from '@shared/i18n/index.js';
 
 import { useBswmdHasDcm } from '../hooks/useBswmdHasDcm.js';
 import { useArxmlStore } from '../store/useArxmlStore.js';
-
-import './ContextMenu.css';
+import { contextMenuItem, shadow, zIndex } from '../styles/classes.js';
 
 // ---------------------------------------------------------------------------
 // Public API — actions emitted by the menu
@@ -291,7 +290,6 @@ interface MenuItemSpec {
   readonly label: string;
   readonly disabled: boolean;
   readonly disabledTitle?: string;
-  readonly cssClass: string;
   readonly build: (target: ContextMenuTarget) => ContextMenuAction;
   // Sprint 17 PATCH — optional aria-label for the rendered <li>.
   // When set, the render path forwards it to the menuitem's
@@ -312,7 +310,6 @@ function buildContainerItems(
       label: t(locale, 'mutation.action.addContainer'),
       disabled: !covered,
       disabledTitle: covered ? undefined : disabledTitle,
-      cssClass: 'context-menu-item context-menu-item-add',
       build: (t) => ({ type: 'add-container', path: t.path }),
     },
     {
@@ -320,7 +317,6 @@ function buildContainerItems(
       label: t(locale, 'mutation.action.addParameter'),
       disabled: !covered,
       disabledTitle: covered ? undefined : disabledTitle,
-      cssClass: 'context-menu-item context-menu-item-add',
       build: (t) => ({ type: 'add-parameter', path: t.path }),
     },
     {
@@ -328,14 +324,12 @@ function buildContainerItems(
       label: t(locale, 'mutation.action.addReference'),
       disabled: !covered,
       disabledTitle: covered ? undefined : disabledTitle,
-      cssClass: 'context-menu-item context-menu-item-add',
       build: (t) => ({ type: 'add-reference', path: t.path }),
     },
     {
       id: 'rename-container',
       label: t(locale, 'mutation.action.renameContainer'),
       disabled: false,
-      cssClass: 'context-menu-item',
       build: (t) => ({ type: 'rename-container', path: t.path, name: t.shortName }),
     },
     // Sprint A+ — the "Delete ECUC module" entry lives in
@@ -347,7 +341,6 @@ function buildContainerItems(
       id: 'delete-container',
       label: t(locale, 'mutation.action.delete', { name: target.shortName }),
       disabled: false,
-      cssClass: 'context-menu-item context-menu-item-delete',
       build: (t) => ({ type: 'delete-container', path: t.path, name: t.shortName }),
     },
   ];
@@ -366,7 +359,6 @@ function buildReferenceItems(target: ContextMenuTarget, locale: Locale): readonl
         ? t(locale, 'mutation.action.delete', { name: target.shortName })
         : 'Delete reference',
       disabled: false,
-      cssClass: 'context-menu-item context-menu-item-delete',
       build: (t) => ({ type: 'delete-reference', path: t.path }),
     },
   ];
@@ -387,8 +379,7 @@ function buildReferenceItems(target: ContextMenuTarget, locale: Locale): readonl
  * The bulk-delete entry is marked `destructive: true` so future
  * styling (red text, confirm-on-hover) can pick it up via the
  * `MenuItemSpec` extension surface. Today the visual cue is the
- * `context-menu-item-delete` cssClass, mirroring delete-container
- * and delete-reference.
+ * delete 语义（尚未有独立配色）。
  *
  * Confirmation UX for bulk-delete lives at the call site
  * (Tree.tsx), NOT here — the ContextMenu stays a thin
@@ -421,21 +412,18 @@ function buildCollectionItems(
       id: 'duplicate-children',
       label: '复制上一实例',
       disabled: false,
-      cssClass: 'context-menu-item context-menu-item-action',
       build: (t) => ({ type: 'duplicate-children', path: t.path, shortName: t.shortName }),
     },
     {
       id: 'sort-children',
       label: '排序',
       disabled: false,
-      cssClass: 'context-menu-item context-menu-item-action',
       build: (t) => ({ type: 'sort-children', path: t.path }),
     },
     {
       id: 'bulk-delete-children',
       label: '删除全部',
       disabled: false,
-      cssClass: 'context-menu-item context-menu-item-delete',
       build: (t) => ({ type: 'bulk-delete-children', path: t.path, shortName: t.shortName }),
     },
   ];
@@ -473,7 +461,6 @@ function buildBswmdItems(
       // vs. just "Remove module").
       ariaLabel: t(locale, 'mutation.action.removeModuleAria', { name: target.shortName }),
       disabled: false,
-      cssClass: 'context-menu-item context-menu-item-delete',
       // `target.path` is the BSWMD file path that the right-click
       // target — the host (App.tsx) routes the action payload to
       // `useProjectActions.removeBswmdWithFullFlow(path)`.
@@ -486,7 +473,6 @@ function buildBswmdItems(
       label: t(locale, 'mutation.action.deleteModule', { name: target.shortName }),
       ariaLabel: t(locale, 'mutation.action.deleteModuleAria', { name: target.shortName }),
       disabled: false,
-      cssClass: 'context-menu-item context-menu-item-delete',
       build: (t) => ({ type: 'delete-module', path: t.modulePath ?? t.path, name: t.shortName }),
     });
   }
@@ -506,7 +492,6 @@ function buildBswmdItems(
       label: t(locale, 'dcmConfig.action.generate'),
       ariaLabel: t(locale, 'dcmConfig.action.generateAria', { name: target.shortName }),
       disabled: false,
-      cssClass: 'context-menu-item context-menu-item-action',
       build: () => ({ type: 'generate-dcm-config', path: target.path }),
     });
   }
@@ -723,7 +708,7 @@ export function ContextMenuRoot({
 
   return createPortal(
     <ul
-      className="context-menu"
+      className={`fixed m-0 max-w-[320px] min-w-[200px] list-none rounded-lg border border-slate-300 bg-slate-200 p-1 text-[13px] text-slate-900 ${shadow.contextMenu} ${zIndex.modalPicker}`}
       role="menu"
       data-testid="context-menu"
       style={{ left: `${s.x}px`, top: `${s.y}px` }}
@@ -747,7 +732,7 @@ export function ContextMenuRoot({
           title={spec.disabledTitle}
           data-idx={idx}
           data-testid={`context-menu-item-${spec.id}`}
-          className={spec.cssClass}
+          className={contextMenuItem}
           onClick={() => handleItemClick(spec, s.target)}
         >
           {spec.label}
