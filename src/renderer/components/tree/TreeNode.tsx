@@ -5,6 +5,9 @@
 //   ArrowDown  → focus next visible treeitem
 //   ArrowUp    → focus previous visible treeitem
 //   Enter / Space → select + toggle expand
+//   Home / End → focus first / last visible treeitem
+//   F2 → onRenameRequest(path); Delete → onDeleteRequest(path)
+//   <single char> → first-letter jump (wrap-around; '?' stays with help)
 // Visible nodes = the set of treeitems currently in the DOM (collapsed
 // subtrees are not rendered, so a simple `querySelectorAll('[role=treeitem]')`
 // at the tree root gives us the visible list — no separate bookkeeping).
@@ -63,6 +66,10 @@ interface TreeNodeProps {
   // Sprint A X2 — added the 3rd `e: React.MouseEvent` arg so the
   // host can read clientX / clientY for menu positioning.
   readonly onContextMenu?: (path: string, kind: TreeKind, e: MouseEvent) => void;
+  /** Task 11 — F2 on the focused row asks the host to open its rename flow. */
+  readonly onRenameRequest?: (path: string) => void;
+  /** Task 11 — Delete on the focused row asks the host to open its delete flow. */
+  readonly onDeleteRequest?: (path: string) => void;
   children?: ReactNode;
 }
 
@@ -80,6 +87,8 @@ export function TreeNode({
   onToggle,
   onSelect,
   onContextMenu,
+  onRenameRequest,
+  onDeleteRequest,
   children,
 }: TreeNodeProps): JSX.Element {
   const handleToggle = useCallback((): void => {
@@ -100,10 +109,29 @@ export function TreeNode({
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>): void => {
+      // Task 11 fix (I-1) — only handle keys whose event actually
+      // originated on THIS treeitem. CollectionHeader and
+      // OptionalAddPlaceholder render inside this node's role="group",
+      // and they contain focusable buttons. Without this guard a key
+      // pressed on those buttons bubbles up and runs the handler with
+      // the PARENT container's path — e.g. Delete on a collection row
+      // would request deletion of the parent container. Buttons that
+      // belong to this row (chevron / label) resolve to currentTarget
+      // and still work.
+      const origin = (e.target as HTMLElement).closest('[role="treeitem"]');
+      if (origin !== e.currentTarget) return;
       const tree = e.currentTarget.closest('[role="tree"]') as HTMLElement | null;
       if (tree === null) return;
       const allItems = Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]'));
       const myIdx = allItems.indexOf(e.currentTarget);
+      // Task 11 fix (I-2/I-3) — rows that can actually receive focus().
+      // A `tabindex` attribute (including `-1`) makes focus() work, so
+      // those are included; rows without any tabindex cannot be focused.
+      // `aria-disabled="true"` rows (OptionalAddPlaceholder pseudo-rows)
+      // are excluded so Home/End/typeahead never land on a placeholder.
+      const focusable = allItems.filter(
+        (el) => el.hasAttribute('tabindex') && el.getAttribute('aria-disabled') !== 'true',
+      );
 
       switch (e.key) {
         case 'ArrowRight': {
@@ -159,11 +187,64 @@ export function TreeNode({
           if (!isLeaf) onToggle(path);
           return;
         }
-        default:
+        case 'Home': {
+          // Task 11 — jump focus to the first visible focusable treeitem.
+          e.preventDefault();
+          const first = focusable[0];
+          if (first !== undefined) first.focus();
           return;
+        }
+        case 'End': {
+          // Task 11 — jump focus to the last visible focusable treeitem.
+          e.preventDefault();
+          const last = focusable[focusable.length - 1];
+          if (last !== undefined) last.focus();
+          return;
+        }
+        case 'F2': {
+          // Task 11 — rename request. No handler → leave the event alone
+          // so we don't swallow F2 in hosts that have not wired rename.
+          if (onRenameRequest === undefined) return;
+          e.preventDefault();
+          onRenameRequest(path);
+          return;
+        }
+        case 'Delete': {
+          // Task 11 — delete request. Same defensive guard as F2.
+          if (onDeleteRequest === undefined) return;
+          e.preventDefault();
+          onDeleteRequest(path);
+          return;
+        }
+        default: {
+          // Task 11 — first-letter jump (typeahead). Only plain printable
+          // characters count: no modifiers, exactly one char, and '?' is
+          // reserved for help.showCheatSheet. Search forward from the
+          // current node, then wrap to the beginning.
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          if (e.key.length !== 1 || e.key === '?') return;
+          const target = e.key.toLowerCase();
+          // Task 11 fix (I-2/I-3) — only search focusable rows. Use the
+          // focusable list's own index for wrap-around so the slice stays
+          // aligned when non-focusable rows were filtered out.
+          const myFocusableIdx = focusable.indexOf(e.currentTarget);
+          if (myFocusableIdx === -1) return;
+          const ordered = [
+            ...focusable.slice(myFocusableIdx + 1),
+            ...focusable.slice(0, myFocusableIdx + 1),
+          ];
+          const match = ordered.find((item) =>
+            (item.getAttribute('aria-label') ?? '').toLowerCase().startsWith(target),
+          );
+          if (match !== undefined) {
+            e.preventDefault();
+            match.focus();
+          }
+          return;
+        }
       }
     },
-    [isExpanded, isLeaf, onSelect, onToggle, path],
+    [isExpanded, isLeaf, onDeleteRequest, onRenameRequest, onSelect, onToggle, path],
   );
 
   const chevronLabel = isLeaf ? label : `Toggle ${label}`;

@@ -64,6 +64,7 @@ export function CollectionHeader(props: CollectionHeaderProps): JSX.Element {
       role="treeitem"
       aria-expanded={isExpanded}
       aria-selected={isSelected}
+      tabIndex={-1}
       data-kind="collection"
       data-testid={`treeitem-collection-${testKey}`}
       className="tree-item tree-item-collection"
