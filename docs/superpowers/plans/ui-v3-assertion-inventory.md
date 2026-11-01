@@ -9,7 +9,7 @@
 
 | 类别 | 数量 |
 |---|---|
-| `className` 断言（`toContain`/`toMatch`/`toBe`/`not.toContain`） | **63** |
+| `className` 断言（`toContain`/`toMatch`/`toBe`/`not.toContain`，含 2 条 `classList.contains` 同义断言） | **65** |
 | 自有类名 `querySelector('.x')` 查询 | **6**（另有 8 处 CodeMirror `.cm-*`、4 处 skip 内 `.workspace*`，见 §3） |
 | 直接读 CSS 源文件的测试 | **3**（`tokens.test.ts` / `DbcImportWizard.test.tsx` / `hex-to-tokens.test.ts`）+ 1 个保留的 `p1-single-theme.test.ts` |
 | `skip` 处置点 | **8** |
@@ -18,15 +18,16 @@
 
 ```bash
 grep -rn "className)" src --include=*.test.tsx --include=*.test.ts \
-  | grep -E "toContain|toMatch|toBe|not\.toContain"        # 63 行
+  | grep -E "toContain|toMatch|toBe|not\.toContain"        # 63 行（另 2 条走 classList.contains，见 §1 末两行，共 65）
 grep -rn "querySelector('[.]\|querySelector(\"[.]" src --include=*.test.tsx --include=*.test.ts
 grep -rnE "\.skip|skipIf" src tests --include=*.test.tsx --include=*.test.ts
 ```
 
 ## 判定标准
 
-- **保留类名**：该断言测的是**结构契约 / 语义载体**（行与子组分离、kind 指示器、kind 徽章、Tailwind 明色令牌）。类名本身就是被测对象，删了测试就测不到同一件事 → 迁移时必须把该 class **显式留在 `className` 字符串里**（与 Tailwind 工具类并列）。
-- **改写/删除断言**：该断言测的是**视觉状态或样式实现**（`is-selected` / `is-dirty` / `--selected` / `--error` / `--disabled` / 滚动容器类 / 错误态类），或元素已有等价的可访问性属性 / `data-testid`。改写目标是 `aria-selected` / `aria-pressed` / `aria-invalid` / `aria-disabled` / `disabled` / `data-testid`——**让测试不再依赖样式实现**。
+- **保留类名**：该断言测的是**结构契约 / 语义载体**（行与子组分离、kind 指示器、kind 徽章）。类名本身就是被测对象，删了测试就测不到同一件事 → 迁移时必须把该 class **显式留在 `className` 字符串里**（与 Tailwind 工具类并列）。
+- **不在删除范围，无需处置**：断言测的是 Tailwind 工具类（`text-slate-900`）或单主题护栏（`dark:`），不来自 36 个组件 CSS，删 CSS 不影响它。
+- **改写/删除断言**：该断言测的是**视觉状态或样式实现**（`is-selected` / `is-dirty` / `--selected` / `--error` / `--disabled` / 滚动容器类 / 错误态类 / 高亮态类），或元素已有等价的可访问性属性 / `data-testid`。改写目标是 `aria-selected` / `aria-pressed` / `aria-invalid` / `aria-disabled` / `data-dirty` / `aria-current` / `data-highlight` / `data-testid`——**让测试不再依赖样式实现**。
 
 **轨迹文件短名 → 全路径**：
 
@@ -53,33 +54,33 @@ grep -rnE "\.skip|skipIf" src tests --include=*.test.tsx --include=*.test.ts
 
 ---
 
-## 1. 63 条 `className` 断言
+## 1. 65 条 `className` 断言
 
 | 文件:行 | 断言 | 类名 | 处置 | 归属 Task | 落点说明 |
 |---|---|---|---|---|---|
 | `DbcImportWizard.test.tsx:609` | `toContain('dbc-wizard-rows-scroll')` | `dbc-wizard-rows-scroll` | 改写/删除断言 | Task 15 | 元素已有同值 `data-testid="dbc-wizard-rows-scroll"`；删类断言，本 it 的契约（`rowsContainer.contains(commitButton)===false`）保留 |
 | `DbcImportWizard.test.tsx:610` | `toContain('dbc-wizard-warnings-scroll')` | `dbc-wizard-warnings-scroll` | 改写/删除断言 | Task 15 | 同上，`data-testid="dbc-wizard-warnings-scroll"` 已覆盖 |
-| `ParamEditor.test.tsx:343` | `toMatch(/text-slate-900/)` | `text-slate-900` | 保留类名 | Task 17（复核） | Tailwind 工具类，不在 36 文件删除范围；明色/单主题契约，迁移后仍须保留该工具类 |
-| `ParamEditor.test.tsx:344` | `not.toMatch(/dark:/)` | `dark:` | 保留类名 | Task 17（复核） | 单主题护栏（spec §9.1），与 `p1-single-theme.test.ts` 同向 |
-| `ParamEditor.test.tsx:361` | `toMatch(/text-slate-900/)` | `text-slate-900` | 保留类名 | Task 17（复核） | integer 输入框明色契约 |
-| `ParamEditor.test.tsx:362` | `not.toMatch(/dark:/)` | `dark:` | 保留类名 | Task 17（复核） | 同上 |
-| `ParamEditor.test.tsx:371` | `toMatch(/text-slate-900/)` | `text-slate-900` | 保留类名 | Task 17（复核） | float 输入框明色契约 |
-| `ParamEditor.test.tsx:372` | `not.toMatch(/dark:/)` | `dark:` | 保留类名 | Task 17（复核） | 同上 |
-| `ParamEditor.test.tsx:381` | `toMatch(/text-slate-900/)` | `text-slate-900` | 保留类名 | Task 17（复核） | string 输入框明色契约 |
-| `ParamEditor.test.tsx:382` | `not.toMatch(/dark:/)` | `dark:` | 保留类名 | Task 17（复核） | 同上 |
-| `ParamEditor.test.tsx:391` | `toMatch(/text-slate-900/)` | `text-slate-900` | 保留类名 | Task 17（复核） | textarea 明色契约 |
-| `ParamEditor.test.tsx:392` | `not.toMatch(/dark:/)` | `dark:` | 保留类名 | Task 17（复核） | 同上 |
+| `ParamEditor.test.tsx:343` | `toMatch(/text-slate-900/)` | `text-slate-900` | 不在删除范围，无需处置 | Task 17（复核） | Tailwind 工具类，不在 36 文件删除范围；明色/单主题契约，迁移后仍须保留该工具类 |
+| `ParamEditor.test.tsx:344` | `not.toMatch(/dark:/)` | `dark:` | 不在删除范围，无需处置 | Task 17（复核） | 单主题护栏（spec §9.1），与 `p1-single-theme.test.ts` 同向 |
+| `ParamEditor.test.tsx:361` | `toMatch(/text-slate-900/)` | `text-slate-900` | 不在删除范围，无需处置 | Task 17（复核） | integer 输入框明色契约 |
+| `ParamEditor.test.tsx:362` | `not.toMatch(/dark:/)` | `dark:` | 不在删除范围，无需处置 | Task 17（复核） | 同上 |
+| `ParamEditor.test.tsx:371` | `toMatch(/text-slate-900/)` | `text-slate-900` | 不在删除范围，无需处置 | Task 17（复核） | float 输入框明色契约 |
+| `ParamEditor.test.tsx:372` | `not.toMatch(/dark:/)` | `dark:` | 不在删除范围，无需处置 | Task 17（复核） | 同上 |
+| `ParamEditor.test.tsx:381` | `toMatch(/text-slate-900/)` | `text-slate-900` | 不在删除范围，无需处置 | Task 17（复核） | string 输入框明色契约 |
+| `ParamEditor.test.tsx:382` | `not.toMatch(/dark:/)` | `dark:` | 不在删除范围，无需处置 | Task 17（复核） | 同上 |
+| `ParamEditor.test.tsx:391` | `toMatch(/text-slate-900/)` | `text-slate-900` | 不在删除范围，无需处置 | Task 17（复核） | textarea 明色契约 |
+| `ParamEditor.test.tsx:392` | `not.toMatch(/dark:/)` | `dark:` | 不在删除范围，无需处置 | Task 17（复核） | 同上 |
 | `ParamEditor.test.tsx:408` | `toMatch(/enum-editor/)` | `enum-editor` | 改写/删除断言 | Task 17 | 元素已由 `data-testid="enum-editor-Mode"` 定位；删对 `EnumEditor.css` 样式类的依赖，保留 testid 查询 |
-| `ParamEditor.test.tsx:466` | `toMatch(/text-slate-900/)` | `text-slate-900` | 保留类名 | Task 17（复核） | 11 个 boolean 值 `<td>` 明色契约（循环内断言） |
-| `ParamEditor.test.tsx:467` | `not.toMatch(/dark:/)` | `dark:` | 保留类名 | Task 17（复核） | 同上 |
-| `ScriptKindBadge.test.tsx:32` | `toContain('script-kind-validator')` | `script-kind-validator` | 保留类名 | Task 14 | kind 语义契约（徽标配色查表的 key），计划 Task 14 Step 3 明示保留 |
-| `ScriptKindBadge.test.tsx:40` | `toContain('script-kind-transformer')` | `script-kind-transformer` | 保留类名 | Task 14 | 同上 |
+| `ParamEditor.test.tsx:466` | `toMatch(/text-slate-900/)` | `text-slate-900` | 不在删除范围，无需处置 | Task 17（复核） | 11 个 boolean 值 `<td>` 明色契约（循环内断言） |
+| `ParamEditor.test.tsx:467` | `not.toMatch(/dark:/)` | `dark:` | 不在删除范围，无需处置 | Task 17（复核） | 同上 |
+| `ScriptKindBadge.test.tsx:32` | `toContain('script-kind-validator')` | `script-kind-validator` | 保留类名 | Task 14 | 沿用 Task 14 的历史样式钩子；删 CSS 后为死钩子但无害，计划 Task 14 Step 3 明示保留 |
+| `ScriptKindBadge.test.tsx:40` | `toContain('script-kind-transformer')` | `script-kind-transformer` | 保留类名 | Task 14 | 同上（kind 语义本身由 `data-testid` 与可见文本承载） |
 | `ScriptKindBadge.test.tsx:48` | `toContain('script-kind-report')` | `script-kind-report` | 保留类名 | Task 14 | 同上 |
 | `ScriptKindBadge.test.tsx:56` | `toContain('script-kind-free')` | `script-kind-free` | 保留类名 | Task 14 | 同上 |
-| `ScriptLibrary.test.tsx:162` | `toContain('is-selected')` | `is-selected` | 改写/删除断言 | Task 14 | 改写为 `aria-selected="true"`；行需加 `role="option"` + `aria-selected`（`ul` 已是 `role="listbox"`） |
-| `ScriptLibrary.test.tsx:165` | `not.toContain('is-selected')` | `is-selected` | 改写/删除断言 | Task 14 | 改写为 `aria-selected="false"` |
-| `ScriptPanel.test.tsx:107` | `toContain('is-selected')` | `is-selected` | 改写/删除断言 | Task 14 | 改写为 `aria-selected="true"`（首个脚本自动选中） |
-| `ScriptPanel.test.tsx:135` | `toContain('is-selected')` | `is-selected` | 改写/删除断言 | Task 14 | 改写为 `aria-selected="true"`（切换选中） |
+| `ScriptLibrary.test.tsx:162` | `toContain('is-selected')` | `is-selected` | 改写/删除断言 | Task 14 | 改写为 `script-select-<id>` 的 `aria-pressed` 断言（`aria-pressed={selectedId === s.id}` 已在 `ScriptLibrary.tsx:122` 输出，**零组件改动**） |
+| `ScriptLibrary.test.tsx:165` | `not.toContain('is-selected')` | `is-selected` | 改写/删除断言 | Task 14 | 改写为 `script-select-<id>` 的 `aria-pressed="false"` 断言 |
+| `ScriptPanel.test.tsx:107` | `toContain('is-selected')` | `is-selected` | 改写/删除断言 | Task 14 | 改写为 `script-select-<id>` 的 `aria-pressed="true"` 断言（首个脚本自动选中） |
+| `ScriptPanel.test.tsx:135` | `toContain('is-selected')` | `is-selected` | 改写/删除断言 | Task 14 | 改写为 `script-select-<id>` 的 `aria-pressed="true"` 断言（切换选中） |
 | `Tree.test.tsx:222` | `toContain('tree-item-row')` | `tree-item-row` | 保留类名 | Task 13 | 结构契约：`role=treeitem` 的两个直接块子节点 = 行 + 子组（Sprint 9 #5 回归守卫），计划 Task 13 明示保留 |
 | `Tree.test.tsx:223` | `toContain('tree-children')` | `tree-children` | 保留类名 | Task 13 | 结构契约：子组容器（与 `role="group"` 配对断言） |
 | `Tree.test.tsx:320` | `toContain('kind-dot')` | `kind-dot` | 保留类名 | Task 13 | kind 指示器契约（形状图标基类） |
@@ -91,10 +92,10 @@ grep -rnE "\.skip|skipIf" src tests --include=*.test.tsx --include=*.test.ts
 | `AppHeader.scripts.test.tsx:144` | `not.toContain('is-active')` | `is-active` | 改写/删除断言 | Task 9 | 同上；`aria-pressed="false"` 已覆盖 |
 | `AppHeader.test.tsx:142` | `toContain('app-header')` | `app-header` | 改写/删除断言 | Task 9 | 文件随 Task 9 整删；同行的 `getByTestId('app-header')` 已覆盖身份 |
 | `AppHeader.test.tsx:151` | `toContain('app-version')` | `app-version` | 改写/删除断言 | Task 9 | 文件整删；版本号文本断言（`/^v0\.9\.5$/`）已覆盖语义，新版放在 StatusBar（Task 7） |
-| `AppHeader.test.tsx:180` | `not.toContain('is-dirty')` | `is-dirty` | 改写/删除断言 | Task 9 | 同 it 已断言 `toBeDisabled()`；脏标记改写为 `disabled`/`aria-disabled` 契约，由 Task 10 在新 CommandBar 上重建 |
-| `AppHeader.test.tsx:186` | `toContain('is-dirty')` | `is-dirty` | 改写/删除断言 | Task 9 | 同 it 已断言 `not.toBeDisabled()`；改写为 `data-dirty` 或 `aria-disabled="false"`（新 CommandBar 保存按钮） |
-| `AppHeader.test.tsx:388` | `toContain('is-dirty')` | `is-dirty` | 改写/删除断言 | Task 9 | Save All 脏标记；Task 10 接线时在新外壳补 `data-dirty`/`aria-disabled` 并在新测试中断言 |
-| `AppHeader.test.tsx:399` | `not.toContain('is-dirty')` | `is-dirty` | 改写/删除断言 | Task 9 | 同上（无脏文档时不得标记） |
+| `AppHeader.test.tsx:180` | `not.toContain('is-dirty')` | `is-dirty` | 改写/删除断言 | Task 9 | 同 it 已有 `toBeDisabled()` 覆盖禁用态，契约不丢；脏标记本身无独立后续义务，随文件删除即可 |
+| `AppHeader.test.tsx:186` | `toContain('is-dirty')` | `is-dirty` | 改写/删除断言 | Task 9 | 同 it 已有 `not.toBeDisabled()` 覆盖启用态，契约不丢；同上，无独立后续义务 |
+| `AppHeader.test.tsx:388` | `toContain('is-dirty')` | `is-dirty` | 改写/删除断言 | Task 9（义务改派 Task 6） | Save All 脏标记——**全清单唯一无等价断言**的条目。义务落在 **Task 6（建 CommandBar）**：Task 6 的 brief 需追加「保存按钮在 dirty 时带 `data-dirty="true"`」，并在 Task 6 测试中断言 |
+| `AppHeader.test.tsx:399` | `not.toContain('is-dirty')` | `is-dirty` | 改写/删除断言 | Task 9（义务改派 Task 6） | 同上（无脏文档时保存按钮不得带 `data-dirty`），随上一条一起在 Task 6 落实 |
 | `AppHeader.test.tsx:749` | `toContain('app-version')` | `app-version` | 改写/删除断言 | Task 9 | 文件整删；`vdev` 回退文本断言已覆盖缺陷意图，迁移到 StatusBar 测试 |
 | `BswmdChipRow.test.tsx:44` | `toMatch(/bswmd-chip--selected/)` | `bswmd-chip--selected` | 改写/删除断言 | Task 17 | 改写为 `aria-pressed="true"`（同测试第 45 行已断言，类断言冗余） |
 | `BswmdChipRow.test.tsx:47` | `not.toMatch(/bswmd-chip--selected/)` | `bswmd-chip--selected` | 改写/删除断言 | Task 17 | 改写为 `aria-pressed="false"`（第 48 行已断言） |
@@ -120,16 +121,19 @@ grep -rnE "\.skip|skipIf" src tests --include=*.test.tsx --include=*.test.ts
 | `TemplateCardRow.test.tsx:110` | `not.toMatch(/tpl-card--selected/)` | `tpl-card--selected` | 改写/删除断言 | Task 16 | 改写为 `aria-pressed="false"` |
 | `TemplateCardRow.test.tsx:122` | `toMatch(/tpl-card--selected/)` | `tpl-card--selected` | 改写/删除断言 | Task 16 | 改写为 `aria-pressed="true"` |
 | `TemplateCardRow.test.tsx:131` | `not.toMatch(/tpl-card--selected/)` | `tpl-card--selected` | 改写/删除断言 | Task 16 | 反选（`selectedId=null`）：`aria-pressed="false"` |
+| `ValidationPanel.test.tsx:93` | `classList.contains('sws-panel-row-button')`（`buttons.find(...)`） | `sws-panel-row-button` | 改写/删除断言 | Task 17 | 依赖 `ValidationPanel.css:142`。改写为 testid 定位：`screen.getByTestId('sws-panel-row-0').querySelector('button')`（零组件改动），或给行内 `<button>` 加 `data-testid={\`sws-panel-row-action-${i}\`}` 后直接 `getByTestId` |
+| `DiffTable.test.tsx:168` | `classList.contains('diff-table-cell-highlight')` | `diff-table-cell-highlight` | 改写/删除断言 | Task 17 | 依赖 `DiffTable.css:58`。高亮态不应由样式类断言 → 组件在行上输出 `data-highlight="true"`（或 `aria-current`，视语义定）后断言该属性；当前 `DiffTable.tsx:81` 只拼 class，需补属性 |
 
 ### 汇总
 
 | 处置 | 条数 |
 |---|---|
-| **保留类名** | **23**（Tree 7 · ScriptKindBadge 4 · ParamEditor 明色/dark 12） |
-| **改写/删除断言** | **40** |
-| 合计 | 63 |
+| **保留类名** | **11**（Tree 7 · ScriptKindBadge 4） |
+| **不在删除范围，无需处置** | **12**（ParamEditor 明色 `text-slate-900` / 单主题 `dark:` 护栏） |
+| **改写/删除断言** | **42** |
+| 合计 | 65 |
 
-改写目标分布（40 条，互斥计数）：`aria-selected` **8** · `aria-pressed` **11** · `aria-disabled`/`disabled`/`data-dirty` 6 · `aria-invalid` 1（**需新增属性**） · `aria-label`(kind) 1 · 已有 testid/属性覆盖故删类 7 · `className` prop 透传改写 `toContain` 1 · 随组件整删并入新测试 5。
+改写目标分布（42 条，互斥计数）：`aria-pressed` **15** · `aria-selected` **4** · `aria-disabled`/`disabled`/`data-dirty` 6 · `aria-invalid` 1（**需新增属性**） · `aria-label`(kind) 1 · `aria-current`/`data-highlight` 1（**需新增属性**） · testid 定位 1 · 已有 testid/属性覆盖故删类 7 · `className` prop 透传改写 `toContain` 1 · 随组件整删并入新测试 5。
 
 ---
 
@@ -198,6 +202,9 @@ grep -rnE "\.skip|skipIf" src tests --include=*.test.tsx --include=*.test.ts
 
 1. **先改断言，后删 CSS**（或同一 commit 内）：先按 §1/§2 改写，跑对应测试绿，再 `git rm` CSS。反过来会出现「红的原因说不清」。
 2. **保留类名必须显式留在字符串里**：Task 13/14 迁移时把 `tree-item-row` / `tree-children` / `kind-dot` / `kind-${kind}` / `script-kind-${kind}` 与 Tailwind 工具类并列拼接，**不要**用「工具类完全替代类名」的写法。
-3. **改写为先决条件**（三处属性当前不存在，改写前必须先在组件里加）：`is-selected → aria-selected`（`ScriptLibrary.tsx:114` 行当前只有 `data-testid`，无 `role="option"`/`aria-selected`，`ul` 已是 `role="listbox"`）；`is-dirty → data-dirty/aria-disabled`（Task 10 在新 CommandBar 上补）；`npd-input--error → aria-invalid`（`NewProjectDialog.tsx:413-427` 当前只有 className）。**属性不存在时改写会直接红**。反之 `BswmdPickerDialog`（`aria-selected`/`aria-disabled`）与 `TemplateCard`（`aria-pressed`/`aria-disabled`）已就绪，改造成本极低。
-4. **Task 9 的 8 条删除不是「覆盖丢失」**：`app-header` / `app-version` / `app-dropdown-icon` / `is-active` / `is-dirty` 的语义由 Task 8 的 `≥28 testid` 验收清单 + Task 10 的回调接线测试承接；`is-dirty` 这一条目前**没有**等价断言，Task 10 必须补上（见 §1 表 :388/:399 行）。
+3. **改写先决条件分三类**：
+   - **属性已就绪，零组件改动**：`is-selected → aria-pressed`（`ScriptLibrary.tsx:122` 的内层 select 按钮已输出 `aria-pressed={selectedId === s.id}`；**不要**给装有两个按钮的 `<li>` 加 `role="option"`，那会把 delete 按钮变 presentational）、`tpl-card--selected → aria-pressed`、`bspd-row-* → aria-selected`/`aria-disabled`。
+   - **需先补属性**（当前只有 className）：`npd-input--error → aria-invalid`（`NewProjectDialog.tsx:413-427`）；`diff-table-cell-highlight → data-highlight`/`aria-current`（`DiffTable.tsx:81` 只拼 class）。**属性不存在时改写会直接红**。
+   - **随新组件一并实现**：`is-dirty → data-dirty`——义务在 **Task 6**（建 `CommandBar`），而非 Task 10（Task 10 只做事件桥，计划中无 `data-dirty`/`aria-disabled`）。**Task 6 的 brief 需追加：保存按钮在 dirty 时带 `data-dirty="true"`**，见 §1 表 :388/:399 行。
+4. **Task 9 的删除不是「覆盖丢失」**：`app-header` / `app-version` / `app-dropdown-icon` / `is-active` 的语义由 Task 8 的 `≥28 testid` 验收清单 + Task 10 的回调接线测试承接。`is-dirty` 有 4 条：`:180`/`:186` 已被同 it 的 `toBeDisabled()` / `not.toBeDisabled()` 覆盖，**真正无等价断言的只有 `:388`/`:399`（Save All 脏标记）**，改派 Task 6 落实。
 5. **Task 20 的假绿风险**：见 §4 `p1-single-theme.test.ts` 行的附加断言要求。
