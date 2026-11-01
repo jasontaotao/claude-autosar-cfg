@@ -46,6 +46,13 @@ describe('classes.ts — 单主题与门禁约束', () => {
     expect(C.focusOutline).toContain('outline');
   });
 
+  it('4 个按钮常量在禁用时使用 not-allowed 光标（旧 CSS :disabled 行为）', () => {
+    expect(C.btn).toContain('disabled:cursor-not-allowed');
+    expect(C.btnPrimary).toContain('disabled:cursor-not-allowed');
+    expect(C.btnGhost).toContain('disabled:cursor-not-allowed');
+    expect(C.btnDanger).toContain('disabled:cursor-not-allowed');
+  });
+
   it('treeRowFocusRing / treeSelfFocusRing 存在且聚焦形态正确', () => {
     // dark: 由本文件第 1 条通用断言自动覆盖，这里只校验两种聚焦形态。
     expect(typeof C.treeRowFocusRing).toBe('string');

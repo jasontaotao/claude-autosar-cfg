@@ -13,6 +13,17 @@
 import { t } from '@shared/i18n/index.js';
 import type { ScriptLog, ScriptRunResult } from '@shared/script/types';
 
+import {
+  borderSubtle,
+  btn,
+  btnPrimary,
+  scriptLogToneByLevel,
+  scriptStatusToneByStatus,
+  scriptViolationToneBySeverity,
+  sectionTitle,
+  textMuted,
+} from '../../styles/classes.js';
+
 export interface ScriptOutputProps {
   readonly result: ScriptRunResult | null;
   readonly logs: ReadonlyArray<ScriptLog>;
@@ -21,6 +32,10 @@ export interface ScriptOutputProps {
   readonly onDiscard: () => void;
   readonly onClear: () => void;
 }
+
+/** 三个折叠区的 <summary> 共用。`▸` 前缀随 `group-open` 旋转 90°，
+ *  等价于原 CSS 的 `summary::before` + `…[open] summary::before`。 */
+const SUMMARY_CLASS = `cursor-pointer list-none py-1 text-xs font-semibold tracking-[0.04em] uppercase text-slate-500 transition-colors before:mr-1.5 before:inline-block before:transition-transform before:content-['▸'] group-open:before:rotate-90 [&::-webkit-details-marker]:hidden`;
 
 export function ScriptOutput({
   result,
@@ -33,15 +48,15 @@ export function ScriptOutput({
   const showCommit = result !== null && result.status === 'ok' && result.mutations.length > 0;
   return (
     <section
-      className="script-output"
+      className="min-w-0 overflow-auto"
       aria-label={t(locale, 'script.output.title')}
       data-testid="script-output"
     >
-      <header className="script-output-header">
-        <h3>{t(locale, 'script.output.title')}</h3>
+      <header className={`flex items-center justify-between border-b px-3.5 py-3 ${borderSubtle}`}>
+        <h3 className={sectionTitle}>{t(locale, 'script.output.title')}</h3>
         <button
           type="button"
-          className="script-output-clear"
+          className={`${btn} cursor-pointer`}
           onClick={onClear}
           disabled={result === null && logs.length === 0}
           data-testid="script-output-clear"
@@ -51,7 +66,7 @@ export function ScriptOutput({
       </header>
       {result !== null && (
         <div
-          className={`script-output-status script-output-status-${result.status}`}
+          className={`flex items-center gap-2 border-b px-3.5 py-2.5 text-xs ${borderSubtle} ${scriptStatusToneByStatus[result.status]}`}
           data-testid={`script-output-status-${result.status}`}
         >
           {/*
@@ -65,13 +80,15 @@ export function ScriptOutput({
             or a narrow panel width gives an unambiguous signal.
           */}
           <span
-            className="script-output-status-icon"
+            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${
+              result.status === 'ok' ? 'bg-emerald-600' : 'bg-red-600'
+            }`}
             data-testid="script-output-status-icon"
             aria-hidden="true"
           >
             {result.status === 'ok' ? '✓' : '✗'}
           </span>
-          <span className="script-output-status-label">
+          <span>
             {result.status === 'ok'
               ? t(locale, 'script.status.ok')
               : result.status === 'runtime-error'
@@ -85,72 +102,94 @@ export function ScriptOutput({
             {result.durationMs}ms
           </span>
           {result.errorMessage !== undefined && result.errorMessage.length > 0 && (
-            <span className="script-output-status-detail" title={result.errorMessage}>
+            <span
+              className="min-w-0 flex-1 cursor-help truncate font-mono text-xs text-red-600"
+              title={result.errorMessage}
+            >
               {result.errorMessage}
             </span>
           )}
         </div>
       )}
-      <details open className="script-output-section" data-testid="script-output-logs">
-        <summary>logs ({logs.length})</summary>
+      <details
+        open
+        className={`group border-b px-3.5 py-2 ${borderSubtle}`}
+        data-testid="script-output-logs"
+      >
+        <summary className={SUMMARY_CLASS}>{`logs (${logs.length})`}</summary>
         {logs.length === 0 ? (
-          <p className="muted">—</p>
+          <p className={`italic ${textMuted}`}>—</p>
         ) : (
-          <ul className="script-log-list">
+          <ul className="m-0 mt-1.5 list-none p-0">
             {logs.map((line, i) => (
               <li
                 key={`${line.ts}-${i}`}
-                className={`script-log-line script-log-${line.level}`}
+                className={`border-b px-2 py-1.5 font-mono text-xs leading-normal ${borderSubtle} ${scriptLogToneByLevel[line.level]}`}
                 data-testid={`script-log-${i}`}
               >
-                <span className="script-log-level">{line.level}</span>
-                <span className="script-log-message">{line.message}</span>
+                <span className="inline-block min-w-[50px] text-[10.5px] font-bold tracking-[0.04em] uppercase opacity-[0.85]">
+                  {line.level}
+                </span>
+                <span>{line.message}</span>
               </li>
             ))}
           </ul>
         )}
       </details>
-      <details open className="script-output-section" data-testid="script-output-violations">
-        <summary>
+      <details
+        open
+        className={`group border-b px-3.5 py-2 ${borderSubtle}`}
+        data-testid="script-output-violations"
+      >
+        <summary className={SUMMARY_CLASS}>
           {t(locale, 'script.output.summary.violations')} ({result?.violations.length ?? 0})
         </summary>
         {result === null || result.violations.length === 0 ? (
-          <p className="muted">—</p>
+          <p className={`italic ${textMuted}`}>—</p>
         ) : (
-          <ul className="script-violation-list">
+          <ul className="m-0 mt-1.5 list-none p-0">
             {result.violations.map((v, i) => (
               <li
                 key={`v-${i}`}
-                className={`script-violation script-violation-${v.severity}`}
+                className={`border-b px-2 py-1.5 font-mono text-xs leading-normal ${borderSubtle} ${scriptViolationToneBySeverity[v.severity]}`}
                 data-testid={`script-violation-${i}`}
               >
-                <span className="script-violation-kind">{v.kind}</span>
-                <span className="script-violation-msg">{v.message}</span>
+                <span>{v.kind}</span>
+                <span>{v.message}</span>
               </li>
             ))}
           </ul>
         )}
       </details>
-      <details open className="script-output-section" data-testid="script-output-mutations">
-        <summary>
+      <details
+        open
+        className={`group border-b px-3.5 py-2 ${borderSubtle}`}
+        data-testid="script-output-mutations"
+      >
+        <summary className={SUMMARY_CLASS}>
           {t(locale, 'script.output.summary.mutations')} ({result?.mutations.length ?? 0})
         </summary>
         {result === null || result.mutations.length === 0 ? (
-          <p className="muted">—</p>
+          <p className={`italic ${textMuted}`}>—</p>
         ) : (
-          <ul className="script-mutation-list">
+          <ul className="m-0 mt-1.5 list-none p-0">
             {result.mutations.map((m, i) => (
-              <li key={`m-${i}`} className="script-mutation" data-testid={`script-mutation-${i}`}>
-                <code>{m.kind}</code> <span className="muted">{describeMutation(m)}</span>
+              <li
+                key={`m-${i}`}
+                className={`border-b px-2 py-1.5 font-mono text-xs leading-normal ${borderSubtle}`}
+                data-testid={`script-mutation-${i}`}
+              >
+                <code>{m.kind}</code>{' '}
+                <span className={`italic ${textMuted}`}>{describeMutation(m)}</span>
               </li>
             ))}
           </ul>
         )}
       </details>
-      <footer className="script-output-footer">
+      <footer className={`flex gap-2 border-t px-3.5 py-3 ${borderSubtle}`}>
         <button
           type="button"
-          className="script-output-commit"
+          className={`${btnPrimary} cursor-pointer`}
           onClick={onCommit}
           disabled={!showCommit}
           data-testid="script-output-commit"
@@ -159,7 +198,7 @@ export function ScriptOutput({
         </button>
         <button
           type="button"
-          className="script-output-discard"
+          className={`${btn} cursor-pointer`}
           onClick={onDiscard}
           disabled={!showCommit}
           data-testid="script-output-discard"

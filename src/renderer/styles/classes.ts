@@ -11,7 +11,8 @@ export const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-0';
 
 /** box-shadow 环会被 overflow:hidden 裁剪；对话框等裁剪容器内用它。 */
-export const focusOutline = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500';
+export const focusOutline =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500';
 
 /** 树行焦点环（group 形态）：接收焦点的是外层 role=treeitem（`group/treeitem`），环画在内层 row 上。
  *  1px inset 蓝色描边，与旧 styles.css 的 `:focus-visible > .tree-item-row` 规则等价。 */
@@ -28,16 +29,16 @@ export const input =
   'h-7 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900 placeholder:text-slate-500';
 
 export const btn =
-  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-slate-300 px-2 text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-40';
+  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-slate-300 px-2 text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed';
 
 export const btnPrimary =
-  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-blue-600 px-3 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-40';
+  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-blue-600 px-3 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed';
 
 export const btnGhost =
-  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-40';
+  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed';
 
 export const btnDanger =
-  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-red-600 px-3 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-40';
+  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-red-600 px-3 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed';
 
 /** 小标题刻意用 11px：比正文（text-xs 12px）更小，形成层级。 */
 export const sectionTitle = 'text-[11px] font-semibold uppercase tracking-wider text-slate-500';
@@ -61,9 +62,11 @@ export const modalOverlay = 'fixed inset-0 z-[9999] flex items-center justify-ce
 // 阴影 = shadow.lg（对话框用最重阴影）；圆角刻意用 12px（rounded-xl，比 radius.lg 的 8px 更圆）。
 export const modalPanel =
   'flex max-h-[90vh] w-full max-w-[640px] flex-col overflow-hidden rounded-xl border border-slate-300 bg-white shadow-[0_12px_32px_rgba(15,23,42,0.12)]';
-export const modalHeader = 'flex items-center justify-between border-b border-slate-300 bg-white px-5 py-3.5';
+export const modalHeader =
+  'flex items-center justify-between border-b border-slate-300 bg-white px-5 py-3.5';
 export const modalBody = 'min-h-0 flex-1 overflow-auto px-5 py-4';
-export const modalFooter = 'flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-3';
+export const modalFooter =
+  'flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-3';
 export const tableShell = '[&_th]:sticky [&_th]:top-0 [&_th]:bg-slate-100';
 /** 徽标刻意用 10px：比正文更小，保证标签紧凑。 */
 export const badge = 'inline-flex items-center rounded px-1.5 text-[10px] font-medium';
@@ -93,6 +96,10 @@ export const surfaceMenu = 'bg-[#1c2128]';
 export const chromeBorder = 'border-slate-700';
 export const brand = 'text-blue-500';
 export const brandAlpha = 'bg-blue-500/[0.12]';
+
+/** CodeMirror one-dark 主题底色（#282c34，与 @codemirror/theme-one-dark 一致）。
+ *  脚本编辑器宿主用它垫底，避免视图挂载前后闪白。 */
+export const editorCanvas = 'bg-[#282c34]';
 
 // ── 变体 Record（替代 37 处模板字符串拼类名）────────────────────
 export const badgeByCategory: Record<string, string> = {
@@ -129,6 +136,42 @@ export const typeBadgeByType: Record<string, string> = {
   enumeration: 'bg-violet-100 text-violet-700',
   string: 'bg-emerald-100 text-emerald-700',
   functionName: 'bg-amber-100 text-amber-700',
+};
+
+// ── ScriptPanel 家族（原 ScriptPanel.css 601 行）──────────────────
+/** 脚本种类徽标配色。kind→色 语义沿用原 CSS：validator 蓝 / transformer 琥珀 /
+ *  report 翠绿 / free 灰，只把实心底改成浅色 tint，配 `badge` 的尺寸与圆角。 */
+export const kindBadgeByKind: Record<'validator' | 'transformer' | 'report' | 'free', string> = {
+  validator: 'bg-blue-100 text-blue-800',
+  transformer: 'bg-amber-100 text-amber-800',
+  report: 'bg-emerald-100 text-emerald-800',
+  free: 'bg-slate-100 text-slate-700',
+};
+
+/** 脚本日志级别的文字色（原 .script-log-info/warn/error；debug 原来落基础色，这里显式给弱色）。 */
+export const scriptLogToneByLevel: Record<'info' | 'warn' | 'error' | 'debug', string> = {
+  info: 'text-blue-600',
+  warn: 'text-amber-600',
+  error: 'text-red-600',
+  debug: 'text-slate-500',
+};
+
+/** 脚本违反项严重度的文字色（原 .script-violation-warning/error）。 */
+export const scriptViolationToneBySeverity: Record<'error' | 'warning', string> = {
+  warning: 'text-amber-600',
+  error: 'text-red-600',
+};
+
+/** 运行结果横幅：底色 + 文字色（原 .script-output-status-ok / -runtime-error …）。 */
+export const scriptStatusToneByStatus: Record<
+  'ok' | 'runtime-error' | 'timeout' | 'syntax-error' | 'import-error',
+  string
+> = {
+  ok: 'bg-emerald-50 text-emerald-800',
+  'runtime-error': 'bg-red-50 text-red-800',
+  'syntax-error': 'bg-red-50 text-red-800',
+  timeout: 'bg-red-50 text-red-800',
+  'import-error': 'bg-red-50 text-red-800',
 };
 
 // ── 阶梯 ─────────────────────────────────────────────────────────
