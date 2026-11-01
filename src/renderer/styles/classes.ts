@@ -61,9 +61,13 @@ export const scrollContainer = 'min-h-0 flex-1 overflow-auto';
 
 // ── 语义色角色 ───────────────────────────────────────────────────
 export const textPrimary = 'text-slate-900';
+/** 介于 primary 与 secondary 之间的强调层级（比正文更重、比主标题更轻），如面包屑中的文档名。 */
+export const textStrong = 'text-slate-700';
 export const textSecondary = 'text-slate-600';
 /** #94a3b8 在白底只有 2.56:1；用 slate-500（4.76:1）满足 WCAG AA。 */
 export const textMuted = 'text-slate-500';
+/** 纯装饰性弱色（路径分隔符 `/` 等），不得承载正文级信息（对比度低于 WCAG AA）。 */
+export const textDivider = 'text-slate-300';
 export const borderSubtle = 'border-slate-200';
 export const borderStrong = 'border-slate-300';
 export const surfaceApp = 'bg-slate-50';

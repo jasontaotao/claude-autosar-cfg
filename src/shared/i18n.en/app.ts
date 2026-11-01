@@ -114,6 +114,11 @@ export const AppEn: AppMessages = {
   'cmd.newModuleHint': 'Open a project first',
   'cmd.newContainerHint': 'Open a project and select an element in the tree first',
   'cmd.newParameterHint': 'Open a project and select an element in the tree first',
+  // UI v3 breadcrumb + status bar (spec §4.1)
+  'breadcrumb.none': 'No selection',
+  'status.ready': 'Ready',
+  'status.validationCount': 'Validation {n}',
+  'status.noFile': 'No file open',
   'panels.leftPanel': 'Left Panel',
   'panels.paramEditor': 'Param Editor',
   'panels.scriptPanel': 'Scripts',

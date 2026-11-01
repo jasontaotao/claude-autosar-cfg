@@ -114,6 +114,11 @@ export const AppZhCN: AppMessages = {
   'cmd.newModuleHint': '需先打开项目',
   'cmd.newContainerHint': '需先打开项目并在左侧树中选中元素',
   'cmd.newParameterHint': '需先打开项目并在左侧树中选中元素',
+  // UI v3 面包屑 + 状态栏（spec §4.1）
+  'breadcrumb.none': '未选择',
+  'status.ready': '就绪',
+  'status.validationCount': '校验 {n}',
+  'status.noFile': '未打开文件',
   'panels.leftPanel': '左面板',
   'panels.paramEditor': '参数编辑器',
   'panels.scriptPanel': '脚本',

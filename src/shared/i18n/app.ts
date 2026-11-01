@@ -121,6 +121,11 @@ export interface AppMessages {
   readonly 'cmd.newModuleHint': string;
   readonly 'cmd.newContainerHint': string;
   readonly 'cmd.newParameterHint': string;
+  // UI v3 面包屑 + 状态栏（spec §4.1）
+  readonly 'breadcrumb.none': string;
+  readonly 'status.ready': string;
+  readonly 'status.validationCount': string; // {n}
+  readonly 'status.noFile': string;
   readonly 'panels.leftPanel': string;
   readonly 'panels.paramEditor': string;
   readonly 'panels.scriptPanel': string;

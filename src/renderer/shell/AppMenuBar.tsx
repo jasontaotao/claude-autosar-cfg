@@ -20,7 +20,7 @@ import { t } from '@shared/i18n/index.js';
 import type { MessageKey } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore.js';
-import { focusRing, menuItem, menuPanel, zIndex } from '../styles/classes.js';
+import { focusRing, menuItem, menuPanel, textMuted, zIndex } from '../styles/classes.js';
 
 import { SHELL_EVENTS, emit } from './events.js';
 
@@ -326,7 +326,7 @@ export function AppMenuBar(): JSX.Element {
                   >
                     <span className="flex-1">{t(locale, item.labelKey)}</span>
                     {item.shortcut !== undefined && (
-                      <span className="text-slate-400">{item.shortcut}</span>
+                      <span className={textMuted}>{item.shortcut}</span>
                     )}
                   </button>
                 </Fragment>
