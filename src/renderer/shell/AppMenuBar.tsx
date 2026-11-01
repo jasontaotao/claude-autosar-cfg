@@ -40,6 +40,13 @@ export interface MenuItemDef {
   readonly disabled?: boolean;
   /** 禁用原因（hover title）。本期未实现的命令用它说明为什么点不动。 */
   readonly titleKey?: MessageKey;
+  /**
+   * 脏标记（渲染成 `data-dirty="true"`，无值时不输出属性）。
+   * 断言清单 §1 的 R-10 义务要求 `btn-save`（CommandBar）与
+   * `btn-save-all`（本菜单）都输出该属性 —— 前者 Task 6 已做，后者原先
+   * 只有 disabled 没有属性契约（最终审查 #7）。
+   */
+  readonly dirty?: boolean;
   readonly onSelect: () => void;
   readonly separatorBefore?: boolean;
 }
@@ -129,6 +136,9 @@ export function AppMenuBar({
           labelKey: 'app.saveAll',
           testId: 'btn-save-all',
           disabled: dirtyPathsCount === 0,
+          // 最终审查 #7 — 断言清单 §1 / R-10 要求与 CommandBar 的 btn-save
+          // 同口径输出 data-dirty（原先只有 disabled，属性契约只做了一半）。
+          dirty: dirtyPathsCount > 0,
           onSelect: () => {
             emit(SHELL_EVENTS.saveAll);
           },
@@ -402,6 +412,7 @@ export function AppMenuBar({
                     role="menuitem"
                     data-testid={item.testId}
                     disabled={item.disabled ?? false}
+                    data-dirty={item.dirty === true ? 'true' : undefined}
                     title={item.titleKey === undefined ? undefined : t(locale, item.titleKey)}
                     onClick={() => {
                       closeMenu();

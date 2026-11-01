@@ -7,7 +7,7 @@ Versioning: [Semantic Versioning](https://semver.org/).
 
 ## v2.0.0 (2026-11-01) — MAJOR (UI v3: bswmd-tool 风格外壳、token 层退役、fixed 三栏默认)
 
-19 commits (`e2d514b..`). **BREAKING** — 三处用户可见行为变更，无兼容层。
+23 commits (`e2d514b..`). **BREAKING** — 三处用户可见行为变更，无兼容层。
 
 **默认布局改为固定三栏** — dockview 从默认降为可选项（「视图 → 工作台模式」切换，布局仍持久化在 `autosarcfg.layout.v1`）。左侧树 / 中间参数编辑器 / 右侧内容由 `react-resizable-panels` 分隔可拖拽，默认 30% / 70%。
 

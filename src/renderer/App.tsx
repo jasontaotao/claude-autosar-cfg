@@ -713,10 +713,10 @@ export function App(): JSX.Element {
             {/* Sprint 13+ Stage 4 Q1 — resizable left/right column.
               `react-resizable-panels` replaces the previous fixed
               `minmax(280px, 30%) 1fr` grid in styles.css with a PanelGroup
-              whose column widths the user can drag. Persistence is
-              wired via `useDefaultLayout({ groupId: 'workspace' })`
-              above (v4 has no `autoSaveId` prop). The Separator element
-              is the drag handle — it carries the
+              whose column widths the user can drag. Persistence lives
+              in `Layout.tsx` via `useDefaultLayout({ id: 'workspace',
+              panelIds })` (v4 has no `autoSaveId` prop). The Separator
+              element is the drag handle — it carries the
               `data-testid="workspace-resize-h"` selector the workspace
               tests target. */}
             {isImportMerged ? (
@@ -751,12 +751,18 @@ export function App(): JSX.Element {
             )}
           </main>
         </WorkspaceContext.Provider>
-        {scriptPanelOpen && (
+        {scriptPanelOpen && !isDockRendered && (
           // Sprint 14 / Phase C (T14) — ScriptPanel sits below the
           // resizable workspace as a fixed-height strip; lazy-rendered
           // so CodeMirror is only loaded when the user explicitly opens
           // the panel (the panel toggle is in Shell — view menu →
           // btn-scripts-toggle, routed via ui-v3:toggle-script-panel).
+          //
+          // 最终审查 #5 — `!isDockRendered` 不能省：`script-panel` 同时在
+          // `PANEL_REGISTRY` 里（dock 模式下由 dockview 挂载）。只判
+          // `scriptPanelOpen` 的话，dock 下先开过脚本面板再从视图菜单点
+          // `menu-item-script-panel`，会同时存在两份 ScriptPanel，各自的
+          // CodeMirror 缓冲互不同步。spec §6.3.3 的「避免双挂载」在这里落实。
           <div className="app-script-panel-host" data-testid="app-script-panel-host">
             <PanelErrorBoundary panel="script-panel" locale={locale}>
               <ScriptPanel />

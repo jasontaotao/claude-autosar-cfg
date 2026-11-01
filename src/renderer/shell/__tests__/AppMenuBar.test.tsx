@@ -4,7 +4,7 @@
 // 菜单项 testid 沿用 AppHeader 的 legacy 命名（控制者裁决 R-2/R-10），
 // 但交互路径变了：e2e 需先开菜单栏对应菜单，再点项（详见 task-5-report.md
 // 的受影响 e2e 清单）。
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -100,7 +100,14 @@ describe('AppMenuBar', () => {
     await user.click(screen.getByTestId('btn-menu-toggle'));
     // 「全部保存」只在有脏文件时可点（legacy canSaveAll 语义）。
     expect(screen.getByTestId('btn-save-all')).toBeDisabled();
+    // 最终审查 #7 — 断言清单 §1 / R-10：与 CommandBar 的 btn-save 同口径，
+    // 脏时输出 data-dirty="true"，不脏时不输出该属性。
+    expect(screen.getByTestId('btn-save-all')).not.toHaveAttribute('data-dirty');
     useArxmlStore.setState({ dirtyPaths: new Set(['/tmp/a.arxml']) });
+    // setState 之后要等一次重渲染，属性才落到 DOM 上。
+    await waitFor(() => {
+      expect(screen.getByTestId('btn-save-all')).toHaveAttribute('data-dirty', 'true');
+    });
     await user.click(screen.getByTestId('btn-save-all'));
     expect(onSaveAll).toHaveBeenCalledTimes(1);
     document.removeEventListener(SHELL_EVENTS.saveAll, onSaveAll);

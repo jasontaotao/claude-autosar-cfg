@@ -354,8 +354,13 @@ export const shadow = {
   toastSoft: 'shadow-[0_4px_12px_rgba(0,0,0,0.2)]',
 } as const;
 
+/** 圆角三档。**未强制**：现存组件大多保留旧值（`rounded-[3px]` 等 23 处），
+ *  spec §3.2 的实施偏差裁决（2026-11-01）已接受。给新代码用。 */
 export const radius = { sm: 'rounded', md: 'rounded-md', lg: 'rounded-lg' } as const;
 
+/** 字号四档。**未强制**：现存组件大多保留旧值（`text-[11px]` 等 139 处），
+ *  spec §3.2 的实施偏差裁决（2026-11-01）已接受「逐像素等价优先于档位收敛」。
+ *  给新代码用；做全局收敛时应当作独立任务，连同视觉基线重拍一起做。 */
 export const fontSize = {
   xs: 'text-xs',
   sm: 'text-sm',

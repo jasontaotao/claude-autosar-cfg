@@ -1,12 +1,13 @@
 // src/renderer/app/useAppHeaderShell.ts
-// Closure-scoped hook for AppHeader.tsx shell lifecycle state.
+// Closure-scoped hook for the shell lifecycle state.
 //
 // Extracted from `src/renderer/components/AppHeader.tsx` as part of
 // v1.42.4 PATCH (final cleanup pass after v1.42.2 sub-components +
-// v1.42.3 handler cluster hook). AppHeader.tsx is the only consumer;
-// the hook returns a 4-field bundle that AppHeader.tsx destructures
-// once at the top and propagates to its 3 sub-components + StencilWizard
-// mount.
+// v1.42.3 handler cluster hook). **UI v3 (2026-11-01): AppHeader was
+// removed** — the only consumer is now `App.tsx`, which feeds the
+// stencil / version / busy state into `Shell` and its dialogs. The name
+// kept its `AppHeader` prefix for history; renaming it is deferred so
+// the diff stays readable.
 //
 // Public surface: 3 read-only state slots + 1 imperative close action
 // = 4 return fields.

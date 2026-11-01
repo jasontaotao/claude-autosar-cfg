@@ -4,7 +4,7 @@
 //
 // 契约：shell 组件只 `document.dispatchEvent(CustomEvent(SHELL_EVENTS.x))`，
 // App 侧一个 useEffect 订阅全部事件并映射到既有 handler。本测试锁住：
-//   1. 事件名常量本身（前缀 / 唯一性 / 23 个）；
+//   1. 事件名常量本身（前缀 / 唯一性 / 24 个）；
 //   2. 事件真的能被 App 收到并驱动界面（scripts 面板 / stencil 向导 /
 //      打开项目 IPC）；
 //   3. unmount 后监听器被摘掉（不泄漏）。

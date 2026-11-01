@@ -1,12 +1,13 @@
 // src/renderer/app/useAppHeaderHandlers.ts
-// Closure-scoped hook for AppHeader.tsx handler cluster.
+// Closure-scoped hook for the app-level command handler cluster.
 //
 // Extracted from `src/renderer/components/AppHeader.tsx` as part of
 // v1.42.3 PATCH (per-flow handler extraction following the v1.42.1
-// T1-T4a pattern). AppHeader.tsx is the only consumer; the hook
-// returns a 22-field bundle that AppHeader.tsx destructures once at
-// the top and propagates to its 3 sub-components (BrandMenu +
-// ActionBar + StatusBadge).
+// T1-T4a pattern). **UI v3 (2026-11-01): AppHeader was removed** — the
+// only consumer is now `App.tsx`, which destructures this bundle once
+// and routes the commands through `SHELL_EVENTS` (see shell/events.ts).
+// The name kept its `AppHeader` prefix for history; renaming it is
+// deferred so the diff stays readable.
 //
 // Public surface: 6 async handlers + 1 useCallback + 3 derived
 // predicates + 1 state slot + 11 store selectors = 22 return fields.

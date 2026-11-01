@@ -79,3 +79,20 @@
   本分支 0 次改动这两个文件（`git log <merge-base>..HEAD -- tests/fixtures/scripts/` 为空）。
 - e2e 全量未跑（需 display；本机无头环境）。`dock-workbench.spec.ts` 与
   `visual-regression.spec.ts` 已在开发过程中单独跑绿。
+
+## Known Issues
+
+全分支审查确认、本期**明确不修**的三项（都有记录，不是遗漏）：
+
+1. **集合表头（`CollectionHeader`）是键盘死区** —— 它有 `role="treeitem"` 且可被
+   ↑/↓ 聚焦，但自身没有 keydown 处理，焦点落上去后方向键被父级 guard 吃掉。
+   修它需要设计取舍（补 keydown 转发 vs 从 `focusable` 排除），本期不做。
+2. **fixed 模式没有「重置布局」入口** —— 「重置布局」只在 dock 模式可用
+   （fixed 下 `dockApiRef` 为 null）。用户把左栏拖窄后无法一键回到 30/70。
+   这属于新增功能，不是缺陷。
+3. **`classes.ts` 有一批暂无消费者的常量**（6 个通用 Record、`radius`、
+   `chromeBg` 系列等）。它们是给后续任务预留的档位定义，删除反而会让下个任务
+   重新发明。`useAppHeaderHandlers` 的根级订阅也未精简。
+
+另有 spec 层面的**显式偏差**：字号/圆角未按 §3.2 D7 收敛到标准档位（139 处
+保留旧值），裁决与理由记在 spec 的「实施偏差裁决」段。
