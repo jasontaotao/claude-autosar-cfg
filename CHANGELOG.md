@@ -7,21 +7,21 @@ Versioning: [Semantic Versioning](https://semver.org/).
 
 ## v2.0.0 (2026-11-01) — MAJOR (UI v3: bswmd-tool 风格外壳、token 层退役、fixed 三栏默认)
 
-23 commits (`e2d514b..`). **BREAKING** — 三处用户可见行为变更，无兼容层。
+29 commits (`e2d514b..`). **BREAKING** — 三处用户可见行为变更，无兼容层。
 
 **默认布局改为固定三栏** — dockview 从默认降为可选项（「视图 → 工作台模式」切换，布局仍持久化在 `autosarcfg.layout.v1`）。左侧树 / 中间参数编辑器 / 右侧内容由 `react-resizable-panels` 分隔可拖拽，默认 30% / 70%。
 
-**token 层完全移除** — `tokens.css`（1039 处 `var()` 的唯一值来源）删除；色值改由 `styles/classes.ts` 五层常量表 + 内联 Tailwind 承载。`tokens.test.ts` 与 `hex-to-tokens` codemod 一并删除，stylelint 的 `color-no-hex` 退役，裸色值改由 ESLint `no-restricted-syntax` 拦截。
+**token 层完全移除** — `tokens.css`（1040 处 `var()` 的唯一值来源）删除；色值改由 `styles/classes.ts` 五层常量表 + 内联 Tailwind 承载。`tokens.test.ts` 与 `hex-to-tokens` codemod 一并删除，stylelint 的 `color-no-hex` 退役，裸色值改由 ESLint `no-restricted-syntax` 拦截。
 
-**外壳重写** — `AppHeader` 整个拆掉（净减约 2169 行），换成 `Shell` 四段式：`AppMenuBar`（WAI-ARIA menubar，低频命令）/ `CommandBar`（高频命令四组）/ `Breadcrumb` / `StatusBar`（窗口最底部）。
+**外壳重写** — `AppHeader` 整个拆掉（`48f7565` 该提交整体净减 2169 行：+1358 / −3527，其中 AppHeader 净删 2542、新增 `Shell` 净增 559），换成 `Shell` 四段式：`AppMenuBar`（WAI-ARIA menubar，低频命令）/ `CommandBar`（高频命令四组）/ `Breadcrumb` / `StatusBar`（窗口最底部）。
 
-**样式工程** — CSS 文件 39 → 2（只剩 `styles.css` 44 行与 `shell/dock-overrides.css`）；组件 CSS 累计删除约 5730 行。
+**样式工程** — CSS 文件 39 → 2（只剩 `styles.css` 45 行与 `shell/dock-overrides.css`）；组件 CSS 累计删除约 5730 行。
 
 **树键盘可达性补 5 项** — `Home`/`End`、首字母 typeahead、`F2` 重命名容器、`Delete` 删除容器、祖先自动展开；`Shift+F10` 打开右键菜单，行内 hover 按钮 24×24。
 
 **视觉基线** — 6 张全部重拍 + 新增 3 张（menubar 展开 / 命令条禁用态与启用态）。逐张人工批准过程中修复 3 个产品缺陷：状态栏位置错乱、删除 BSWMD 对话框四选项文字折行、模板卡片标题被 `pr-14` 压折。另修 `input` / `menuItem` 缺焦点环（a11y）。
 
-**Test results**: **3707 + 11 SKIP / 0 fail** (435 files). `pnpm verify` 9-stage。
+**Test results**: **3707 + 11 SKIP / 0 fail** (435 files) —— 这是 `6077ee2` 时刻的全量实测值。此后 `e93b136` / `4566343` / `733553e` / `f10fb93` 又各加了用例（受影响的 8 个测试文件现共 69 条全绿），但**全量未重跑**，故此处保留 6077ee2 的实测口径，不写推算值。`pnpm verify` 9-stage。
 
 ## v1.56.0 (2026-09-07) — MINOR (ODX + DBC Full-Import Wizards, UI v2 Foundation, definitionRefResolver)
 

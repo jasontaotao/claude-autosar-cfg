@@ -9,14 +9,14 @@
 1. **默认布局从 dockview 改成固定三栏**（spec §6.2）。左侧树、中间参数编辑器、右侧内容，
    用 `react-resizable-panels` 分隔可拖拽。dockview 保留为**可选**工作台，通过
    「视图 → 工作台模式」切换，布局仍持久化在 `autosarcfg.layout.v1`。
-2. **token 层完全移除**。`tokens.css`（1039 处 `var()` 的唯一值来源）已删除，
+2. **token 层完全移除**。`tokens.css`（1040 处 `var()` 的唯一值来源）已删除，
    色值改由 `styles/classes.ts` 的常量表 + 内联 Tailwind 工具类承载。
 3. **`tokens.test.ts` / `hex-to-tokens` codemod 删除**。stylelint 的 `color-no-hex`
    规则退役，裸色值改由 ESLint `no-restricted-syntax` 拦截。
 
 ## 外壳重写
 
-`AppHeader` 整个拆掉（净减约 2169 行），换成四段式 `Shell`：
+`AppHeader` 整个拆掉（`48f7565` 该提交整体净减 2169 行：+1358 / −3527；其中 AppHeader 净删 2542、新增 `Shell` 净增 559），换成四段式 `Shell`：
 
 | 区段 | 组件 | 承担 |
 |---|---|---|
@@ -37,7 +37,7 @@
 4. 语义映射表（`badgeByCategory` / `diagnosticByLevel` / `scriptLogToneByLevel` …）
 5. 阶梯（`zIndex` / `shadow` / `radius` / `fontSize`）
 
-**CSS 文件 39 → 2**：只剩 `styles.css`（44 行：`@tailwind` 指令 + 全局重置 +
+**CSS 文件 39 → 2**：只剩 `styles.css`（45 行：`@tailwind` 指令 + 全局重置 +
 `prefers-reduced-motion`）与 `shell/dock-overrides.css`（dockview 的 `--dv-*` 主题变量，
 内联 Tailwind 覆盖不到，是 spec §6.4 唯一豁免）。组件 CSS 累计删除约 5730 行。
 
@@ -70,7 +70,7 @@
 
 ## Verification
 
-- **单元测试：3707 passed / 11 skipped / 0 failed**（435 个文件，434 通过 / 1 跳过）
+- **单元测试：3707 passed / 11 skipped / 0 failed**（435 个文件，434 通过 / 1 跳过）—— `6077ee2` 时刻的全量实测值。此后 `e93b136` / `4566343` / `733553e` / `f10fb93` 又各加用例（受影响的 8 个测试文件现共 69 条全绿），全量未重跑，故不写推算值。
 - **视觉回归：8/8 passed**，连续两次运行基线稳定（无 `writing actual`）
 - `pnpm format:check` / `pnpm stylelint` / `pnpm type-check` / `pnpm build`：全部通过
 - `pnpm lint`：**6 errors，均为既有债**，不在本分支引入 ——
