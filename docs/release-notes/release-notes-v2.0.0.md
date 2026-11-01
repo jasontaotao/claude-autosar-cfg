@@ -70,7 +70,7 @@
 
 ## Verification
 
-- **单元测试：3705 passed / 11 skipped / 0 failed**（435 个文件，434 通过 / 1 跳过）
+- **单元测试：3707 passed / 11 skipped / 0 failed**（435 个文件，434 通过 / 1 跳过）
 - **视觉回归：8/8 passed**，连续两次运行基线稳定（无 `writing actual`）
 - `pnpm format:check` / `pnpm stylelint` / `pnpm type-check` / `pnpm build`：全部通过
 - `pnpm lint`：**6 errors，均为既有债**，不在本分支引入 ——

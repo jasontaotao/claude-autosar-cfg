@@ -21,7 +21,7 @@ Versioning: [Semantic Versioning](https://semver.org/).
 
 **视觉基线** — 6 张全部重拍 + 新增 3 张（menubar 展开 / 命令条禁用态与启用态）。逐张人工批准过程中修复 3 个产品缺陷：状态栏位置错乱、删除 BSWMD 对话框四选项文字折行、模板卡片标题被 `pr-14` 压折。另修 `input` / `menuItem` 缺焦点环（a11y）。
 
-**Test results**: **3705 + 11 SKIP / 0 fail** (435 files). `pnpm verify` 9-stage。
+**Test results**: **3707 + 11 SKIP / 0 fail** (435 files). `pnpm verify` 9-stage。
 
 ## v1.56.0 (2026-09-07) — MINOR (ODX + DBC Full-Import Wizards, UI v2 Foundation, definitionRefResolver)
 
