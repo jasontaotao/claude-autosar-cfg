@@ -30,23 +30,20 @@ export const treeSelfFocusRing =
  *  不一致固化下来。 */
 export const input = `h-7 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900 placeholder:text-slate-500 ${focusRing}`;
 
-export const btn =
-  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-slate-300 px-2 text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed';
+// 五个按钮档全部带 focusRing —— 最终审查发现原先都没有，靠浏览器 UA 默认
+// 焦点框，与全仓蓝色环不一致；键盘用户在命令条里 Tab 时看不出落点。
+export const btn = `inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-slate-300 px-2 text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed ${focusRing}`;
 
-export const btnPrimary =
-  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-blue-600 px-3 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed';
+export const btnPrimary = `inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-blue-600 px-3 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed ${focusRing}`;
 
-export const btnGhost =
-  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed';
+export const btnGhost = `inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed ${focusRing}`;
 
-export const btnDanger =
-  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-red-600 px-3 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed';
+export const btnDanger = `inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-red-600 px-3 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed ${focusRing}`;
 
 /** 图标按钮（关闭 ×、行内 +/…）：固定 28px 方框、无 padding、居中。
  *  自成一档，不能在 `${btn}` / `${btnGhost}` 上追加 `px-0` / `text-base` / `border-transparent`——
  *  那些与基类同属性，无 tailwind-merge，胜负由 Tailwind 生成顺序决定。 */
-export const btnIcon =
-  'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-transparent text-base leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed';
+export const btnIcon = `inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-transparent text-base leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed ${focusRing}`;
 
 /** 小标题刻意用 11px：比正文（text-xs 12px）更小，形成层级。 */
 export const sectionTitle = 'text-[11px] font-semibold uppercase tracking-wider text-slate-500';
@@ -251,7 +248,7 @@ export const odxImportBadgeByCategory: Record<
 // ── DiagnosticsPanel 家族（原 DiagnosticsPanel.css 134 行）────────
 /** 工具栏控件（筛选 / 复制 / 清空 / 展开共用）：3px 圆角小按钮。 */
 export const diagnosticsControl =
-  'cursor-pointer whitespace-nowrap rounded-[3px] border border-white/10 bg-slate-100 px-[7px] py-0.5 text-slate-900 disabled:cursor-default disabled:opacity-55';
+  'cursor-pointer whitespace-nowrap rounded-[3px] border border-slate-200 bg-slate-100 px-[7px] py-0.5 text-slate-900 disabled:cursor-default disabled:opacity-55';
 /** 当前生效的筛选按钮（原 `.diagnostics-filter.is-active`）。 */
 export const diagnosticsControlActive = 'border-blue-500 bg-blue-500 text-blue-100';
 /** 诊断条目的左侧 3px 级别指示条（原 `.diagnostics-item--<level>`）。 */

@@ -145,7 +145,7 @@ export function CollectionTableView(): JSX.Element {
 
   return (
     <section
-      className="h-full min-h-0 overflow-auto rounded-[10px] border border-white/10 bg-white p-3 shadow-sm"
+      className="h-full min-h-0 overflow-auto rounded-[10px] border border-slate-200 bg-white p-3 shadow-sm"
       aria-label="Parameter editor"
       data-testid="collection-table-view"
     >
@@ -155,7 +155,7 @@ export function CollectionTableView(): JSX.Element {
           ×{elements.length}
         </span>
       </header>
-      <table className="border-collapse text-xs [&_td]:border [&_td]:border-white/10 [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-left [&_td]:align-middle [&_td:has(input[type=checkbox])]:text-center [&_th]:border [&_th]:border-white/10 [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:align-middle [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-[2] [&_thead_th]:whitespace-nowrap [&_thead_th]:bg-slate-100 [&_thead_th]:font-semibold [&_thead_th]:text-slate-900">
+      <table className="border-collapse text-xs [&_td]:border [&_td]:border-slate-200 [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-left [&_td]:align-middle [&_td:has(input[type=checkbox])]:text-center [&_th]:border [&_th]:border-slate-200 [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:align-middle [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-[2] [&_thead_th]:whitespace-nowrap [&_thead_th]:bg-slate-100 [&_thead_th]:font-semibold [&_thead_th]:text-slate-900">
         <thead>
           <tr>
             <th className="sticky left-0 z-[3] whitespace-nowrap">

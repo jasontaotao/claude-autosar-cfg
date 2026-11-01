@@ -14,6 +14,8 @@ beforeEach(() => {
     activeDocumentPath: null,
     selectedPath: null,
     locale: 'zh-CN',
+    validationErrors: [],
+    dirtyPaths: new Set(),
   });
 });
 
@@ -61,5 +63,30 @@ describe('StatusBar', () => {
   it('omits the version label when the host does not provide one', () => {
     render(<StatusBar />);
     expect(screen.queryByTestId('app-version')).toBeNull();
+  });
+
+  // 最终审查阻塞项：原先硬编码 `{ n: 0 }`，无论多少错误都显示「校验 0」。
+  // 这两个用例钉住「计数来自 store、脏标记按 dirtyPaths 亮灭」。
+  it('renders the real validation error count instead of a hard-coded zero', () => {
+    useArxmlStore.setState({
+      locale: 'en',
+      validationErrors: [
+        { path: '/a', message: 'm1', kind: 'error' },
+        { path: '/b', message: 'm2', kind: 'error' },
+      ] as never,
+    });
+    render(<StatusBar />);
+    expect(screen.getByTestId('status-problems')).toHaveTextContent('2');
+  });
+
+  it('shows the unsaved marker only while a document is dirty', () => {
+    useArxmlStore.setState({ locale: 'en', dirtyPaths: new Set(['/tmp/A.arxml']) });
+    render(<StatusBar />);
+    expect(screen.getByTestId('status-dirty')).toBeInTheDocument();
+
+    cleanup();
+    useArxmlStore.setState({ locale: 'en', dirtyPaths: new Set() });
+    render(<StatusBar />);
+    expect(screen.queryByTestId('status-dirty')).toBeNull();
   });
 });

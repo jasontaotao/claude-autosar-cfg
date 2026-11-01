@@ -24,6 +24,11 @@ export function StatusBar({ appVersion }: StatusBarProps = {}): JSX.Element {
   const docPath = useArxmlStore((s) => s.activeDocumentPath);
   const selectedPath = useArxmlStore((s) => s.selectedPath);
   const documentPaths = useArxmlStore((s) => s.documentPaths);
+  // 最终审查阻塞项：原先 `{ n: 0 }` 硬编码，无论多少错误都显示「校验 0」。
+  // 接真实计数（validationErrors 由 ecucSlice 维护）。
+  const validationErrorCount = useArxmlStore((s) => s.validationErrors.length);
+  // spec §4.1 的「未保存」：任一文档脏即亮，与 ArxmlPanel footer 的判据一致。
+  const isDirty = useArxmlStore((s) => s.dirtyPaths.size > 0);
 
   return (
     <footer
@@ -31,7 +36,14 @@ export function StatusBar({ appVersion }: StatusBarProps = {}): JSX.Element {
       data-testid="status-bar"
     >
       <span data-testid="status">{t(locale, 'status.ready')}</span>
-      <span data-testid="status-problems">{t(locale, 'status.validationCount', { n: 0 })}</span>
+      <span data-testid="status-problems">
+        {t(locale, 'status.validationCount', { n: validationErrorCount })}
+      </span>
+      {isDirty && (
+        <span className="font-semibold text-amber-700" data-testid="status-dirty">
+          {t(locale, 'arxmlPanel.unsaved')}
+        </span>
+      )}
       <span className="min-w-0 flex-1 truncate" data-testid="status-path">
         {docPath ?? t(locale, 'status.noFile')}
         {selectedPath === null ? '' : ` · ${selectedPath}`}

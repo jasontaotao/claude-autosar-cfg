@@ -61,7 +61,7 @@ export function DiagnosticsPanel(): JSX.Element {
       className="flex min-h-0 flex-auto flex-col bg-slate-100 font-mono text-xs text-slate-900"
       data-testid="diagnostics-panel"
     >
-      <header className="flex flex-none items-center justify-between gap-2 border-b border-white/10 px-2 py-1.5">
+      <header className="flex flex-none items-center justify-between gap-2 border-b border-slate-200 px-2 py-1.5">
         <div
           className="flex items-center gap-1.5"
           role="group"

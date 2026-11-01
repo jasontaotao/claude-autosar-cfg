@@ -23,7 +23,7 @@ import type { Locale } from '@shared/i18n/index.js';
 import type { DcmConfigHandlerResult } from '@shared/types.js';
 
 import type { XlsxImportRecord } from '../../store/slices/xlsxImportSlice.js';
-import { shadow } from '../../styles/classes.js';
+import { shadow, zIndex } from '../../styles/classes.js';
 
 import { DcmConfigXlsxImportHistory } from './DcmConfigXlsxImportHistory.js';
 
@@ -87,7 +87,9 @@ export function DcmConfigSuccessDialog(props: DcmConfigSuccessDialogProps): JSX.
 
   return (
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50"
+      // 最终审查：原为裸 `z-[1000]`，低于 zIndex.menu(9990) —— 菜单打开时会
+      // 盖住对话框。与同类的 DiagnosticExtractSuccessDialog 统一到阶梯。
+      className={`fixed inset-0 flex items-center justify-center bg-black/50 ${zIndex.diagExtract}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="dcm-config-success-title"

@@ -115,6 +115,10 @@ export function AppMenuBar({
           labelKey: 'app.project.save',
           testId: 'btn-project-save',
           separatorBefore: true,
+          // 最终审查阻塞项：无项目时 `saveProject` 走 `canceled` 静默分支，
+          // 点了什么都不发生 —— R-18「不留活按钮」。与下面的
+          // `btn-project-close` 同判据。
+          disabled: project === null,
           onSelect: () => {
             emit(SHELL_EVENTS.saveProject);
           },
