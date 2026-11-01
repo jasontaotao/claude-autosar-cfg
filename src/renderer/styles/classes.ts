@@ -1,0 +1,142 @@
+// src/renderer/styles/classes.ts
+// 全仓唯一视觉常量表（spec §3.3 五层结构）。
+// 规则：
+//   1. 禁止 dark: —— 单主题决策（D2），p1-single-theme.test.ts 会拦。
+//   2. alpha 用任意值语法 [0.12]，不用 /12（Tailwind v3 无该刻度，静默失效）。
+//   3. 常量只追加不覆盖：`${input} flex-1` 合法，`${btn} h-8` 非法（无 tailwind-merge）。
+//   4. 需要新样式先在这里加，禁止组件各写一套边距/字号/圆角。
+
+// ── 焦点 ─────────────────────────────────────────────────────────
+export const focusRing =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-0';
+
+/** box-shadow 环会被 overflow:hidden 裁剪；对话框等裁剪容器内用它。 */
+export const focusOutline = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500';
+
+// ── 基础控件 ─────────────────────────────────────────────────────
+export const input =
+  'h-7 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900 placeholder:text-slate-500';
+
+export const btn =
+  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-slate-300 px-2 text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-40';
+
+export const btnPrimary =
+  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-blue-600 px-3 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-40';
+
+export const btnGhost =
+  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-40';
+
+export const btnDanger =
+  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-red-600 px-3 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-40';
+
+/** 小标题刻意用 11px：比正文（text-xs 12px）更小，形成层级。 */
+export const sectionTitle = 'text-[11px] font-semibold uppercase tracking-wider text-slate-500';
+
+// 下拉菜单壳。阴影 = shadow.md（下拉菜单不该用最重阴影），见文件末尾阶梯常量。
+export const menuPanel = 'rounded-md border border-slate-200 bg-white py-1 shadow-md';
+
+export const menuItem =
+  'flex w-full items-center gap-2 px-2 py-1 text-left text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-40';
+
+export const groupDivider = 'mx-1 h-5 w-px shrink-0 bg-slate-200';
+
+/** 选中态：底 + 3px 左边条 + 字重 500（保留现有 JetBrains 风格，见 styles.css:638-643）。 */
+export const rowSelected = 'bg-blue-500/[0.06] border-l-[3px] border-blue-500 font-medium';
+
+// ── 组件壳（16 overlay / 12 dialog 共用）─────────────────────────
+/** z-[9999] = zIndex.newProject（叠放契约见文件末尾 zIndex）。 */
+export const modalOverlay = 'fixed inset-0 z-[9999] flex items-center justify-center bg-black/50';
+// 阴影 = shadow.lg（对话框用最重阴影）；圆角刻意用 12px（rounded-xl，比 radius.lg 的 8px 更圆）。
+export const modalPanel =
+  'flex max-h-[90vh] w-full max-w-[640px] flex-col overflow-hidden rounded-xl border border-slate-300 bg-white shadow-[0_12px_32px_rgba(15,23,42,0.12)]';
+export const modalHeader = 'flex items-center justify-between border-b border-slate-300 bg-white px-5 py-3.5';
+export const modalBody = 'min-h-0 flex-1 overflow-auto px-5 py-4';
+export const modalFooter = 'flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-3';
+export const tableShell = '[&_th]:sticky [&_th]:top-0 [&_th]:bg-slate-100';
+/** 徽标刻意用 10px：比正文更小，保证标签紧凑。 */
+export const badge = 'inline-flex items-center rounded px-1.5 text-[10px] font-medium';
+export const tab = 'inline-flex h-7 items-center px-2 text-xs text-slate-600 hover:bg-slate-100';
+export const field = 'flex flex-col gap-1 text-xs text-slate-600';
+export const scrollContainer = 'min-h-0 flex-1 overflow-auto';
+
+// ── 语义色角色 ───────────────────────────────────────────────────
+export const textPrimary = 'text-slate-900';
+export const textSecondary = 'text-slate-600';
+/** #94a3b8 在白底只有 2.56:1；用 slate-500（4.76:1）满足 WCAG AA。 */
+export const textMuted = 'text-slate-500';
+export const borderSubtle = 'border-slate-200';
+export const borderStrong = 'border-slate-300';
+export const surfaceApp = 'bg-slate-50';
+export const surfacePanel = 'bg-white';
+export const surfaceSubtle = 'bg-slate-100';
+export const chromeBg = 'bg-slate-800';
+/** #1a1d23 无 Tailwind 对应值。 */
+export const chromeDeep = 'bg-[#1a1d23]';
+/** #1c2128 无 Tailwind 对应值；来自 tokens.css 的 --surface-menu（下拉菜单 chrome 底）。 */
+export const surfaceMenu = 'bg-[#1c2128]';
+export const chromeBorder = 'border-slate-700';
+export const brand = 'text-blue-500';
+export const brandAlpha = 'bg-blue-500/[0.12]';
+
+// ── 变体 Record（替代 37 处模板字符串拼类名）────────────────────
+export const badgeByCategory: Record<string, string> = {
+  arxml: 'bg-blue-100 text-blue-700',
+  bswmd: 'bg-violet-100 text-violet-700',
+  other: 'bg-slate-100 text-slate-600',
+};
+export const sourceByKind: Record<string, string> = {
+  added: 'text-emerald-700',
+  updated: 'text-blue-700',
+  removed: 'text-red-700',
+  conflict: 'text-amber-700',
+  'keep-local': 'text-slate-600',
+};
+export const diagnosticByLevel: Record<string, string> = {
+  error: 'text-red-700',
+  warning: 'text-amber-700',
+  info: 'text-slate-600',
+};
+export const diffRowBySide: Record<string, string> = {
+  left: 'bg-blue-50',
+  right: 'bg-emerald-50',
+};
+export const toastByClassKey: Record<string, string> = {
+  error: 'bg-red-50 border-red-300 text-red-800',
+  warning: 'bg-amber-50 border-amber-300 text-amber-800',
+  info: 'bg-blue-50 border-blue-300 text-blue-800',
+  success: 'bg-emerald-50 border-emerald-300 text-emerald-800',
+};
+export const typeBadgeByType: Record<string, string> = {
+  integer: 'bg-slate-100 text-slate-700',
+  float: 'bg-slate-100 text-slate-700',
+  boolean: 'bg-sky-100 text-sky-700',
+  enumeration: 'bg-violet-100 text-violet-700',
+  string: 'bg-emerald-100 text-emerald-700',
+  functionName: 'bg-amber-100 text-amber-700',
+};
+
+// ── 阶梯 ─────────────────────────────────────────────────────────
+/** 叠放契约：picker < cascade < confirm < newProject < toast。 */
+export const zIndex = {
+  modalPicker: 'z-[9994]',
+  cascade: 'z-[9995]',
+  confirm: 'z-[9998]',
+  newProject: 'z-[9999]',
+  toast: 'z-[10000]',
+} as const;
+
+// modalPanel（= lg）与 menuPanel（= md）已内联在组件壳层引用，改值需同步。
+export const shadow = {
+  sm: 'shadow-sm',
+  md: 'shadow-md',
+  lg: 'shadow-[0_12px_32px_rgba(15,23,42,0.12)]',
+} as const;
+
+export const radius = { sm: 'rounded', md: 'rounded-md', lg: 'rounded-lg' } as const;
+
+export const fontSize = {
+  xs: 'text-xs',
+  sm: 'text-sm',
+  base: 'text-base',
+  lg: 'text-lg',
+} as const;
