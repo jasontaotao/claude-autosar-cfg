@@ -295,6 +295,38 @@ test.describe('v1.8.0 K — Stencil Wizard (E2E)', () => {
     await expect(page.getByTestId('stencil-mode-free')).toBeChecked();
     await expect(page.getByTestId('stencil-gate')).not.toBeChecked();
 
+    // 2b. 壳层几何（UI v3 补漏回归）。
+    //     原缺陷：向导是 `createPortal` 到 `document.body` 的裸 div，且
+    //     `stencil-overlay` 这个类名全仓从未有 CSS 定义 —— 它作为**文档流块**
+    //     追加在 100vh 的 `#root` 之后，打开向导就把工作区往下推、整页出滚动条。
+    //     jsdom 不计算布局，所以单测永远看不到这一层，只能在这里量。
+    await expect(page.getByTestId('stencil-overlay')).toHaveCSS('position', 'fixed');
+    const noPageScroll = await page.evaluate(() => ({
+      docOverflow: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+      bodyOverflow: document.body.scrollHeight - document.body.clientHeight,
+    }));
+    expect(noPageScroll.docOverflow).toBeLessThanOrEqual(0);
+    expect(noPageScroll.bodyOverflow).toBeLessThanOrEqual(0);
+
+    // 2c. 对话框真的居中且有白底（不是透明浮层）。
+    const dialogBox = await page.getByRole('dialog').boundingBox();
+    expect(dialogBox).not.toBeNull();
+    const viewport = page.viewportSize();
+    expect(viewport).not.toBeNull();
+    const leftGap = dialogBox!.x;
+    const rightGap = viewport!.width - (dialogBox!.x + dialogBox!.width);
+    // 左右留白必须**都非零**才证明「居中」—— 旧代码下 dialog 是宽度 100% 的
+    // 普通 block，`x=0` 且 `width=viewport.width`，两侧留白都是 0，
+    // 只断言「左右相等」会被 0==0 蒙混过去。
+    expect(leftGap).toBeGreaterThan(0);
+    expect(rightGap).toBeGreaterThan(0);
+    expect(Math.abs(leftGap - rightGap)).toBeLessThanOrEqual(8);
+    // 面板宽度有上限（modalPanelNarrow 的 max-w-[520px]）。
+    // 不能写成 `width < viewport.width - 16` —— 遮罩自带 p-4，满宽面板
+    // 也是 vw-32，那样写抓不到「缺 max-w」。直接钉上限值。
+    expect(dialogBox!.width).toBeLessThanOrEqual(520 + 2); // +2 容边框
+    await expect(page.getByRole('dialog')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+
     // 3. The brief specifies "pick family = Com (default)" — we leave
     //    the picker at its default value and click Generate.
     const generateBtn = page.getByTestId('stencil-generate');

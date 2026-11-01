@@ -316,6 +316,54 @@ export const validationKindToneByKind: Record<string, string> = {
   'script-violation': 'bg-slate-100 text-slate-600',
 };
 
+// ── 参数编辑器家族（原无独立 CSS：5 个 mode editor 一直裸写内联类名）──
+// 迁移 BooleanEditor / EnumEditor 时补了焦点环，这 5 个没有独立 CSS 可删所以漏了。
+// 后果是同一张 CollectionTableView 里 enum 列蓝环、integer 列系统黑框。
+/** 单个参数值的输入控件底：4px 圆角 / 白底 / 含焦点环。**不含字号**。
+ *  字号由两个变体各自定 —— 拆开是因为无 tailwind-merge：`text-sm` 与 `text-xs`
+ *  同时出现时胜负由 Tailwind 生成顺序决定，不是后者覆盖前者。
+ *  宽度由各编辑器追加（`${editorInput} w-32` / `w-full` / `flex-1`）。 */
+const editorInputBase = `rounded border border-slate-300 bg-white px-2 py-1 text-slate-900 ${focusOutline}`;
+/** 普通参数输入（string / integer / float / multiline）：14px。 */
+export const editorInput = `${editorInputBase} text-sm`;
+/** 引用路径输入：等宽 + 12px（路径要密排，14px 在表格单元格里太宽）。 */
+export const editorInputMono = `${editorInputBase} font-mono text-xs`;
+
+/** 原生 checkbox / radio（BooleanEditor 与 StencilWizard 共用）。
+ *  `accent-color` 决定勾选色（Chrome 93+/Firefox 92+/Safari 15.4+）；
+ *  显式 border + bg 是为了不依赖宿主 OS 的深浅色外观。
+ *  偏移用 2px：勾选框很小，1px 的环贴着边看不出。 */
+export const checkbox = `h-4 w-4 cursor-pointer rounded border border-slate-300 bg-white text-slate-900 accent-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500`;
+
+// ── StencilWizard 家族（原无 CSS：13 个裸类名全仓历史从未定义）──────
+// 背景：`git log --all -S '.stencil-overlay' -- '*.css'` 为空，构建产物里
+// `stencil` 计数为 0。组件用 `createPortal` 渲染到 `document.body` 的裸 div，
+// 缺 `fixed inset-0` 时会作为文档流块追加在 `#root`（100vh）之后，整页出滚动条。
+// 壳层几何复用 modalOverlay / modalPanelNarrow / modalHeader / modalBody /
+// modalFooter，这里只放向导独有的部分。
+/** 向导的 radio / checkbox 选项行（ModeToggle / GateToggle 共用）。 */
+export const stencilOption = `flex cursor-pointer items-center gap-1.5 text-xs ${textPrimary}`;
+/** 向导错误区：浅红底 + 深红字 + 细红边。 */
+export const stencilError =
+  'rounded border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700';
+
+// ── TourOverlay 家族（原无 CSS：`tour-*` 裸类名全仓历史从未定义）──────
+// 与 StencilWizard 同源问题，但该组件当前不可达（`tour` 状态机无 start 调用点），
+// 所以从未在生产里露出来。仍然补齐，避免「靠不可达掩盖破相」。
+/** 引导气泡壳：白底 + 边框 + 圆角 + 阴影，宽度上限防止长文案拉满屏。 */
+export const tourBubble =
+  'w-[min(360px,calc(100vw-32px))] rounded-lg border border-slate-300 bg-white p-4 text-slate-900 shadow-[0_12px_32px_rgba(15,23,42,0.18)]';
+/** 聚光灯：白色 2px 描边 + 9999px 外投影当「挖洞」黑幕（把目标区从半透明黑里圈出来）。
+ *  投影颜色写在这里而不是组件里 —— 门禁禁止 TSX 内出现裸 rgba。 */
+export const tourSpotlight =
+  'rounded border-2 border-white shadow-[0_0_0_9999px_rgba(15,23,42,0.45)]';
+/** 气泡标题 / 正文 / 进度。 */
+export const tourBubbleTitle = 'm-0 text-sm font-semibold text-slate-900';
+export const tourBubbleBody = 'mt-1.5 mb-0 text-xs leading-5 text-slate-600';
+export const tourBubbleProgress = 'font-mono text-[11px] text-slate-500';
+/** 气泡页脚（进度 + 三个按钮）。 */
+export const tourBubbleFooter = 'mt-3 flex items-center gap-2';
+
 // ── 阶梯 ─────────────────────────────────────────────────────────
 /** 叠放契约：menu < picker < cascade < confirm < newProject < toast < cheatSheet。 */
 export const zIndex = {

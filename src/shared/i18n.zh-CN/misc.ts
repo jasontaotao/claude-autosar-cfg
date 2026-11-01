@@ -111,6 +111,7 @@ export const MiscZhCN: MiscMessages = {
 
   // stencil wizard
   'stencil.title': '从模板新建',
+  'stencil.family.label': '模块族',
   'stencil.family.com': 'Com (AUTOSAR COM)',
   'stencil.family.comm': 'ComM (AUTOSAR Communication Manager)',
   'stencil.family.pdur': 'PduR (AUTOSAR PDU Router)',

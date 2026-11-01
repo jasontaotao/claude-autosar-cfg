@@ -26,8 +26,8 @@ import { COLLECTION_PATH_PREFIX } from '../tree/collections.js';
 
 import { CollectionTableView } from './CollectionTableView.js';
 import { ParamEditorEmptyState } from './ParamEditorEmptyState.js';
-import { MODE_COMPONENT_MAP, typeBadgeClass } from './modeComponents.js';
-import { selectParamMode } from './modes';
+import { MODE_COMPONENT_MAP } from './modeComponents.js';
+import { selectParamMode, typeBadgeClass } from './modes';
 
 export interface ParamEditorProps {
   /** Wired by App from useProjectActions().openProjectFromDialog. */

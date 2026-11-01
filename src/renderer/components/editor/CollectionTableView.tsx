@@ -25,8 +25,8 @@ import {
   type CollectionColumn,
 } from '../tree/collections.js';
 
-import { MODE_COMPONENT_MAP, typeBadgeClass } from './modeComponents.js';
-import { selectParamMode } from './modes';
+import { MODE_COMPONENT_MAP } from './modeComponents.js';
+import { selectParamMode, typeBadgeClass } from './modes';
 
 /** shortName for the row label / instance path, tolerating non-container kinds. */
 function rowShortName(element: ArxmlElement): string {

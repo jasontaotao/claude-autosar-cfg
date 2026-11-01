@@ -43,19 +43,8 @@ export const MODE_COMPONENT_MAP: Record<
   multiline: MultilineEditor,
 };
 
-/** CSS class per type used for the type badge (single-instance rows and collection column headers). */
-export function typeBadgeClass(type: ParamValue['type']): string {
-  switch (type) {
-    case 'integer':
-    case 'float':
-      return 'bg-blue-600 text-white';
-    case 'boolean':
-      return 'bg-emerald-600 text-white';
-    case 'enum':
-      return 'bg-amber-500 text-white';
-    case 'reference':
-      return 'bg-purple-600 text-white';
-    case 'string':
-      return 'bg-slate-500 text-white';
-  }
-}
+// `typeBadgeClass` 不在这里定义，也不在这里 re-export —— 它住在 framework-free
+// 的 `modes.ts`。原因：`ReferenceEditor` 要用它渲染 REF 徽标，定义在本模块会
+// 形成 `modeComponents → ReferenceEditor → modeComponents` 的环。
+// 消费者（ParamEditor / CollectionTableView / ReferenceEditor）一律直接从
+// `./modes.js` 引入，别从这里转手。

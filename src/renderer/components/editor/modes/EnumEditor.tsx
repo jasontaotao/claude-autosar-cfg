@@ -33,6 +33,7 @@ import {
 } from '@core/validation';
 
 import { useArxmlStore } from '../../../store/useArxmlStore';
+import { editorInput } from '../../../styles/classes.js';
 
 interface Props {
   readonly paramKey: string;
@@ -94,7 +95,7 @@ export function EnumEditor({ paramKey, value, containerPath }: Props): JSX.Eleme
   if (literals !== null && literals.length > 0) {
     return (
       <select
-        className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm leading-5 text-slate-900 focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-blue-500"
+        className={`${editorInput} w-full`}
         value={value.value}
         aria-label={`${paramKey} value (enum)`}
         onChange={(e) =>
@@ -116,7 +117,7 @@ export function EnumEditor({ paramKey, value, containerPath }: Props): JSX.Eleme
 
   return (
     <input
-      className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm leading-5 text-slate-900 focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-blue-500"
+      className={`${editorInput} w-full`}
       type="text"
       value={value.value}
       aria-label={`${paramKey} value (enum)`}
