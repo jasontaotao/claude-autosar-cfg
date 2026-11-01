@@ -87,10 +87,8 @@ describe('SwsValidationPanel', () => {
     const select = vi.fn();
     useArxmlStore.setState({ select } as never);
     render(<SwsValidationPanel locale="en" />);
-    // The button inside the row carries the onClick — query by role+text.
-    const buttons = screen.getAllByRole('button');
-    // Click the first row button (not filter buttons which have data-testid).
-    const rowButton = buttons.find((b) => b.classList.contains('sws-panel-row-button'));
+    // The button inside the first row carries the onClick.
+    const rowButton = screen.getByTestId('sws-panel-row-0').querySelector('button');
     expect(rowButton).toBeTruthy();
     fireEvent.click(rowButton!);
     expect(select).toHaveBeenCalledWith('/Pkg/Com/ComConfig/Pdu_A');

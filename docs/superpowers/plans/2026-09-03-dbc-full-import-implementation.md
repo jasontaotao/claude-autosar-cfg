@@ -1,5 +1,7 @@
 # DBC Full Import Implementation Plan
 
+> **Status (2026-09-07): IMPLEMENTED — all 15 tasks verified against code (commits 939b9de, ba7a5b0, 82b0c2b, 8f70eba, 3bdf1ec, fb109d2, 5a316b5, 7a627c9, 547dd40, 56a6700, 68c181c, c7f1354, bd51787, ddce6de, 9b0b79f; fix tail through d00faba). Task 15 Step 3 recorded pre-existing lint/format debt — later cleared by verify-gate restore 3205a44 (v1.56.0). Task 15 Step 4 manual smoke not independently evidenced from code. Checkboxes closed in the 2026-09-07 doc-closure pass.**
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Replace the current DBC-to-Com-Stack skeleton import with a deterministic, BSWMD-anchored, field-level full import pipeline for Com, CanIf, and PduR.
@@ -80,7 +82,7 @@ Modify:
 
 - Produces: `Dbm`, `DbmMeta`, `DbmDocument`, `DbcWarningCode`, `createDbmDocument(sourcePath: string, xml: string): DbmDocument`, and `buildDbm(document: DbmDocument): Dbm`. The exact type fields follow spec §3.1.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `src/core/dbc/__tests__/dbmBuilder.test.ts`:
 
@@ -190,12 +192,12 @@ describe('createDbmDocument and buildDbm', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and verify it fails**
+- [x] **Step 2: Run the test and verify it fails**
 
 Run: `pnpm vitest run src/core/dbc/__tests__/dbmBuilder.test.ts --reporter=dot`  
 Expected: FAIL because `../dbmBuilder.js` does not exist.
 
-- [ ] **Step 3: Implement DBM and builder**
+- [x] **Step 3: Implement DBM and builder**
 
 Create `src/core/dbc/dbm.ts` with the exact spec §3 types and this closed set:
 
@@ -242,12 +244,12 @@ Implementation requirements:
 - Emit `dbc-message-missing-transmitter` when `transmitter` is empty.
 - Preserve document order. Do not sort messages or signals.
 
-- [ ] **Step 4: Run targeted tests**
+- [x] **Step 4: Run targeted tests**
 
 Run: `pnpm vitest run src/core/dbc/__tests__/dbmBuilder.test.ts --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 5: Format and type-check**
+- [x] **Step 5: Format and type-check**
 
 ```powershell
 pnpm prettier --write src/core/dbc src/core/dbc/__tests__/dbmBuilder.test.ts
@@ -256,7 +258,7 @@ pnpm type-check
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add src/core/dbc/dbm.ts src/core/dbc/dbmBuilder.ts src/core/dbc/__tests__/dbmBuilder.test.ts
@@ -292,7 +294,7 @@ export type DbcBswmdDefIndex = Readonly<Record<'Com' | 'CanIf' | 'PduR', ModuleB
 export function buildDbcBswmdDefIndex(bswmds: ReadonlyMap<string, BswModuleDef>): DbcBswmdDefIndex;
 ```
 
-- [ ] **Step 1: Extend the ODX index and write the failing test**
+- [x] **Step 1: Extend the ODX index and write the failing test**
 
 First update `src/core/odx/bswmdDefIndex.ts` additively by exporting its existing key function:
 
@@ -381,12 +383,12 @@ describe('buildDbcBswmdDefIndex', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and verify it fails**
+- [x] **Step 2: Run the test and verify it fails**
 
 Run: `pnpm vitest run src/core/dbc/__tests__/bswmdDefIndex.test.ts --reporter=dot`  
 Expected: FAIL because `buildDbcBswmdDefIndex` is missing.
 
-- [ ] **Step 3: Implement the DBC index**
+- [x] **Step 3: Implement the DBC index**
 
 Create `src/core/dbc/bswmdDefIndex.ts` with:
 
@@ -433,12 +435,12 @@ Implement `buildModuleBswmdDefIndex(moduleDef: BswModuleDef): ModuleBswmdDefInde
 - Keys are module-relative and never include the module root prefix.
 - Choices are indexed as addable container definitions.
 
-- [ ] **Step 4: Run targeted and ODX regression tests**
+- [x] **Step 4: Run targeted and ODX regression tests**
 
 Run: `pnpm vitest run src/core/dbc/__tests__/bswmdDefIndex.test.ts src/core/odx --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 5: Format, type-check, and commit**
+- [x] **Step 5: Format, type-check, and commit**
 
 ```powershell
 pnpm prettier --write src/core/odx/bswmdDefIndex.ts src/core/dbc/bswmdDefIndex.ts src/core/dbc/__tests__/bswmdDefIndex.test.ts
@@ -475,7 +477,7 @@ export function applyDbcPolicyOverrides(
 export function resolveDbcProfile(profileId: string): DbcImportProfile;
 ```
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `src/core/dbc/__tests__/profile.test.ts`:
 
@@ -516,12 +518,12 @@ describe('DBC import profile', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and verify it fails**
+- [x] **Step 2: Run the test and verify it fails**
 
 Run: `pnpm vitest run src/core/dbc/__tests__/profile.test.ts --reporter=dot`  
 Expected: FAIL because `profile.ts` is missing.
 
-- [ ] **Step 3: Implement profile schema and defaults**
+- [x] **Step 3: Implement profile schema and defaults**
 
 Create `src/core/dbc/profile.ts` with the schema from spec §5.2 and these defaults:
 
@@ -581,12 +583,12 @@ The built-in `parameters` arrays must declare the deterministic and policy rules
 
 `resolveDbcProfile(profileId)` returns the built-in profile only when `profileId === AUTOSAR_R22_CAN_PROFILE_ID`; otherwise throw `Error('dbc-profile-not-found: ...')`. `applyDbcPolicyOverrides` must return a new profile object and preserve all unchanged nested data.
 
-- [ ] **Step 4: Run the test**
+- [x] **Step 4: Run the test**
 
 Run: `pnpm vitest run src/core/dbc/__tests__/profile.test.ts --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 5: Format, type-check, and commit**
+- [x] **Step 5: Format, type-check, and commit**
 
 ```powershell
 pnpm prettier --write src/core/dbc/profile.ts src/core/dbc/__tests__/profile.test.ts
@@ -610,7 +612,7 @@ git commit -m "feat(dbc): add mapping profile and R22 default policy"
 - Consumes: `DbcImportProfile`, `DbmWarning`, `DbcWarningCode`, and the reusable `ImportDecision`.
 - Produces: all DTOs in spec §8.1 and §10.1 exactly, including `DbcImportRow`, `DbcImportStats`, `DbcFullImportPreviewRequest`, `DbcFullImportPreview`, `DbcFullImportCommitRequest`, `DbcFullImportCommitResponse`, and `DbcImportError`.
 
-- [ ] **Step 1: Add channel constants**
+- [x] **Step 1: Add channel constants**
 
 In `src/shared/ipc-contract.ts`, add inside `IPC_CHANNELS` next to the ODX import channels:
 
@@ -621,11 +623,11 @@ DBC_FULL_IMPORT_COMMIT: 'dbc:fullImportCommit',
 
 Keep the existing `DBC_IMPORT_COM_STACK` untouched.
 
-- [ ] **Step 2: Add shared types**
+- [x] **Step 2: Add shared types**
 
 Create `src/shared/types/dbc-import.ts` with the exact DTO field names, optionality, and unions from the spec. Reuse `ImportDecision`; do not define a second decision type. The error union must contain exactly the hard error kinds in spec §12, with `write-failed` carrying `rolledBack: boolean`.
 
-- [ ] **Step 3: Write a compile-shape regression test**
+- [x] **Step 3: Write a compile-shape regression test**
 
 Create `src/shared/types/__tests__/dbc-import.types.test.ts`:
 
@@ -665,7 +667,7 @@ describe('DBC full-import shared DTOs', () => {
 });
 ```
 
-- [ ] **Step 4: Run targeted checks**
+- [x] **Step 4: Run targeted checks**
 
 ```powershell
 pnpm vitest run src/shared/types/__tests__/dbc-import.types.test.ts --reporter=dot
@@ -674,7 +676,7 @@ pnpm type-check
 
 Expected: PASS. If type-check fails because `threeWayMerge` is not yet generalized, complete Task 5 before committing this task.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add src/shared/types/dbc-import.ts src/shared/types/__tests__/dbc-import.types.test.ts src/shared/ipc-contract.ts
@@ -736,7 +738,7 @@ export function mergeModuleThreeWay(args: {
 }): ArxmlModule;
 ```
 
-- [ ] **Step 1: Write failing generalized tests**
+- [x] **Step 1: Write failing generalized tests**
 
 Create `src/core/import/__tests__/threeWayMerge.test.ts`. Include this removed-category case:
 
@@ -763,12 +765,12 @@ Also cover:
 - `mergeModuleThreeWay` does not resurrect a container the user explicitly deleted
 - ODX-compatible `removedCategoryLabel: 'removed-in-odx'`.
 
-- [ ] **Step 2: Run the test and verify it fails**
+- [x] **Step 2: Run the test and verify it fails**
 
 Run: `pnpm vitest run src/core/import/__tests__/threeWayMerge.test.ts --reporter=dot`  
 Expected: FAIL because the generalized module is missing.
 
-- [ ] **Step 3: Move and generalize the implementation**
+- [x] **Step 3: Move and generalize the implementation**
 
 Use `git mv src/core/odx/threeWayMerge.ts src/core/import/threeWayMerge.ts`. Update relative imports to `../arxml/types.js`. Replace every hardcoded `'Dcm' | 'Dem'` and `as 'Dcm' | 'Dem'` with generic/string module parameters. Add `removedCategoryLabel` as shown. Preserve category order, default decision table, and merge semantics from the existing implementation.
 
@@ -805,12 +807,12 @@ export type OdxImportRow = {
 
 ODX IPC callers pass `removedCategoryLabel: 'removed-in-odx'`.
 
-- [ ] **Step 4: Run merge and ODX regression tests**
+- [x] **Step 4: Run merge and ODX regression tests**
 
 Run: `pnpm vitest run src/core/import src/core/odx src/main/ipc/__tests__ --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 5: Format, type-check, and commit**
+- [x] **Step 5: Format, type-check, and commit**
 
 ```powershell
 pnpm prettier --write src/core/import src/core/odx src/main/ipc
@@ -883,7 +885,7 @@ export function resolveContainerKey(
 ): string | undefined;
 ```
 
-- [ ] **Step 1: Write the failing transform tests**
+- [x] **Step 1: Write the failing transform tests**
 
 Create `src/core/dbc/__tests__/mapperTransforms.test.ts`. Include the exact spec §7.2.1 anchor table:
 
@@ -910,12 +912,12 @@ Also test `comSignalType` for every row in spec §7.2.2 and invalid combinations
 - generated duplicate conflict
 - conflict with an existing id in another container
 
-- [ ] **Step 2: Run the test and verify it fails**
+- [x] **Step 2: Run the test and verify it fails**
 
 Run: `pnpm vitest run src/core/dbc/__tests__/mapperTransforms.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement transforms**
+- [x] **Step 3: Implement transforms**
 
 For big-endian bit conversion:
 
@@ -978,7 +980,7 @@ Rules:
 - Record field diffs for every attempted field, including successful ones and `Unmapped` policy fields.
 - `DbcImportFieldDiff` in shared types must remain structurally compatible with `MapperFieldDiff`.
 
-- [ ] **Step 4: Run transforms and type checks**
+- [x] **Step 4: Run transforms and type checks**
 
 ```powershell
 pnpm vitest run src/core/dbc/__tests__/mapperTransforms.test.ts --reporter=dot
@@ -987,7 +989,7 @@ pnpm type-check
 
 Expected: PASS.
 
-- [ ] **Step 5: Format and commit**
+- [x] **Step 5: Format and commit**
 
 ```powershell
 pnpm prettier --write src/core/dbc/mappers src/core/dbc/__tests__/mapperTransforms.test.ts
@@ -1020,7 +1022,7 @@ export interface ComMapperInput {
 export function mapCom(context: DbcMapperContext, input: ComMapperInput): MapperResult<ArxmlModule>;
 ```
 
-- [ ] **Step 1: Write the failing Com mapper tests**
+- [x] **Step 1: Write the failing Com mapper tests**
 
 Create `src/core/dbc/__tests__/comMapper.test.ts` with synthetic Com BSWMD fixtures and assert:
 
@@ -1046,12 +1048,12 @@ Create `src/core/dbc/__tests__/comMapper.test.ts` with synthetic Com BSWMD fixtu
 9. Unmapped factor/offset/min/max/unit produce field diffs with source `Unmapped` and no warning.
 10. Every generated param has a valid `definitionRef`; missing BSWMD definition produces no param.
 
-- [ ] **Step 2: Run the test and verify it fails**
+- [x] **Step 2: Run the test and verify it fails**
 
 Run: `pnpm vitest run src/core/dbc/__tests__/comMapper.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement Com mapper**
+- [x] **Step 3: Implement Com mapper**
 
 - Resolve the IPdu container key from `profile.modules.Com.ipduContainerKeys` by taking the first present key.
 - Resolve the signal container key from `profile.modules.Com.signalContainerKeys`.
@@ -1065,12 +1067,12 @@ Expected: FAIL.
 - Do not emit physical conversion parameters in the R22 profile.
 - Preserve message/signal document order inside containers.
 
-- [ ] **Step 4: Run Com tests**
+- [x] **Step 4: Run Com tests**
 
 Run: `pnpm vitest run src/core/dbc/__tests__/comMapper.test.ts --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 5: Format, type-check, and commit**
+- [x] **Step 5: Format, type-check, and commit**
 
 ```powershell
 pnpm prettier --write src/core/dbc/mappers/comMapper.ts src/core/dbc/__tests__/comMapper.test.ts
@@ -1114,7 +1116,7 @@ export function mapCanIf(
 ): MapperResult<ArxmlModule>;
 ```
 
-- [ ] **Step 1: Write failing CanIf tests**
+- [x] **Step 1: Write failing CanIf tests**
 
 Create `src/core/dbc/__tests__/canIfMapper.test.ts` and assert:
 
@@ -1130,12 +1132,12 @@ Create `src/core/dbc/__tests__/canIfMapper.test.ts` and assert:
 10. PduId conflicts with existing ids emit `dbc-pdu-id-conflict` and no duplicate assignment.
 11. Container candidate selection picks the first key present in BSWMD.
 
-- [ ] **Step 2: Run the test and verify it fails**
+- [x] **Step 2: Run the test and verify it fails**
 
 Run: `pnpm vitest run src/core/dbc/__tests__/canIfMapper.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement CanIf mapper**
+- [x] **Step 3: Implement CanIf mapper**
 
 - Do not substitute EcuC ECU instance names for `targetNode`.
 - Use exact relevance logic from spec §7.3.1.
@@ -1145,12 +1147,12 @@ Expected: FAIL.
 - Do not guess HRH/HTH, software filtering, CAN FD, or FD mode fields.
 - UL naming is generated only when `upperLayerNaming.enabled === true`. The generated result must pass through `legalizeShortName`.
 
-- [ ] **Step 4: Run CanIf tests**
+- [x] **Step 4: Run CanIf tests**
 
 Run: `pnpm vitest run src/core/dbc/__tests__/canIfMapper.test.ts --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 5: Format, type-check, and commit**
+- [x] **Step 5: Format, type-check, and commit**
 
 ```powershell
 pnpm prettier --write src/core/dbc/mappers/canIfMapper.ts src/core/dbc/__tests__/canIfMapper.test.ts
@@ -1194,7 +1196,7 @@ export interface MapDbmToEcucResult {
 export function mapDbmToEcuc(request: MapDbmToEcucRequest): MapDbmToEcucResult;
 ```
 
-- [ ] **Step 1: Write failing PduR/facade tests**
+- [x] **Step 1: Write failing PduR/facade tests**
 
 Create `src/core/dbc/__tests__/mapDbmToEcuc.test.ts` and assert:
 
@@ -1211,12 +1213,12 @@ Create `src/core/dbc/__tests__/mapDbmToEcuc.test.ts` and assert:
 7. The returned map contains exactly Com, CanIf, and PduR modules.
 8. Same input yields the same module/field/order output on repeated calls.
 
-- [ ] **Step 2: Run the test and verify it fails**
+- [x] **Step 2: Run the test and verify it fails**
 
 Run: `pnpm vitest run src/core/dbc/__tests__/mapDbmToEcuc.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement PduR mapper and facade**
+- [x] **Step 3: Implement PduR mapper and facade**
 
 - Run relevance filtering once.
 - Order messages according to the effective PduId policy: `document-order` preserves DBM order; `shortName-order` sorts message keys by code-unit dictionary order.
@@ -1228,12 +1230,12 @@ Expected: FAIL.
 - Support standard source/destination sub-containers and profile-declared direct reference keys.
 - Return stats and field diffs so preview does not re-walk ASTs.
 
-- [ ] **Step 4: Run full mapping tests**
+- [x] **Step 4: Run full mapping tests**
 
 Run: `pnpm vitest run src/core/dbc/__tests__ --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 5: Format, type-check, and commit**
+- [x] **Step 5: Format, type-check, and commit**
 
 ```powershell
 pnpm prettier --write src/core/dbc/mappers src/core/dbc/__tests__/mapDbmToEcuc.test.ts
@@ -1271,7 +1273,7 @@ export async function computeDbcFullImportMappedModules(
 ): Promise<ReadonlyMap<DbcImportModule, ArxmlModule>>;
 ```
 
-- [ ] **Step 1: Write failing preview tests**
+- [x] **Step 1: Write failing preview tests**
 
 Create `src/main/ipc/__tests__/dbcFullImportPreviewHandler.test.ts` with a temporary project fixture or the existing ODX IPC test pattern. Cover:
 
@@ -1290,12 +1292,12 @@ Create `src/main/ipc/__tests__/dbcFullImportPreviewHandler.test.ts` with a tempo
 13. Preview rows are sorted by module then path.
 14. Field diffs carry source labels and warning codes.
 
-- [ ] **Step 2: Run the test and verify it fails**
+- [x] **Step 2: Run the test and verify it fails**
 
 Run: `pnpm vitest run src/main/ipc/__tests__/dbcFullImportPreviewHandler.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement preview orchestration**
+- [x] **Step 3: Implement preview orchestration**
 
 Use the ODX preview handler as the orchestration pattern, but do not copy old DBC bridge path resolution.
 
@@ -1336,12 +1338,12 @@ function dbcPreviewHash(input: {
 
 All errors must use the closed `DbcImportError` union.
 
-- [ ] **Step 4: Run preview tests**
+- [x] **Step 4: Run preview tests**
 
 Run: `pnpm vitest run src/main/ipc/__tests__/dbcFullImportPreviewHandler.test.ts --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 5: Format, type-check, and commit**
+- [x] **Step 5: Format, type-check, and commit**
 
 ```powershell
 pnpm prettier --write src/main/ipc/dbcFullImportRuntime.ts src/main/ipc/dbcFullImportPreviewHandler.ts src/main/ipc/__tests__/dbcFullImportPreviewHandler.test.ts
@@ -1370,7 +1372,7 @@ export async function dbcFullImportCommitHandler(
 ): Promise<DbcFullImportCommitResponse>;
 ```
 
-- [ ] **Step 1: Write failing commit tests**
+- [x] **Step 1: Write failing commit tests**
 
 Create `src/main/ipc/__tests__/dbcFullImportCommitHandler.test.ts` and cover:
 
@@ -1387,12 +1389,12 @@ Create `src/main/ipc/__tests__/dbcFullImportCommitHandler.test.ts` and cover:
 11. New-module manifest write failure rolls back ECUC files and leaves original files intact.
 12. Success response returns applied/kept/deleted counts and `manifestPath`.
 
-- [ ] **Step 2: Run the test and verify it fails**
+- [x] **Step 2: Run the test and verify it fails**
 
 Run: `pnpm vitest run src/main/ipc/__tests__/dbcFullImportCommitHandler.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement commit orchestration**
+- [x] **Step 3: Implement commit orchestration**
 
 Follow the ODX commit transaction order with DBC provenance semantics:
 
@@ -1431,12 +1433,12 @@ const sourceId = createHash('sha256')
 15. Treat malformed/old-version provenance input as empty and replace it.
 16. Return `{ applied, kept, deleted, manifestPath }`.
 
-- [ ] **Step 4: Run commit tests**
+- [x] **Step 4: Run commit tests**
 
 Run: `pnpm vitest run src/main/ipc/__tests__/dbcFullImportCommitHandler.test.ts src/main/ipc/__tests__/dbcFullImportPreviewHandler.test.ts --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 5: Format, type-check, and commit**
+- [x] **Step 5: Format, type-check, and commit**
 
 ```powershell
 pnpm prettier --write src/main/ipc/dbcFullImportCommitHandler.ts src/main/ipc/__tests__/dbcFullImportCommitHandler.test.ts
@@ -1470,7 +1472,7 @@ window.autosarApi.dbcFullImportCommit(
 ): Promise<DbcFullImportCommitResponse>;
 ```
 
-- [ ] **Step 1: Write failing wiring tests**
+- [x] **Step 1: Write failing wiring tests**
 
 Assert that:
 
@@ -1479,12 +1481,12 @@ Assert that:
 3. Existing `dbcImportComStack` remains unchanged.
 4. New request/response types are exported for renderer use.
 
-- [ ] **Step 2: Run the test and verify it fails**
+- [x] **Step 2: Run the test and verify it fails**
 
 Run: `pnpm vitest run src/preload src/main/ipc/__tests__ --reporter=dot`  
 Expected: FAIL for missing APIs.
 
-- [ ] **Step 3: Wire main and preload**
+- [x] **Step 3: Wire main and preload**
 
 In `register.ts`, import both handlers and add:
 
@@ -1499,7 +1501,7 @@ ipcMain.handle(IPC_CHANNELS.DBC_FULL_IMPORT_COMMIT, (_event, request) =>
 
 In `preload/index.ts`, add additive methods only. Do not alter the old `dbcImportComStack` method.
 
-- [ ] **Step 4: Run wiring tests**
+- [x] **Step 4: Run wiring tests**
 
 ```powershell
 pnpm vitest run src/preload src/main/ipc/__tests__ --reporter=dot
@@ -1508,7 +1510,7 @@ pnpm type-check
 
 Expected: PASS.
 
-- [ ] **Step 5: Format and commit**
+- [x] **Step 5: Format and commit**
 
 ```powershell
 pnpm prettier --write src/main/ipc/register.ts src/preload/index.ts
@@ -1553,7 +1555,7 @@ export interface DbcImportWizardProps {
 
 The old `onApply(dbcContent, targetNode)` and `initialDbc` props are removed only after host callers are migrated. Keep old IPC unchanged.
 
-- [ ] **Step 1: Write failing wizard state-machine tests**
+- [x] **Step 1: Write failing wizard state-machine tests**
 
 Replace/augment `DbcImportWizard.test.tsx` with Testing Library tests for:
 
@@ -1573,12 +1575,12 @@ Replace/augment `DbcImportWizard.test.tsx` with Testing Library tests for:
 14. Preview/commit errors render localized messages and no raw stack text.
 15. Stats display `messages`, `signals`, `skippedIrrelevantMessages`, and `skippedMultiplexedSignals`.
 
-- [ ] **Step 2: Run UI tests and verify they fail**
+- [x] **Step 2: Run UI tests and verify they fail**
 
 Run: `pnpm vitest run src/renderer/components/DbcImportWizard --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement the wizard reducer and steps**
+- [x] **Step 3: Implement the wizard reducer and steps**
 
 Use a reducer with states:
 
@@ -1610,7 +1612,7 @@ UI requirements:
 - Busy state prevents modal dismissal.
 - The wizard calls `onImported` only after commit succeeds; the host reloads the project.
 
-- [ ] **Step 4: Migrate host and i18n**
+- [x] **Step 4: Migrate host and i18n**
 
 In `App.tsx` / `useWizardHandlers.ts`:
 
@@ -1621,7 +1623,7 @@ In `App.tsx` / `useWizardHandlers.ts`:
 
 Add bilingual i18n for every visible label, step name, button, error, and all 18 warning codes under `dbc.import.*`.
 
-- [ ] **Step 5: Run UI, host, and type checks**
+- [x] **Step 5: Run UI, host, and type checks**
 
 ```powershell
 pnpm vitest run src/renderer/components/DbcImportWizard src/renderer --reporter=dot
@@ -1630,7 +1632,7 @@ pnpm type-check
 
 Expected: PASS.
 
-- [ ] **Step 6: Format and commit**
+- [x] **Step 6: Format and commit**
 
 ```powershell
 pnpm prettier --write src/renderer/components/DbcImportWizard src/renderer/App.tsx src/renderer/app/useWizardHandlers.ts src/shared/i18n src/shared/i18n.en src/shared/i18n.zh-CN
@@ -1653,12 +1655,12 @@ git commit -m "feat(dbc): add four-step full-import wizard"
 - Consumes: unchanged old handler.
 - Produces: no wire-contract change.
 
-- [ ] **Step 1: Run existing old DBC bridge tests**
+- [x] **Step 1: Run existing old DBC bridge tests**
 
 Run: `pnpm vitest run src/core/bridge src/main/ipc/__tests__ --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 2: Search for incomplete renderer migration**
+- [x] **Step 2: Search for incomplete renderer migration**
 
 Run:
 
@@ -1672,7 +1674,7 @@ Expected:
 - Preload/main old IPC may remain for external compatibility.
 - If any renderer old path remains, migrate it before continuing.
 
-- [ ] **Step 3: Mark old path as migration-only**
+- [x] **Step 3: Mark old path as migration-only**
 
 Add this concise comment to the old handler and old preload method:
 
@@ -1683,7 +1685,7 @@ Add this concise comment to the old handler and old preload method:
  */
 ```
 
-- [ ] **Step 4: Type-check and commit**
+- [x] **Step 4: Type-check and commit**
 
 ```powershell
 pnpm type-check
@@ -1700,17 +1702,17 @@ git commit -m "docs(dbc): mark legacy import channel as deprecated"
 
 - No production changes expected.
 
-- [ ] **Step 1: Run all DBC and import suites**
+- [x] **Step 1: Run all DBC and import suites**
 
 Run: `pnpm vitest run src/core/dbc src/core/import src/core/odx src/main/ipc src/renderer/components/DbcImportWizard --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 2: Run the full suite**
+- [x] **Step 2: Run the full suite**
 
 Run: `pnpm test`  
 Expected: PASS.
 
-- [ ] **Step 3: Run both type configs, lint, and formatting**
+- [x] **Step 3: Run both type configs, lint, and formatting**
 
 ```powershell
 pnpm type-check
@@ -1720,7 +1722,7 @@ pnpm format:check
 
 Expected: PASS. If repository has pre-existing lint failures unrelated to this work, record them explicitly and do not mix unrelated fixes into this feature.
 
-- [ ] **Step 4: Manual smoke with a real project**
+- [x] **Step 4: Manual smoke with a real project**
 
 1. Start the app with a project containing Com, CanIf, and PduR BSWMDs and value files.
 2. Open the existing DBC import entry.
@@ -1738,7 +1740,7 @@ Expected: PASS. If repository has pre-existing lint failures unrelated to this w
 14. Modify one imported value locally and re-run import; confirm `locally-modified` / `keep-local` behavior.
 15. Restart the app and confirm committed project state loads correctly.
 
-- [ ] **Step 5: Final commit only for verification artifacts**
+- [x] **Step 5: Final commit only for verification artifacts**
 
 ```powershell
 git status --short

@@ -37,7 +37,7 @@ import { useArxmlStore } from '../store/useArxmlStore';
 export type DcmLauncher = ReturnType<typeof useDcmConfigLauncher>;
 
 export type AppMainHandlers = {
-  // 9 callbacks (verbatim from App.tsx Flow 1)
+  // 11 callbacks (verbatim from App.tsx Flow 1 + Task 12 tree F2/Delete)
   handleOpenDcmConfig: () => void;
   handleMenuSelectEcucModule: () => void;
   handleAddEcucFromBswmd: (bswmdPath: string) => void;
@@ -50,6 +50,10 @@ export type AppMainHandlers = {
   ) => void;
   handleGenerateClick: () => Promise<void>;
   handleContextMenuAction: (action: ContextMenuAction) => void;
+  /** Task 12 — tree F2: open the same rename flow the context menu emits. */
+  handleRenameRequest: (path: string) => void;
+  /** Task 12 — tree Delete: open the same delete flow the context menu emits. */
+  handleDeleteRequest: (path: string) => void;
   toggleScriptPanel: () => void;
   // 3 state slots
   ecucPickerOpen: boolean;
@@ -272,7 +276,7 @@ export function useAppMainHandlers(args: {
     ): void => {
       // Extract `shortName` from the path's last segment so the
       // menu's delete label can show what is being deleted.
-      const shortName = path.split('/').filter(Boolean).pop() ?? '';
+      const shortName = shortNameFromPath(path);
       openContextMenu({ path, kind, shortName }, e.clientX, e.clientY);
     },
     [],
@@ -432,6 +436,36 @@ export function useAppMainHandlers(args: {
     ],
   );
 
+  // Task 12 — tree keyboard entry points (F2 / Delete) route through
+  // the SAME action handlers the right-click ContextMenu emits. Both
+  // flows live in `handleContextMenuAction` (rename prompt →
+  // `renameContainer`; delete → `deleteContainer`, which owns the
+  // cascade-confirm UX), so the keyboard path cannot drift from the
+  // menu path. The tree only hands us a path (no kind), so the
+  // shortName used by the delete label is derived the same way the
+  // right-click handler derives it.
+  const handleRenameRequest = useCallback(
+    (path: string): void => {
+      handleContextMenuAction({
+        type: 'rename-container',
+        path,
+        name: shortNameFromPath(path),
+      });
+    },
+    [handleContextMenuAction],
+  );
+
+  const handleDeleteRequest = useCallback(
+    (path: string): void => {
+      handleContextMenuAction({
+        type: 'delete-container',
+        path,
+        name: shortNameFromPath(path),
+      });
+    },
+    [handleContextMenuAction],
+  );
+
   // Sprint 14 / Phase C (T14) — ScriptPanel toggle. The header owns
   // the open/close flag and passes it down via AppHeader. Mounting
   // the panel conditionally keeps the bundle lazy: only when the
@@ -444,7 +478,7 @@ export function useAppMainHandlers(args: {
   }, []);
 
   return {
-    // 9 callbacks
+    // 11 callbacks
     handleOpenDcmConfig,
     handleMenuSelectEcucModule,
     handleAddEcucFromBswmd,
@@ -453,6 +487,8 @@ export function useAppMainHandlers(args: {
     handleContextMenu,
     handleGenerateClick,
     handleContextMenuAction,
+    handleRenameRequest,
+    handleDeleteRequest,
     toggleScriptPanel,
     // 3 state slots (read-only — setXxx stays in hook for callback
     // closures; App.tsx shell does not need them as React state)
@@ -462,4 +498,9 @@ export function useAppMainHandlers(args: {
     // 1 derived value (canSelectEcucModule used by AppHeader prop)
     canSelectEcucModule,
   };
+}
+
+/** Last non-empty path segment — the shortName shown in menu labels. */
+function shortNameFromPath(path: string): string {
+  return path.split('/').filter(Boolean).pop() ?? '';
 }

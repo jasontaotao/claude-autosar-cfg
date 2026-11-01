@@ -24,15 +24,11 @@ import type { ScriptKind, ScriptSummary } from '@shared/script/types';
 import { useScriptActions } from '../../hooks/useScriptActions';
 import { useArxmlStore } from '../../store/useArxmlStore';
 import { useScriptStore } from '../../store/useScriptStore';
+import { borderSubtle, btnPrimary, surfacePanel, textPrimary } from '../../styles/classes.js';
 
 import { ScriptEditor } from './ScriptEditor';
 import { ScriptLibrary } from './ScriptLibrary';
 import { ScriptOutput } from './ScriptOutput';
-
-// P1 视觉地基 Task 4 — 此前从未被 import（git 全历史均缺失），样式表
-// 从未生效导致面板裸渲染。与其它组件（如 ConfirmDialog.tsx）的
-// side-effect CSS import 惯例对齐。
-import './ScriptPanel.css';
 
 export interface ScriptPanelProps {
   /**
@@ -165,16 +161,20 @@ export function ScriptPanel({ onCommitMutation }: ScriptPanelProps = {}): JSX.El
 
   return (
     <section
-      className="script-panel"
+      className={`flex h-full flex-col overflow-hidden border-l text-[13px] leading-[1.4] ${borderSubtle} ${surfacePanel} ${textPrimary}`}
       aria-label={t(locale, 'script.panel.title')}
       data-testid="script-panel"
     >
-      <header className="script-panel-header">
-        <h2>{t(locale, 'script.panel.title')}</h2>
-        <div className="script-panel-header-actions">
+      <header
+        className={`flex items-center justify-between border-b px-3.5 py-2.5 ${borderSubtle}`}
+      >
+        <h2 className="text-sm font-semibold tracking-[0.01em]">
+          {t(locale, 'script.panel.title')}
+        </h2>
+        <div className="flex gap-2">
           <button
             type="button"
-            className="script-btn-save"
+            className={`${btnPrimary} cursor-pointer`}
             onClick={handleSave}
             disabled={!dirty || selectedId === null || loading.save}
             data-testid="script-btn-save"
@@ -183,7 +183,7 @@ export function ScriptPanel({ onCommitMutation }: ScriptPanelProps = {}): JSX.El
           </button>
           <button
             type="button"
-            className="script-btn-run"
+            className={`${btnPrimary} cursor-pointer`}
             onClick={handleRun}
             disabled={selectedId === null || loading.run}
             data-testid="script-btn-run"
@@ -192,7 +192,7 @@ export function ScriptPanel({ onCommitMutation }: ScriptPanelProps = {}): JSX.El
           </button>
         </div>
       </header>
-      <div className="script-panel-body">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(200px,24%)_1fr_minmax(240px,30%)] overflow-hidden">
         <ScriptLibrary
           scripts={scripts}
           selectedId={selectedId}

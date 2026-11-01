@@ -392,11 +392,11 @@ describe('ParamEditor', () => {
     expect(ta.className).not.toMatch(/dark:/);
   });
 
-  it('Q2-2: enum editor mounts with its enum-editor CSS class (select or fallback input)', () => {
+  it('Q2-2: enum editor mounts (select or fallback input)', () => {
     // The Mode enum in makeDoc may render as <select> (if the schema
     // maps it to literals) or as the free-form <input> fallback. Both
-    // branches carry the `enum-editor` class so the value text colour
-    // is pinned by EnumEditor.css.
+    // branches are located by testid; the value text colour is pinned by
+    // the `text-slate-900` utility now that EnumEditor.css is gone.
     const doc = makeDoc();
     useArxmlStore.getState().setDoc(doc, '/EAS');
     useArxmlStore.getState().select('/EAS/EcuCGeneral');
@@ -405,7 +405,7 @@ describe('ParamEditor', () => {
     const selectOrInput =
       screen.queryByTestId('enum-editor-Mode') ?? screen.queryByTestId('enum-editor-text-Mode');
     expect(selectOrInput).not.toBeNull();
-    expect(selectOrInput!.className).toMatch(/enum-editor/);
+    expect(selectOrInput!.className).toMatch(/text-slate-900/);
   });
 
   // Sprint 13+ Q2-2 — 11 boolean params in AdcGeneral style containers

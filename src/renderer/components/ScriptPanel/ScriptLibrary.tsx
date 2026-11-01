@@ -11,6 +11,17 @@ import { useMemo, useState } from 'react';
 import { t } from '@shared/i18n/index.js';
 import type { ScriptKind, ScriptSummary } from '@shared/script/types';
 
+import {
+  borderSubtle,
+  btn,
+  btnPrimary,
+  rowSelected,
+  sectionTitle,
+  textMuted,
+  textPrimary,
+  textSecondary,
+} from '../../styles/classes.js';
+
 import { ScriptKindBadge } from './ScriptKindBadge';
 
 export interface ScriptLibraryProps {
@@ -61,12 +72,16 @@ export function ScriptLibrary({
   }, [filter, scripts, locale]);
 
   return (
-    <section className="script-library" aria-label={t(locale, 'script.lib.title')}>
-      <header className="script-library-header">
-        <h3>{t(locale, 'script.lib.title')}</h3>
+    <section
+      className={`min-w-0 overflow-auto border-r ${borderSubtle}`}
+      aria-label={t(locale, 'script.lib.title')}
+      data-testid="script-library"
+    >
+      <header className={`flex items-center justify-between border-b px-3.5 py-3 ${borderSubtle}`}>
+        <h3 className={sectionTitle}>{t(locale, 'script.lib.title')}</h3>
         <button
           type="button"
-          className="script-btn-new"
+          className={`${btn} cursor-pointer`}
           onClick={onNew}
           disabled={busy}
           data-testid="script-btn-new"
@@ -75,14 +90,22 @@ export function ScriptLibrary({
           {t(locale, 'script.lib.new')}
         </button>
       </header>
-      <div className="script-library-filter" role="tablist" aria-label="filter by kind">
+      <div
+        className={`flex flex-wrap gap-1.5 border-b px-3.5 py-2.5 ${borderSubtle}`}
+        role="tablist"
+        aria-label="filter by kind"
+      >
         {KIND_FILTERS.map((k) => (
           <button
             key={k}
             type="button"
             role="tab"
             aria-selected={filter === k}
-            className={`script-filter-chip ${filter === k ? 'is-active' : ''}`}
+            className={`inline-flex h-7 shrink-0 cursor-pointer items-center rounded-full border px-2.5 text-[11px] font-medium transition-colors ${
+              filter === k
+                ? 'border-transparent bg-blue-600 text-white'
+                : `${borderSubtle} ${textSecondary} hover:bg-slate-100`
+            }`}
             onClick={() => setFilter(k)}
             data-testid={`script-filter-${k}`}
           >
@@ -100,33 +123,37 @@ export function ScriptLibrary({
         //   3. `initialized && scripts.length > 0 && filtered empty`
         //      — the kind filter is hiding everything. Old hint.
         !initialized ? (
-          <p className="script-library-empty muted">—</p>
+          <p className={`px-3.5 py-4 text-[13px] italic ${textMuted}`}>—</p>
         ) : scripts.length === 0 ? (
           <ScriptOnboarding locale={locale} onCta={onNew} disabled={busy} />
         ) : (
-          <p className="script-library-empty">{t(locale, 'script.lib.empty')}</p>
+          <p className={`px-3.5 py-4 text-[13px] ${textMuted}`}>{t(locale, 'script.lib.empty')}</p>
         )
       ) : (
-        <ul className="script-library-list" role="listbox" data-testid="script-library-list">
+        <ul className="m-0 list-none py-1.5" role="listbox" data-testid="script-library-list">
           {filtered.map((s) => (
             <li
               key={s.id}
-              className={`script-library-row ${selectedId === s.id ? 'is-selected' : ''}`}
+              className={`flex items-center border-l-[3px] transition-colors ${
+                selectedId === s.id ? rowSelected : 'border-transparent hover:bg-slate-50'
+              }`}
               data-testid={`script-row-${s.id}`}
             >
               <button
                 type="button"
-                className="script-library-row-main"
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-left"
                 onClick={() => onSelect(s.id)}
                 data-testid={`script-select-${s.id}`}
                 aria-pressed={selectedId === s.id}
               >
                 <ScriptKindBadge kind={s.kind} locale={locale} />
-                <span className="script-library-name">{s.name}</span>
+                <span className={`min-w-0 flex-1 truncate text-[13px] font-medium ${textPrimary}`}>
+                  {s.name}
+                </span>
               </button>
               <button
                 type="button"
-                className="script-library-row-delete"
+                className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-base leading-none text-slate-500 transition-colors hover:bg-slate-100 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
                 onClick={() => onDelete(s.id)}
                 disabled={busy}
                 title={t(locale, 'script.lib.delete')}
@@ -179,24 +206,31 @@ const ONBOARDING_KINDS: readonly OnboardingKindRow[] = [
 
 function ScriptOnboarding({ locale, onCta, disabled }: ScriptOnboardingProps): JSX.Element {
   return (
-    <div className="script-onboarding" data-testid="script-onboarding">
-      <h4 className="script-onboarding-title">{t(locale, 'script.onboarding.title')}</h4>
-      <p className="script-onboarding-desc">{t(locale, 'script.onboarding.description')}</p>
-      <ul className="script-onboarding-kinds">
+    <div
+      className={`flex flex-col gap-3.5 border-t px-4 py-5 ${borderSubtle}`}
+      data-testid="script-onboarding"
+    >
+      <h4 className={`text-[15px] font-semibold tracking-[0.01em] ${textPrimary}`}>
+        {t(locale, 'script.onboarding.title')}
+      </h4>
+      <p className={`text-xs leading-relaxed ${textSecondary}`}>
+        {t(locale, 'script.onboarding.description')}
+      </p>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {ONBOARDING_KINDS.map(({ kind, hintKey }) => (
           <li
             key={kind}
-            className="script-onboarding-kind"
+            className="flex items-center gap-2.5 rounded-md border-l-2 border-transparent bg-slate-50 px-2 py-1.5 transition-colors hover:border-slate-300"
             data-testid={`script-onboarding-kind-${kind}`}
           >
             <ScriptKindBadge kind={kind} locale={locale} />
-            <span className="script-onboarding-kind-hint">{t(locale, hintKey)}</span>
+            <span className={`min-w-0 flex-1 text-xs ${textSecondary}`}>{t(locale, hintKey)}</span>
           </li>
         ))}
       </ul>
       <button
         type="button"
-        className="script-onboarding-cta"
+        className={`${btnPrimary} cursor-pointer`}
         onClick={onCta}
         disabled={disabled}
         data-testid="script-onboarding-cta"

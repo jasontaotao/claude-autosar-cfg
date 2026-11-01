@@ -279,7 +279,7 @@ describe('ValidationPanel', () => {
   // kinds, with the same group-by-kind logic and teal `.kind-cross-ref`
   // CSS class for visual distinction from per-doc `.kind-reference`.
 
-  it('renders cross-ref kind with teal kind-cross-ref class', () => {
+  it('renders cross-ref kind section', () => {
     const errors: ValidationError[] = [
       {
         kind: 'cross-ref',
@@ -296,15 +296,12 @@ describe('ValidationPanel', () => {
       validationErrors: errors,
     });
 
-    const { container } = render(<ValidationPanel />);
+    render(<ValidationPanel />);
 
     // The kind badge text comes from the dynamic group-by-kind map
     // (Object.entries(grouped).map(...)). The 'cross-ref' kind
     // should appear as a section label just like range/enum/etc.
     expect(screen.getByText(/^cross-ref$/i)).toBeInTheDocument();
-    // And the kind badge carries the CSS class consumed by .kind-cross-ref
-    // (background #14b8a6 teal, white text).
-    expect(container.querySelector('.kind-cross-ref')).not.toBeNull();
     // And the count badge reads the same
     expect(screen.getByText(/1 violation$/i)).toBeInTheDocument();
   });

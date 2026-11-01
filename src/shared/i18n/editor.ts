@@ -20,6 +20,11 @@ export interface EditorMessages {
   readonly 'tree.collapseCollection': string;
   readonly 'tree.collectionAdd': string;
   readonly 'tree.collectionAtMax': string;
+  // Task 12 — inline hover action buttons (aria-hidden pointer shortcuts).
+  // addBelow: tooltip on the "+" shortcut; moreActions: tooltip on the "…"
+  // shortcut that opens the row's full context menu.
+  readonly 'tree.addBelow': string;
+  readonly 'tree.moreActions': string;
 
   // P1 tree UX — localized kind icons, legend, and schema tooltips.
   readonly 'tree.kind.module': string;

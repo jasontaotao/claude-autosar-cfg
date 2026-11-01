@@ -39,8 +39,23 @@ import { t } from '@shared/i18n/index.js';
 import { bswmdKeyFor } from '@shared/path.js';
 
 import { useArxmlStore } from '../store/useArxmlStore.js';
-
-import './ModuleFromBswmdPicker.css';
+import {
+  borderStrong,
+  brand,
+  btn,
+  btnIcon,
+  btnPrimary,
+  input,
+  modalFooter,
+  modalHeader,
+  modalPanelWide,
+  modalScrim,
+  sectionTitle,
+  surfaceApp,
+  textPrimary,
+  textSecondary,
+  zIndex,
+} from '../styles/classes.js';
 
 interface Props {
   readonly open: boolean;
@@ -235,28 +250,28 @@ export function ModuleFromBswmdPicker({
 
   return createPortal(
     <div
-      className="mfbp-overlay"
+      className={`${modalScrim} ${zIndex.modalPicker}`}
       data-testid="mfbp-overlay"
       onClick={handleBackdropClick}
       onKeyDown={handleOverlayKeyDown}
     >
       <div
-        className="mfbp-dialog"
+        className={`${modalPanelWide} ${textPrimary}`}
         role="dialog"
         aria-modal="true"
         aria-label={t(locale, 'ecuc.fromBswmd.menu')}
         onClick={handleDialogClick}
       >
-        <div className="mfbp-header">
+        <div className={modalHeader}>
           <div>
-            <h2 className="mfbp-title">{t(locale, 'ecuc.fromBswmd.menu')}</h2>
-            <div className="mfbp-subtitle">
+            <h2 className="m-0 text-base font-semibold">{t(locale, 'ecuc.fromBswmd.menu')}</h2>
+            <div className={`mt-1 break-all font-mono text-xs ${textSecondary}`}>
               {t(locale, 'ecuc.fromBswmd.willCreate')} → <code>{projectDir}/</code>
             </div>
           </div>
           <button
             type="button"
-            className="mfbp-close"
+            className={btnIcon}
             data-testid="mfbp-close"
             aria-label="close"
             onClick={onClose}
@@ -264,11 +279,13 @@ export function ModuleFromBswmdPicker({
             ×
           </button>
         </div>
-        <div className="mfbp-body">
-          <div className="mfbp-left">
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <div
+            className={`flex w-[380px] shrink-0 flex-col gap-2.5 overflow-y-auto border-r border-slate-300 p-3.5 ${surfaceApp}`}
+          >
             <input
               type="search"
-              className="mfbp-filter"
+              className={`${input} w-full`}
               data-testid="mfbp-filter"
               placeholder={t(locale, 'ecuc.fromBswmd.filter')}
               value={filter}
@@ -276,7 +293,7 @@ export function ModuleFromBswmdPicker({
               autoComplete="off"
               spellCheck={false}
             />
-            <div className="mfbp-groups">
+            <div className="flex flex-col gap-2">
               {bswmdPaths.map((bp, idx) => {
                 const schema = bswmdSchemas[idx];
                 if (schema === undefined) return null;
@@ -290,30 +307,46 @@ export function ModuleFromBswmdPicker({
                 );
                 if (visible.length === 0 && lowerFilter !== '') return null;
                 return (
-                  <details key={bp} className="mfbp-group" open>
-                    <summary className="mfbp-group-header">
-                      <span className="mfbp-group-filename">{bp.split(/[\\/]/).pop() ?? bp}</span>
-                      <span className="mfbp-group-count">
+                  <details
+                    key={bp}
+                    className={`group overflow-hidden rounded-md border ${borderStrong}`}
+                    open
+                  >
+                    <summary className="flex cursor-pointer list-none select-none items-center gap-1.5 bg-slate-100 px-3 py-2 text-xs font-medium [&::-webkit-details-marker]:hidden">
+                      <span
+                        className={`text-[10px] transition-transform group-open:rotate-90 ${textSecondary}`}
+                      >
+                        ▶
+                      </span>
+                      <span className="flex-1 truncate font-mono text-xs">
+                        {bp.split(/[\\/]/).pop() ?? bp}
+                      </span>
+                      <span className={`font-mono text-[10px] ${textSecondary}`}>
                         {visible.length}/{activeModules.length}
                       </span>
                     </summary>
-                    <ul className="mfbp-rows">
+                    <ul className="m-0 list-none py-1">
                       {visible.map((m) => {
                         const p: PickedModule = { bswmdPath: bp, moduleShortName: m.shortName };
                         const key = pickKey(p);
                         const checked = selected.has(key);
                         return (
-                          <li key={key} className="mfbp-row">
-                            <label className="mfbp-row-label">
+                          <li key={key}>
+                            <label className="flex cursor-pointer items-center gap-2 py-1.5 pl-6 pr-3 text-xs hover:bg-slate-100">
                               <input
                                 type="checkbox"
+                                className="m-0 cursor-pointer accent-blue-600"
                                 aria-label={m.shortName}
                                 data-testid={`mfbp-row-${m.shortName}`}
                                 checked={checked}
                                 onChange={(e) => handleToggle(p, e.target.checked)}
                               />
-                              <span className="mfbp-row-name">{m.shortName}</span>
-                              <span className="mfbp-row-path">{m.path}</span>
+                              <span className="font-mono font-medium">{m.shortName}</span>
+                              <span
+                                className={`ml-1 flex-1 truncate font-mono text-[10px] ${textSecondary}`}
+                              >
+                                {m.path}
+                              </span>
                             </label>
                           </li>
                         );
@@ -324,50 +357,57 @@ export function ModuleFromBswmdPicker({
               })}
             </div>
           </div>
-          <div className="mfbp-right">
-            <div className="mfbp-summary">
-              <strong>
+          <div className="min-w-0 flex-1 overflow-y-auto px-5 py-3.5">
+            <div className="mb-3 text-xs">
+              <strong className="font-semibold">
                 {t(locale, 'ecuc.fromBswmd.selectedCount', { count: selectedPicks.length })}
               </strong>
             </div>
             {hasCollision && (
-              <div className="mfbp-collision" data-testid="mfbp-collision">
-                <span className="mfbp-collision-icon">⚠</span>
+              <div
+                className="mb-3 flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800"
+                data-testid="mfbp-collision"
+              >
+                <span className="text-sm">⚠</span>
                 <span>{t(locale, 'ecuc.fromBswmd.collisionWarn')}</span>
               </div>
             )}
             {selectedPicks.length > 0 && (
               <>
-                <p className="mfbp-output-hint" data-testid="ecuc-output-dir-hint">
+                <p
+                  className={`m-0 mb-1.5 font-mono text-[11px] italic ${textSecondary}`}
+                  data-testid="ecuc-output-dir-hint"
+                >
                   {t(locale, 'ecuc.fromBswmd.outputDir', { dir: 'ecuc' })}
                 </p>
-                <h3 className="mfbp-section-title">{t(locale, 'ecuc.fromBswmd.willCreate')}</h3>
-                <ul className="mfbp-files" data-testid="mfbp-files">
+                <h3 className={`m-0 mb-1.5 ${sectionTitle}`}>
+                  {t(locale, 'ecuc.fromBswmd.willCreate')}
+                </h3>
+                <ul
+                  className={`mb-3 list-none rounded-md border ${borderStrong} bg-slate-50 px-3 py-2.5 font-mono text-xs leading-relaxed ${brand}`}
+                  data-testid="mfbp-files"
+                >
                   {selectedPicks.map((p) => (
                     <li key={pickKey(p)}>
-                      <code>{collisionMap.get(pickKey(p))}</code>
+                      <code className="break-all">{collisionMap.get(pickKey(p))}</code>
                     </li>
                   ))}
                 </ul>
-                <div className="mfbp-target">
-                  {t(locale, 'ecuc.fromBswmd.targetDir')}: <code>{projectDir}/</code>
+                <div className={`font-mono text-[11px] ${textSecondary}`}>
+                  {t(locale, 'ecuc.fromBswmd.targetDir')}:{' '}
+                  <code className={textPrimary}>{projectDir}/</code>
                 </div>
               </>
             )}
           </div>
         </div>
-        <div className="mfbp-footer">
-          <button
-            type="button"
-            className="mfbp-btn mfbp-btn-cancel"
-            data-testid="mfbp-cancel"
-            onClick={onClose}
-          >
+        <div className={modalFooter}>
+          <button type="button" className={btn} data-testid="mfbp-cancel" onClick={onClose}>
             {t(locale, 'common.cancel')}
           </button>
           <button
             type="button"
-            className="mfbp-btn mfbp-btn-confirm"
+            className={btnPrimary}
             data-testid="mfbp-confirm"
             disabled={selectedPicks.length === 0}
             onClick={handleConfirm}

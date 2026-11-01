@@ -36,13 +36,17 @@ describe('Logo', () => {
   it('uses default class "app-logo" when no className prop is provided', () => {
     render(<Logo />);
     const host = screen.getByTestId('app-logo');
-    expect(host.className).toBe('app-logo');
+    expect(host).toHaveClass('app-logo');
   });
 
   it('overrides host class when className prop is supplied', () => {
     render(<Logo className="custom-logo-class" />);
     const host = screen.getByTestId('app-logo');
-    expect(host.className).toBe('custom-logo-class');
+    expect(host.className).toContain('custom-logo-class');
+    // Task 20 审查：`className` 是覆盖语义（`className ?? 'app-logo'`），
+    // 不是追加。只断言 toContain 会让「默认类名残留」也通过，
+    // 补上排他性断言钉住覆盖行为。
+    expect(host).not.toHaveClass('app-logo');
   });
 
   it('renders the Catppuccin Mocha Blue background rect (#89b4fa)', () => {

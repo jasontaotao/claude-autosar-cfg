@@ -185,7 +185,7 @@ describe('NewProjectDialog (Sprint 12 #3 Task 1)', () => {
     // P2 (spec §4.2) — error surfaces on blur, not while typing.
     fireEvent.blur(nameInput);
     expect(screen.getByTestId('npd-name-error')).toBeInTheDocument();
-    expect(nameInput.className).toMatch(/error/);
+    expect(nameInput).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByTestId('npd-create')).toBeDisabled();
   });
 
@@ -384,7 +384,7 @@ describe('NewProjectDialog (Sprint 13+ Stage 3.3 — TemplateCard row)', () => {
       expect(screen.getByTestId('tpl-card-empty')).toBeInTheDocument();
     });
     fireEvent.click(screen.getByTestId('tpl-card-empty'));
-    expect(screen.getByTestId('tpl-card-empty').className).toMatch(/tpl-card--selected/);
+    expect(screen.getByTestId('tpl-card-empty')).toHaveAttribute('aria-pressed', 'true');
     // Stage 3.3: the card selection is purely visual. The Create
     // button is still the single source of truth for submission.
     expect(onSubmit).not.toHaveBeenCalled();
@@ -398,7 +398,7 @@ describe('NewProjectDialog (Sprint 13+ Stage 3.3 — TemplateCard row)', () => {
       expect(screen.getByTestId('tpl-card-empty')).toBeInTheDocument();
     });
     fireEvent.click(screen.getByTestId('tpl-card-empty'));
-    expect(screen.getByTestId('tpl-card-empty').className).toMatch(/tpl-card--selected/);
+    expect(screen.getByTestId('tpl-card-empty')).toHaveAttribute('aria-pressed', 'true');
 
     // Close + reopen.
     setOpen(false);
@@ -406,7 +406,7 @@ describe('NewProjectDialog (Sprint 13+ Stage 3.3 — TemplateCard row)', () => {
     setOpen(true);
     rerender(<NewProjectDialog onSubmit={() => undefined} />);
     await waitFor(() => {
-      expect(screen.getByTestId('tpl-card-empty').className).not.toMatch(/tpl-card--selected/);
+      expect(screen.getByTestId('tpl-card-empty')).toHaveAttribute('aria-pressed', 'false');
     });
   });
 

@@ -6,6 +6,8 @@
 import type { ParamValue } from '@core/arxml/types';
 
 import { useArxmlStore } from '../../../store/useArxmlStore';
+import { editorInputMono } from '../../../styles/classes.js';
+import { typeBadgeClass } from '../modes.js';
 
 interface Props {
   readonly paramKey: string;
@@ -24,7 +26,7 @@ export function ReferenceEditor({ paramKey, value, containerPath }: Props): JSX.
         value={value.value}
         aria-label={`${paramKey} reference path`}
         placeholder="/AR-PACKAGE/Module/Container/Target"
-        className="flex-1 rounded border border-slate-300 px-2 py-1 font-mono text-xs text-slate-900"
+        className={`${editorInputMono} flex-1`}
         onChange={(e) =>
           updateParam(containerPath, paramKey, {
             type: 'reference',
@@ -39,7 +41,12 @@ export function ReferenceEditor({ paramKey, value, containerPath }: Props): JSX.
           })
         }
       />
-      <span className="rounded bg-purple-600 px-2 py-0.5 text-xs text-white">REF</span>
+      {/* 尺寸与配色复用类型徽标：`typeBadgeClass('reference')` 就是
+          `bg-purple-600 text-white`，与类型列里的 reference 徽标逐色相同。
+          原先这里内联写死同一组色值 —— 改一处漏一处的风险，直接引用。 */}
+      <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs ${typeBadgeClass('reference')}`}>
+        REF
+      </span>
     </div>
   );
 }

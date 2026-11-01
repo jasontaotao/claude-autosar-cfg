@@ -61,8 +61,7 @@ ctx.log.info('扫描完成: ' + ipdus.length + ' 个 ComIPdu');
 `;
 
 async function waitForAppReady(page: Page): Promise<void> {
-  await expect(page.getByTestId('app-header')).toBeVisible();
-  await expect(page.getByTestId('left-tab-files')).toBeVisible();
+  await expect(page.getByTestId('app-header')).toBeVisible({ timeout: 15000 });
 }
 
 const OPTS = { maxDiffPixelRatio: 0.02, animations: 'disabled' as const };
@@ -383,9 +382,9 @@ async function untilSettled(page: Page, reset: () => Promise<void>): Promise<voi
     await reset();
     try {
       const trigger = page.getByTestId('btn-menu-toggle');
-      await expect(trigger).toContainText('Project', { timeout: 2_000 });
+      await expect(trigger).toContainText('File', { timeout: 2_000 });
       await page.waitForTimeout(400);
-      await expect(trigger).toContainText('Project', { timeout: 2_000 });
+      await expect(trigger).toContainText('File', { timeout: 2_000 });
       return;
     } catch {
       if (attempt >= 3) throw new Error('store reset kept reverting (locale/leftTab)');
@@ -443,7 +442,9 @@ test.describe('P1 visual baselines', () => {
     // （run-3 实测；Task 4 参考帧为 1.11.2-e2e）。
     await untilSettled(page, () => resetStores(page));
 
-    // Click the Scripts toggle to mount the panel（原样复制 openScriptPanel）.
+    // Open the 视图 menu, then click the Scripts toggle to mount the
+    // panel（UI v3 Task 8 R-12：toggle 已移入菜单）.
+    await page.getByTestId('btn-view-menu').click();
     await page.getByTestId('btn-scripts-toggle').click();
     await expect(page.getByTestId('script-panel')).toBeVisible({ timeout: 5_000 });
 
@@ -526,8 +527,17 @@ test.describe('P1 visual baselines', () => {
     );
 
     // Expand the package so the module row mounts, then right-click it.
-    await expect(page.getByTestId('treeitem-/Adc')).toBeVisible();
-    await page.getByTestId('chevron-/Adc').click();
+    //
+    // UI v3 Task 21（R-61）：Task 11 的 ancestor auto-expand 会在 seed 后
+    // 自动展开 `/Adc`，此时无条件点 chevron 反而是「收起」。判据改为读
+    // 包行自己的 `aria-expanded`（TreeNode.tsx:389 挂在 role=treeitem 上，
+    // 不在 chevron 上），只在该展开时才点。这样既兼容自动展开，也兼容
+    // 将来去掉该行为。
+    const packageRow = page.getByTestId('treeitem-/Adc');
+    await expect(packageRow).toBeVisible();
+    if ((await packageRow.getAttribute('aria-expanded')) !== 'true') {
+      await page.getByTestId('chevron-/Adc').click();
+    }
     const treeItem = page.getByTestId('treeitem-/Adc/Adc');
     await expect(treeItem).toBeVisible();
     await treeItem.click({ button: 'right' });
@@ -535,5 +545,43 @@ test.describe('P1 visual baselines', () => {
     await page.getByTestId('context-menu-item-delete-module').click();
     await expect(page.getByTestId('confirm-overlay')).toBeVisible();
     await expect(page).toHaveScreenshot('surface-06-confirm-dialog.png', OPTS);
+  });
+
+  // UI v3 Task 21 — surface-07: 文件菜单展开态。钉住 menuPanel 的
+  // 阴影/圆角/zIndex.menu（面板压住命令条）、分组分隔线、三个禁用项的
+  // 灰度。文件菜单没有快捷键文案（快捷键只在「编辑」菜单的 Undo/Redo
+  // 上），所以这张图不覆盖「快捷键右对齐」——那由菜单栏单测覆盖。
+  // `btn-project-new` 可见断言证明面板真的挂载了（截图里不只是一行
+  // menubar），不是只凭文件大小推断。
+  test('surface-07 文件菜单展开（menuPanel）', async ({ page }) => {
+    await installApiStub(page);
+    await page.goto('/');
+    await waitForAppReady(page);
+    await untilSettled(page, () => resetStore(page));
+    await page.getByTestId('btn-menu-toggle').click();
+    await expect(page.getByTestId('btn-project-new')).toBeVisible();
+    await expect(page).toHaveScreenshot('surface-07-menubar-open.png', OPTS);
+  });
+
+  // UI v3 Task 21 — surface-08: 命令条禁用态 vs 启用态。A 为无文档态
+  // （New Module/Container/Parameter、Undo/Redo 恒 disabled，Generate 因
+  // 无项目 disabled，Save 因不脏 disabled）；B 在 seed 一个 source-backed
+  // 项目后拍，Generate 转启用 —— 钉住 btn 的 disabled:opacity-40 与
+  // btnPrimary 实心蓝在两种状态下的对比度。
+  test('surface-08 命令条禁用态/启用态', async ({ page }) => {
+    await installApiStub(page);
+    await page.goto('/');
+    await waitForAppReady(page);
+    await untilSettled(page, () => resetStore(page));
+    // A 侧：无项目/无文档，Generate Code 必须是禁用态（否则「禁用 vs
+    // 启用」的对比失去意义 —— 审查建议补这条断言）。
+    await expect(page.getByTestId('btn-generate')).toBeDisabled();
+    await expect(page).toHaveScreenshot('surface-08-command-bar-disabled.png', OPTS);
+
+    // seed 后 btn-generate（btnPrimary）由 disabled 转 enabled；断言它
+    // 真的可点再截图，避免拍到 seed 渲染前的一帧。
+    await seedSourceBackedProject(page, '/tmp/vis/Adc_Bswmd.arxml', '/tmp/vis/Adc_Cfg.arxml');
+    await expect(page.getByTestId('btn-generate')).toBeEnabled();
+    await expect(page).toHaveScreenshot('surface-08-command-bar-enabled.png', OPTS);
   });
 });

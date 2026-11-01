@@ -17,6 +17,22 @@ import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 
 import { t, type MessageKey } from '@shared/i18n/index.js';
 
+import {
+  borderSubtle,
+  btnIcon,
+  focusOutline,
+  focusRing,
+  input,
+  modalBody,
+  modalHeader,
+  modalPanelWide,
+  modalScrim,
+  sectionTitle,
+  textMuted,
+  textPrimary,
+  zIndex,
+} from '../styles/classes.js';
+
 import type { CommandCategory } from './ShortcutRegistry.js';
 
 export interface CheatSheetEntry {
@@ -85,7 +101,7 @@ export function CheatSheet({
 
   return (
     <div
-      className="cheat-sheet-overlay"
+      className={`${modalScrim} ${zIndex.cheatSheet}`}
       role="dialog"
       aria-modal="true"
       aria-label={t(locale, 'cheatSheet.title')}
@@ -94,12 +110,12 @@ export function CheatSheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="cheat-sheet-panel">
-        <header className="cheat-sheet-header">
-          <h2 className="cheat-sheet-title">{t(locale, 'cheatSheet.title')}</h2>
+      <div className={`${modalPanelWide} ${textPrimary}`}>
+        <header className={modalHeader}>
+          <h2 className="m-0 text-lg font-semibold">{t(locale, 'cheatSheet.title')}</h2>
           <button
             type="button"
-            className="cheat-sheet-close"
+            className={btnIcon}
             onClick={onClose}
             aria-label={t(locale, 'cheatSheet.closeAria')}
             data-testid="cheat-sheet-close"
@@ -110,34 +126,39 @@ export function CheatSheet({
         <input
           ref={inputRef}
           type="text"
-          className="cheat-sheet-search"
+          className={`${input} ${focusRing} mx-4 my-3`}
           placeholder={t(locale, 'cheatSheet.searchPlaceholder')}
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
           data-testid="cheat-sheet-search"
         />
-        <div className="cheat-sheet-body">
+        <div className={modalBody}>
           {filtered.length === 0 ? (
-            <p className="cheat-sheet-empty">{t(locale, 'commandPalette.noResults')}</p>
+            <p className={`p-6 text-center ${textMuted}`}>
+              {t(locale, 'commandPalette.noResults')}
+            </p>
           ) : (
             filtered.map((section) => (
               <section
                 key={section.category}
-                className="cheat-sheet-section"
+                className="mt-3"
                 aria-labelledby={`cheat-sheet-${section.category}`}
               >
-                <h3 id={`cheat-sheet-${section.category}`} className="cheat-sheet-section-title">
+                <h3
+                  id={`cheat-sheet-${section.category}`}
+                  className={`${sectionTitle} mb-1.5 border-b ${borderSubtle} pb-1`}
+                >
                   {t(locale, section.categoryLabelKey)}
                 </h3>
-                <ul className="cheat-sheet-list">
+                <ul className="m-0 list-none p-0">
                   {section.items.map((item) => (
                     <li
                       key={item.commandId}
-                      className="cheat-sheet-item"
+                      className={`flex items-center justify-between px-1 py-1.5 ${focusOutline}`}
                       data-testid={`cheat-sheet-item-${item.commandId}`}
                     >
-                      <span className="cheat-sheet-item-label">{item.label}</span>
-                      <span className="cheat-sheet-item-bindings">
+                      <span className="flex-1">{item.label}</span>
+                      <span className={`font-mono text-xs ${textMuted}`}>
                         {item.bindingsDisplay.join(' / ')}
                       </span>
                     </li>

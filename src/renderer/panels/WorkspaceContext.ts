@@ -8,6 +8,10 @@ export interface WorkspaceContextValue {
   // LeftPanel
   readonly handleAddEcucFromBswmd: (bswmdPath: string) => void;
   readonly handleContextMenu: (...args: unknown[]) => void;
+  // Task 12 — tree F2 / Delete keyboard entry points (same flows as
+  // the right-click ContextMenu).
+  readonly handleRenameRequest: (path: string) => void;
+  readonly handleDeleteRequest: (path: string) => void;
   // ParamEditor
   readonly openProjectFromDialog: () => void;
   readonly newProject: () => void;

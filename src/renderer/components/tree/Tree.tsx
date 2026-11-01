@@ -34,6 +34,13 @@ import {
   findChildContainerDef,
   resolveModuleAndParentContainer,
 } from '../../store/helpers/bswmdLookup.js';
+import {
+  borderSubtle,
+  surfaceApp,
+  textMuted,
+  textPrimary,
+  textSecondary,
+} from '../../styles/classes.js';
 
 import { CollectionHeader } from './CollectionHeader.js';
 import { KindIndicator } from './KindIndicator.js';
@@ -97,10 +104,19 @@ interface TreeProps {
   // two-arg callers keep working because the parameter is unused
   // when the host doesn't need it.
   readonly onContextMenu?: (path: string, kind: TreeKind, e: ReactMouseEvent) => void;
+  /** Task 11 — forwarded to every TreeNode; F2 asks the host to start a rename. */
+  readonly onRenameRequest?: (path: string) => void;
+  /** Task 11 — forwarded to every TreeNode; Delete asks the host to start a delete. */
+  readonly onDeleteRequest?: (path: string) => void;
 }
 
 /** Public component — top-level container. */
-export function Tree({ store, onContextMenu }: TreeProps): JSX.Element {
+export function Tree({
+  store,
+  onContextMenu,
+  onRenameRequest,
+  onDeleteRequest,
+}: TreeProps): JSX.Element {
   // We do NOT use the store via a React hook to avoid coupling the
   // file to a specific store implementation (Zustand, custom, etc.).
   // Instead, subscribe via store.subscribe and store local mirror.
@@ -112,6 +128,9 @@ export function Tree({ store, onContextMenu }: TreeProps): JSX.Element {
   const initialDisplay = initialState.displayDoc ?? initialState.doc;
   const [doc, setDoc] = useState<ArxmlDocument | null>(initialDisplay);
   const [selectedPath, setSelectedPath] = useState<string | null>(initialState.selectedPath);
+  // Task 11 — seed with the mount-time selection so the ancestor-expand
+  // effect below treats the initial render as "no change" (see comment).
+  const prevSelectedPath = useRef<string | null>(initialState.selectedPath);
   const [locale, setLocale] = useState<Locale>(initialState.locale);
   // S4 (v1.7.2) — mirror `bswmdSchemas` so a BSWMD add/remove flips
   // the placeholder set. The slice field is optional on legacy
@@ -151,13 +170,44 @@ export function Tree({ store, onContextMenu }: TreeProps): JSX.Element {
     });
   };
 
+  // Task 11 — whenever the selection CHANGES, make sure every ancestor of
+  // the selected path is expanded so the selected node is visible. We
+  // deliberately skip the initial render (ref seeded with the initial
+  // selectedPath): the tree's historic default is "only top-level
+  // packages expanded", and expanding at mount would silently flip that.
+  // The set only ever GROWS here (never collapses) so a programmatic
+  // selection does not undo branches the user opened manually.
+  useEffect(() => {
+    const previous = prevSelectedPath.current;
+    prevSelectedPath.current = selectedPath;
+    if (selectedPath === null || previous === selectedPath) return;
+    const ancestors = ancestorPathsOf(selectedPath);
+    if (ancestors.length === 0) return;
+    setExpanded((prev) => {
+      let changed = false;
+      const next = new Set(prev);
+      for (const ancestor of ancestors) {
+        if (!next.has(ancestor)) {
+          next.add(ancestor);
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [selectedPath]);
+
   if (doc === null) {
     return (
       // v1.48.0 MINOR T2 -- aria-live="polite" + role="status" for
       // first-time screen reader announcement (WCAG 4.1.3). The empty
       // aside is informational, not an alert; role="status" + polite
       // live region is the correct pairing.
-      <aside className="tree empty" data-testid="tree-empty" role="status" aria-live="polite">
+      <aside
+        className={`tree empty min-h-0 flex-1 overflow-y-auto p-6 text-sm italic ${surfaceApp} ${textMuted}`}
+        data-testid="tree-empty"
+        role="status"
+        aria-live="polite"
+      >
         {/* Sprint 11 Phase 1 (Option A) — tree-specific empty hint so the
             wording matches the action button name (Open ARXML) without
             having to alias arxmlPanel.empty. */}
@@ -166,10 +216,12 @@ export function Tree({ store, onContextMenu }: TreeProps): JSX.Element {
     );
   }
 
+  // min-h-[80px]：旧 LeftPanel.css 的 `.left-panel-tree > .tree { min-height: 80px }`。
+  // 父级是 grid 行（auto 1fr auto）且 min-h-0，没有这个下限时树在矮窗口里会被压成 0 高。
   return (
-    <div className="tree-shell">
+    <div className="flex h-full min-h-[80px] flex-col">
       <aside
-        className="tree"
+        className={`tree min-h-0 flex-1 overflow-y-auto p-1 ${surfaceApp} ${textPrimary}`}
         role="tree"
         aria-label={t(locale, 'tree.elementAria', { kind: 'ARXML', name: 'structure' })}
         data-testid="tree-root"
@@ -196,6 +248,8 @@ export function Tree({ store, onContextMenu }: TreeProps): JSX.Element {
               selectedPath,
               store,
               onContextMenu,
+              onRenameRequest,
+              onDeleteRequest,
               bswmdSchemas,
               locale,
             );
@@ -209,6 +263,8 @@ export function Tree({ store, onContextMenu }: TreeProps): JSX.Element {
               selectedPath,
               store,
               onContextMenu,
+              onRenameRequest,
+              onDeleteRequest,
               bswmdSchemas,
               locale,
             ),
@@ -241,6 +297,8 @@ function renderPackage(
   selectedPath: string | null,
   store: ArxmlStoreApi,
   onContextMenu: ((path: string, kind: TreeKind, e: ReactMouseEvent) => void) | undefined,
+  onRenameRequest: ((path: string) => void) | undefined,
+  onDeleteRequest: ((path: string) => void) | undefined,
   bswmdSchemas: readonly BswmdDocument[],
   locale: Locale,
 ): JSX.Element {
@@ -267,6 +325,9 @@ function renderPackage(
       onToggle={toggle}
       onSelect={(p) => store.getState().select(p)}
       onContextMenu={onContextMenu}
+      locale={locale}
+      onRenameRequest={onRenameRequest}
+      onDeleteRequest={onDeleteRequest}
     >
       {hasSubPackages &&
         pkg.packages!.map((sp) =>
@@ -291,6 +352,8 @@ function renderPackage(
                 selectedPath,
                 store,
                 onContextMenu,
+                onRenameRequest,
+                onDeleteRequest,
                 bswmdSchemas,
                 locale,
               )
@@ -302,6 +365,8 @@ function renderPackage(
                 selectedPath,
                 store,
                 onContextMenu,
+                onRenameRequest,
+                onDeleteRequest,
                 bswmdSchemas,
                 locale,
               ),
@@ -316,6 +381,8 @@ function renderPackage(
           selectedPath,
           store,
           onContextMenu,
+          onRenameRequest,
+          onDeleteRequest,
           bswmdSchemas,
           locale,
         )}
@@ -345,6 +412,8 @@ function renderChildren(
   selectedPath: string | null,
   store: ArxmlStoreApi,
   onContextMenu: ((path: string, kind: TreeKind, e: ReactMouseEvent) => void) | undefined,
+  onRenameRequest: ((path: string) => void) | undefined,
+  onDeleteRequest: ((path: string) => void) | undefined,
   bswmdSchemas: readonly BswmdDocument[],
   locale: Locale,
 ): JSX.Element[] {
@@ -425,6 +494,9 @@ function renderChildren(
         onToggle={toggle}
         onSelect={(p) => store.getState().select(p)}
         onContextMenu={onContextMenu}
+        locale={locale}
+        onRenameRequest={onRenameRequest}
+        onDeleteRequest={onDeleteRequest}
       >
         {(el.kind === 'module' || el.kind === 'container') &&
           renderChildren(
@@ -436,6 +508,8 @@ function renderChildren(
             selectedPath,
             store,
             onContextMenu,
+            onRenameRequest,
+            onDeleteRequest,
             bswmdSchemas,
             locale,
           )}
@@ -506,6 +580,9 @@ function renderChildren(
               onToggle={toggle}
               onSelect={(p) => store.getState().select(p)}
               onContextMenu={onContextMenu}
+              locale={locale}
+              onRenameRequest={onRenameRequest}
+              onDeleteRequest={onDeleteRequest}
             >
               {(el.kind === 'module' || el.kind === 'container') &&
                 renderChildren(
@@ -517,6 +594,8 @@ function renderChildren(
                   selectedPath,
                   store,
                   onContextMenu,
+                  onRenameRequest,
+                  onDeleteRequest,
                   bswmdSchemas,
                   locale,
                 )}
@@ -550,7 +629,10 @@ function renderChildren(
           depth={depth}
         />
         {isExpanded ? (
-          <div className="tree-collection-children" data-testid={`collection-children-${baseName}`}>
+          <div
+            className={`ml-4 border-l border-dashed pl-1 ${borderSubtle}`}
+            data-testid={`collection-children-${baseName}`}
+          >
             {collectionChildren}
           </div>
         ) : null}
@@ -616,15 +698,33 @@ function treeKindLabelKey(
 function TreeLegend({ locale }: { readonly locale: Locale }): JSX.Element {
   const kinds = ['module', 'container', 'reference', 'collection'] as const;
   return (
-    <footer className="tree-legend" aria-label={t(locale, 'tree.legend.label')}>
+    <footer
+      className={`flex items-center gap-2.5 border-t px-1.5 py-1 text-[10px] leading-none ${borderSubtle} ${surfaceApp} ${textSecondary}`}
+      aria-label={t(locale, 'tree.legend.label')}
+    >
       {kinds.map((kind) => (
-        <span key={kind} className="tree-legend-item">
+        <span key={kind} className="inline-flex items-center gap-[3px] whitespace-nowrap">
           <KindIndicator kind={kind} label={t(locale, treeKindLabelKey(kind))} />
           <span>{t(locale, treeKindLabelKey(kind))}</span>
         </span>
       ))}
     </footer>
   );
+}
+
+/**
+ * Task 11 — every ancestor of a value-tree path, outermost first.
+ * `/A/B/C` → `/A`, `/A/B`. Synthetic collection keys are ignored (they
+ * are not real tree nodes and have no ancestors to expand).
+ */
+function ancestorPathsOf(path: string): string[] {
+  if (path.startsWith('collection:') || !path.startsWith('/')) return [];
+  const parts = path.split('/').filter((part) => part.length > 0);
+  const ancestors: string[] = [];
+  for (let i = 1; i < parts.length; i++) {
+    ancestors.push('/' + parts.slice(0, i).join('/'));
+  }
+  return ancestors;
 }
 
 /**

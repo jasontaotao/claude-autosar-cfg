@@ -37,7 +37,8 @@ import type {
   DbcImportError,
 } from '@shared/types/dbc-import';
 
-import './DbcImportWizard.css';
+import { shadow, surfacePanel, textPrimary, zIndex } from '../../styles/classes.js';
+
 import { ApplyStep } from './steps/ApplyStep';
 import { MappingPolicyStep } from './steps/MappingPolicyStep';
 import { PreviewDecisionsStep, sortRowsByModulePath } from './steps/PreviewDecisionsStep';
@@ -411,7 +412,7 @@ export function DbcImportWizard({
 
   return (
     <div
-      className="dbc-wizard-backdrop"
+      className={`fixed inset-0 ${zIndex.confirm} flex items-center justify-center bg-black/50`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="dbc-wizard-title"
@@ -419,19 +420,23 @@ export function DbcImportWizard({
       onClick={busy ? undefined : onClose}
     >
       <div
-        className="dbc-wizard-modal"
+        className={`${surfacePanel} ${textPrimary} ${shadow.lg} flex h-[min(85vh,800px)] w-[min(90vw,1100px)] flex-col overflow-hidden rounded-lg p-6`}
         onClick={(e): void => {
           e.stopPropagation();
         }}
       >
-        <header className="dbc-wizard-header">
-          <h2 id="dbc-wizard-title" className="dbc-wizard-title" data-testid="dbc-wizard-title">
+        <header className="mb-4 flex items-center justify-between">
+          <h2
+            id="dbc-wizard-title"
+            className={`m-0 text-lg font-semibold ${textPrimary}`}
+            data-testid="dbc-wizard-title"
+          >
             {t(locale, 'dbc.import.wizard.title')}
           </h2>
           <button
             ref={closeButtonRef}
             type="button"
-            className="dbc-wizard-close"
+            className="cursor-pointer border-none bg-transparent px-2 text-2xl leading-none text-slate-900 hover:text-rose-500 disabled:cursor-not-allowed disabled:opacity-40"
             onClick={onClose}
             disabled={busy}
             aria-label={t(locale, 'dbc.import.close')}
@@ -442,7 +447,11 @@ export function DbcImportWizard({
         </header>
 
         {state.error !== undefined && (
-          <div className="dbc-wizard-error" role="alert" data-testid="dbc-wizard-error">
+          <div
+            className="rounded-md bg-rose-500/[0.14] px-[0.7rem] py-[0.6rem] text-sm text-slate-900"
+            role="alert"
+            data-testid="dbc-wizard-error"
+          >
             {errorMessage(locale, state.error)}
           </div>
         )}

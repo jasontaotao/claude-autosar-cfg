@@ -77,9 +77,9 @@ export interface ProjectSlice {
   /**
    * Destructive variant of `closeProject` — close the project AND
    * drop the in-memory document set, so the Tree component renders
-   * its `tree-empty` placeholder. Wired to the project-chip ×
-   * button in AppHeader (Sprint X+ — "fix: closing project must
-   * clear the tree"). The original `closeProject` preserves
+   * its `tree-empty` placeholder. Wired to the File menu's
+   * `btn-project-close` item (Sprint X+ — "fix: closing project must
+   * clear the tree"; UI v3 moved it off the now read-only project chip). The original `closeProject` preserves
    * documents for the loose-mode contract and stays unchanged.
    */
   closeProjectAndDiscard: () => void;
@@ -316,10 +316,11 @@ export const createProjectSlice: StateCreator<ArxmlState, [], [], ProjectSlice> 
    * contract is preserved on `closeProject` (the legacy test
    * "preserves documents and dirty state" stays green).
    *
-   * Wired to the project-chip × button in AppHeader (Sprint X+ —
-   * "fix: closing project must clear the tree"). When the project has
-   * unsaved changes, AppHeader gates this behind a Save / Discard /
-   * Cancel confirm dialog before invoking the action.
+   * Wired to the File menu's `btn-project-close` item (Sprint X+ —
+   * "fix: closing project must clear the tree"; UI v3 moved it off the
+   * now read-only project chip). When the project has unsaved changes,
+   * the host gates this behind a Save / Discard / Cancel confirm dialog
+   * before invoking the action.
    */
   closeProjectAndDiscard: () => {
     get().closeProject();

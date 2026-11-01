@@ -38,8 +38,7 @@ import { t } from '@shared/i18n/index.js';
 import type { Locale } from '@shared/i18n/index.js';
 
 import { resolveContainerTarget, useArxmlStore } from '../store/useArxmlStore.js';
-
-import './BswmdPickerDialog.css';
+import { confirmBtn, focusRing, modalScrim, zIndex } from '../styles/classes.js';
 
 export type PickerKind = 'container' | 'parameter' | 'reference';
 
@@ -383,36 +382,48 @@ export function BswmdPickerRoot(): JSX.Element | null {
 
   return createPortal(
     <div
-      className="bspd-overlay"
+      className={`${modalScrim} ${zIndex.cascade}`}
       data-testid="bspd-overlay"
       onClick={handleBackdropClick}
       onKeyDown={handleOverlayKeyDown}
     >
       <div
-        className="bspd-dialog"
+        className="flex max-h-[80vh] w-full min-w-[420px] max-w-[560px] flex-col overflow-hidden rounded-xl border border-slate-300 bg-slate-200 text-slate-900 shadow-lg"
         role="dialog"
         aria-modal="true"
         aria-labelledby="bspd-title"
         onClick={handleDialogClick}
       >
-        <div className="bspd-header">
-          <h2 id="bspd-title" data-testid="bspd-title" className="bspd-title">
+        <div className="border-b border-slate-300 bg-white px-5 py-3.5">
+          <h2
+            id="bspd-title"
+            data-testid="bspd-title"
+            className="m-0 text-base font-semibold text-slate-900"
+          >
             {t(locale, titleKey)}
           </h2>
-          <div className="bspd-parent" data-testid="bspd-parent">
+          <div
+            className="mt-1 break-all font-mono text-xs text-slate-600"
+            data-testid="bspd-parent"
+          >
             {picker.parentPath}
           </div>
         </div>
-        <div className="bspd-body">
+        <div className="flex flex-col gap-2.5 overflow-y-auto px-5 py-3.5">
           {isError && resolution !== null ? (
-            <div className="bspd-error" data-testid="bspd-error">
+            <div
+              className="rounded-md border border-slate-300 bg-white p-3 text-[13px] text-rose-500"
+              data-testid="bspd-error"
+            >
               {errorMessage(locale, resolution.errorKind as MutationError['kind'])}
             </div>
           ) : (
             <>
               <input
                 type="text"
-                className="bspd-search"
+                // 最终审查 #2 — 原先只有 `focus:border-blue-500`（1px 边框变色），
+                // 焦点指示过弱（WCAG 2.4.11 要求最小面积）。补统一焦点环。
+                className={`rounded-md border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-900 outline-none transition-colors focus:border-blue-500 ${focusRing}`}
                 data-testid="bspd-search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -421,19 +432,29 @@ export function BswmdPickerRoot(): JSX.Element | null {
                 spellCheck={false}
               />
               {filtered.length === 0 ? (
-                <div className="bspd-empty" data-testid="bspd-empty">
+                <div
+                  className="p-3 text-center text-[13px] italic text-slate-600"
+                  data-testid="bspd-empty"
+                >
                   {allAtMax
                     ? t(locale, 'mutation.error.multiplicity-exceeded', { current: 0, max: 0 })
                     : t(locale, 'common.cancel')}
                 </div>
               ) : (
-                <ul className="bspd-list" role="listbox">
+                <ul
+                  className="m-0 flex max-h-[320px] list-none flex-col gap-1 overflow-y-auto rounded-md border border-slate-200 bg-white p-1.5"
+                  role="listbox"
+                >
                   {enabledRows.map((a) => (
                     <li
                       key={`enabled-${a.shortName}`}
                       data-testid={`bspd-row-${a.shortName}`}
                       data-shortname={a.shortName}
-                      className={`bspd-row${selectedShortName === a.shortName ? ' bspd-row-selected' : ''}`}
+                      className={`flex cursor-pointer items-center justify-between rounded px-3 py-2 text-[13px] transition-colors hover:bg-slate-200 ${
+                        selectedShortName === a.shortName
+                          ? 'bg-blue-500 font-semibold text-white hover:bg-blue-300'
+                          : ''
+                      }`}
                       onClick={() => handleRowClick(a)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
@@ -445,8 +466,14 @@ export function BswmdPickerRoot(): JSX.Element | null {
                       role="option"
                       aria-selected={selectedShortName === a.shortName}
                     >
-                      <span className="bspd-row-label">{a.shortName}</span>
-                      <span className="bspd-row-mult">{formatMultiplicity(a)}</span>
+                      <span className="break-all font-mono">{a.shortName}</span>
+                      <span
+                        className={`ml-3 whitespace-nowrap font-mono text-[11px] ${
+                          selectedShortName === a.shortName ? 'text-white' : 'text-slate-600'
+                        }`}
+                      >
+                        {formatMultiplicity(a)}
+                      </span>
                     </li>
                   ))}
                   {disabledRows.map((a) => (
@@ -454,7 +481,7 @@ export function BswmdPickerRoot(): JSX.Element | null {
                       key={`disabled-${a.shortName}`}
                       data-testid={`bspd-row-${a.shortName}`}
                       data-shortname={a.shortName}
-                      className="bspd-row bspd-row-disabled"
+                      className="flex cursor-not-allowed items-center justify-between rounded px-3 py-2 text-[13px] italic text-slate-300"
                       aria-disabled="true"
                       title={
                         a.disabledReason === 'at-max'
@@ -467,8 +494,10 @@ export function BswmdPickerRoot(): JSX.Element | null {
                             : 'disabled'
                       }
                     >
-                      <span className="bspd-row-label">{a.shortName}</span>
-                      <span className="bspd-row-mult">{formatMultiplicity(a)}</span>
+                      <span className="break-all font-mono">{a.shortName}</span>
+                      <span className="ml-3 whitespace-nowrap font-mono text-[11px] text-slate-600">
+                        {formatMultiplicity(a)}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -476,10 +505,12 @@ export function BswmdPickerRoot(): JSX.Element | null {
             </>
           )}
         </div>
-        <div className="bspd-footer">
+        {/* 最终审查 #2 — 原先手写 `px-4 py-[7px] text-[13px]`，与 `classes.ts`
+            的 `confirmBtn` 逐字相同却少了 focusRing。改引用常量，焦点环回来。 */}
+        <div className="flex justify-end gap-2 border-t border-slate-300 bg-white px-5 py-3">
           <button
             type="button"
-            className="bspd-btn bspd-btn-cancel"
+            className={`${confirmBtn} border-slate-300 bg-slate-300 font-medium text-slate-900`}
             data-testid="bspd-cancel"
             onClick={handleCancel}
           >
@@ -487,7 +518,7 @@ export function BswmdPickerRoot(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="bspd-btn bspd-btn-done"
+            className={`${confirmBtn} border-emerald-500 bg-emerald-500 font-semibold text-white hover:border-sky-400 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-40`}
             data-testid="bspd-done"
             onClick={handleDone}
             disabled={selectedShortName === null}

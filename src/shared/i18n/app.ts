@@ -50,6 +50,7 @@ export interface AppMessages {
   readonly 'app.project.open': string;
   readonly 'app.project.save': string;
   readonly 'app.project.chipLabel': string;
+  readonly 'app.project.chipAria': string; // {name}
   readonly 'app.project.closeAria': string; // {name}
   readonly 'app.project.saveBlockedDirty': string; // {count}
   readonly 'app.docTab.ariaLoaded': string;
@@ -92,6 +93,43 @@ export interface AppMessages {
   // P3 Dock 工作台 — View menu (spec §5.6)
   readonly 'app.menu.view': string;
   readonly 'app.menu.resetLayout': string;
+  // UI v3 菜单栏（spec §4.1） — 顶栏四项 + 菜单项文案
+  readonly 'menuBar.file': string;
+  readonly 'menuBar.edit': string;
+  readonly 'menuBar.view': string;
+  readonly 'menuBar.help': string;
+  readonly 'menuBar.newProject': string;
+  readonly 'menuBar.openProject': string;
+  readonly 'menuBar.closeProject': string;
+  readonly 'menuBar.save': string;
+  readonly 'menuBar.settings': string;
+  readonly 'menuBar.importExport': string;
+  readonly 'menuBar.undo': string;
+  readonly 'menuBar.redo': string;
+  readonly 'menuBar.toggleDockMode': string;
+  readonly 'menuBar.resetLayout': string;
+  readonly 'menuBar.about': string;
+  // UI v3 命令条（spec §4.2） — 4 个分组小标题 + 高频动词命令
+  // + 3 条前置条件提示（禁用态 title，说明为什么点不动）
+  readonly 'cmdGroup.project': string;
+  readonly 'cmdGroup.definition': string;
+  readonly 'cmdGroup.value': string;
+  readonly 'cmdGroup.generate': string;
+  readonly 'cmd.newModule': string;
+  readonly 'cmd.newContainer': string;
+  readonly 'cmd.newParameter': string;
+  readonly 'cmd.generate': string;
+  readonly 'cmd.newModuleHint': string;
+  readonly 'cmd.newContainerHint': string;
+  readonly 'cmd.newParameterHint': string;
+  // UI v3 复审 I-1：本期未实现的命令（undo/redo/about/导入导出/工作台模式/
+  // 新建模块·容器·参数）以 disabled + title 暴露，不留「点了没反应」的活按钮。
+  readonly 'shell.notImplementedHint': string;
+  // UI v3 面包屑 + 状态栏（spec §4.1）
+  readonly 'breadcrumb.none': string;
+  readonly 'status.ready': string;
+  readonly 'status.validationCount': string; // {n}
+  readonly 'status.noFile': string;
   readonly 'panels.leftPanel': string;
   readonly 'panels.paramEditor': string;
   readonly 'panels.scriptPanel': string;

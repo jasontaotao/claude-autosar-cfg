@@ -19,7 +19,7 @@
 //
 // Seeding strategy: each test drives `useArxmlStore.setState(...)` from
 // `page.evaluate` via a dynamic `import()` of the renderer-side store
-// module through Vite's dev server (`/src/renderer/store/useArxmlStore.ts`).
+// module through Vite's dev server (`/store/useArxmlStore.ts`).
 // The Vite config serves the renderer source root with `@core` + `@shared`
 // aliases, so the same module the React tree already imports is reachable
 // from the test runner without exposing any new test-only API. The store
@@ -47,12 +47,12 @@ import type { Page } from '@playwright/test';
 
 /**
  * Dynamic import path to the renderer store. Vite serves the renderer
- * source tree from `/` (root = `src/renderer`), so the relative path
- * below resolves to `src/renderer/store/useArxmlStore.ts` at the dev
- * server. The `.ts` extension is required — Vite does NOT auto-resolve
- * `import '.../foo'` to `foo.ts` for dynamic imports served over HTTP.
+ * source tree from `/` (root = `src/renderer`), so the URL below is
+ * `/store/useArxmlStore.ts` at the dev server. The `.ts` extension is
+ * required — Vite does NOT auto-resolve `import '.../foo'` to `foo.ts`
+ * for dynamic imports served over HTTP.
  */
-const STORE_MODULE_PATH = '/src/renderer/store/useArxmlStore.ts';
+const STORE_MODULE_PATH = '/store/useArxmlStore.ts';
 
 interface BswmdSeed {
   readonly moduleName: string;
@@ -159,7 +159,9 @@ async function seedProjectWithBswmds(page: Page, opts: SeedOptions): Promise<voi
       const documentPaths: string[] = [];
       for (const d of dependents) {
         documents.push({
-          filePath: d.docPath,
+          // ArxmlDocument 的路径字段是 `path`（不是 filePath）；
+          // findDependentsOfBswmd 用 d.path 列依赖。
+          path: d.docPath,
           packages: [
             {
               shortName: 'Pkg',
@@ -240,13 +242,13 @@ test.describe('S14 — ECUC module selection (E2E)', () => {
       dependents: [],
     });
 
-    // Sanity: project panel renders the BSWMD chip with count 1/1.
-    await expect(page.getByTestId('project-panel-bswmd-chip-0')).toContainText('1/1');
+    // Sanity: project panel renders the BSWMD chip. "active/total" =
+    // 0/1 — no ECUC instance exists yet, one module is declared.
+    await expect(page.getByTestId('project-panel-bswmd-chip-0')).toContainText('0/1');
 
-    // Open the project menu via the inner button (the wrapper has only
-    // mouseEnter handlers — the inner `<button>` toggles on click,
-    // matching the React-testing-library pattern in AppHeader.test.tsx).
-    await page.getByTestId('menu-project-trigger').locator('button').click();
+    // Open the 文件 menu（UI v3 Task 8 R-12：legacy 的
+    // `menu-project-trigger` 容器已移除，触发器就是 `btn-menu-toggle`）。
+    await page.getByTestId('btn-menu-toggle').click();
     await expect(page.getByTestId('btn-ecuc-from-bswmd')).toBeVisible();
 
     // Click the ECUC-from-BSWMD menu item.
@@ -254,9 +256,15 @@ test.describe('S14 — ECUC module selection (E2E)', () => {
     await waitForPicker(page);
 
     // Verify the single BSWMD row appears and check `Can`.
-    await expect(page.getByLabel('Can')).toBeVisible();
-    await page.getByLabel('Can').check();
-    await expect(page.getByLabel('Can')).toBeChecked();
+    // 用 dialog 内的 checkbox role 定位：`getByLabel('Can')` 是子串匹配，
+    // 会把项目面板里 aria-label 含 "Can" 的 BSWMD × 按钮也算进来。
+    const picker = page.getByRole('dialog', {
+      name: /ECUC Module Selection|ECUC模块选择/,
+    });
+    const canCheckbox = picker.getByRole('checkbox', { name: 'Can' });
+    await expect(canCheckbox).toBeVisible();
+    await canCheckbox.check();
+    await expect(canCheckbox).toBeChecked();
 
     // Confirm. The confirm button label is `Create {count} ECUC` in en.
     await expect(page.getByTestId('mfbp-confirm')).toBeEnabled();
@@ -348,12 +356,16 @@ test.describe('S14 — ECUC module selection (E2E)', () => {
       dependents: [],
     });
 
-    await page.getByTestId('menu-project-trigger').locator('button').click();
+    await page.getByTestId('btn-menu-toggle').click();
     await page.getByTestId('btn-ecuc-from-bswmd').click();
     await waitForPicker(page);
 
     // Both BSWMD groups render a `Can` checkbox. Pick both.
-    const checkboxes = page.getByLabel('Can');
+    // 限定在 dialog 内的 checkbox role：getByLabel 的子串匹配会把项目
+    // 面板里 aria-label 含 "Can" 的 BSWMD 行按钮也算进来（2→4）。
+    const checkboxes = page
+      .getByRole('dialog', { name: /ECUC Module Selection|ECUC模块选择/ })
+      .getByRole('checkbox', { name: 'Can' });
     await expect(checkboxes).toHaveCount(2);
     await checkboxes.nth(0).check();
     await checkboxes.nth(1).check();
@@ -393,26 +405,27 @@ test.describe('S14 — ECUC module selection (E2E)', () => {
     await expect(bswmdRemoveBtn).toBeVisible();
     await bswmdRemoveBtn.click();
 
-    // Cascade confirm overlay appears with the localized title + the
-    // dependent file listed.
-    await expect(page.getByTestId('cascade-overlay')).toBeVisible({
+    // Sprint 17 起 BSWMD 删除走 RemoveModuleConfirmDialog（4 选项），
+    // 不再是旧的 CascadeConfirmDialog。覆盖同名流程的最新契约。
+    await expect(page.getByTestId('remove-overlay')).toBeVisible({
       timeout: 5_000,
     });
-    await expect(page.getByTestId('cascade-title')).toContainText(/Can/);
-    await expect(page.getByTestId('cascade-refs')).toBeVisible();
-    await expect(page.getByTestId('cascade-ref-item')).toHaveCount(1);
-    await expect(page.getByTestId('cascade-ref-item').first()).toContainText(
+    await expect(page.getByTestId('remove-title')).toContainText(/Can/);
+    await expect(page.getByTestId('remove-deps')).toBeVisible();
+    await expect(page.getByTestId('remove-dep-item')).toHaveCount(1);
+    await expect(page.getByTestId('remove-dep-item').first()).toContainText(
       '/tmp/e2e-project/Can_Cfg.arxml',
     );
 
-    // 3-option footer: Cancel / Only / Cascade — all visible.
-    await expect(page.getByTestId('cascade-cancel')).toBeVisible();
-    await expect(page.getByTestId('cascade-only')).toBeVisible();
-    await expect(page.getByTestId('cascade-cascade')).toBeVisible();
+    // 4-option footer: Cancel / Only / Cascade / Cascade + unlink.
+    await expect(page.getByTestId('remove-cancel')).toBeVisible();
+    await expect(page.getByTestId('remove-only')).toBeVisible();
+    await expect(page.getByTestId('remove-cascade')).toBeVisible();
+    await expect(page.getByTestId('remove-cascadeAndUnlink')).toBeVisible();
 
     // Dismiss with Cancel so the test ends in a clean state.
-    await page.getByTestId('cascade-cancel').click();
-    await expect(page.getByTestId('cascade-overlay')).not.toBeVisible();
+    await page.getByTestId('remove-cancel').click();
+    await expect(page.getByTestId('remove-overlay')).not.toBeVisible();
   });
 
   // TODO(Sprint-15): enable once E2E env (Electron display server) is
@@ -439,7 +452,7 @@ test.describe('S14 — ECUC module selection (E2E)', () => {
     });
 
     // Open the picker via the project menu.
-    await page.getByTestId('menu-project-trigger').locator('button').click();
+    await page.getByTestId('btn-menu-toggle').click();
     await page.getByTestId('btn-ecuc-from-bswmd').click();
     await waitForPicker(page);
 

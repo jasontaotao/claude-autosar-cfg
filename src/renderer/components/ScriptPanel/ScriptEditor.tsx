@@ -22,6 +22,8 @@ import { oneDark } from '@codemirror/theme-one-dark';
 import { EditorView, keymap, lineNumbers, highlightActiveLine } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 
+import { borderSubtle, editorCanvas } from '../../styles/classes.js';
+
 export interface ScriptEditorProps {
   readonly value: string;
   readonly onChange: (source: string) => void;
@@ -102,8 +104,13 @@ export function ScriptEditor({
   }, [value]);
 
   return (
-    <div className="script-editor-host" data-testid="script-editor">
-      <div ref={hostRef} className="script-editor-mount" />
+    // 宿主底色跟 one-dark 主题（#282c34）一致：CodeMirror 是暗色编辑器，
+    // 放在浅色面板里时宿主必须自带暗底，否则挂载前后会闪一下白。
+    <div
+      className={`flex min-h-0 flex-col overflow-auto border-r ${borderSubtle} ${editorCanvas}`}
+      data-testid="script-editor"
+    >
+      <div ref={hostRef} className="min-h-0 flex-1 overflow-auto" />
     </div>
   );
 }

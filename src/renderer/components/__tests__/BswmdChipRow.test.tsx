@@ -41,10 +41,8 @@ describe('BswmdChipRow (Sprint 13+ Stage 3.4)', () => {
       />,
     );
     const can = screen.getByTestId('bswmd-chip-Can.arxml');
-    expect(can.className).toMatch(/bswmd-chip--selected/);
     expect(can.getAttribute('aria-pressed')).toBe('true');
     const ecuc = screen.getByTestId('bswmd-chip-EcuC.arxml');
-    expect(ecuc.className).not.toMatch(/bswmd-chip--selected/);
     expect(ecuc.getAttribute('aria-pressed')).toBe('false');
   });
 

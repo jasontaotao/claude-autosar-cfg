@@ -25,10 +25,9 @@ import { basename } from '@shared/path';
 // "New Project" / "Open Project" buttons. Those moved to the AppHeader
 // dropdown in Q2-3; if a future feature re-adds them, re-import.
 import { useArxmlStore } from '../store/useArxmlStore';
+import { rowSelected } from '../styles/classes.js';
 
 import { ImportEntry } from './ImportEntry';
-
-import './FileListTab.css';
 
 function FileIcon(): JSX.Element {
   return (
@@ -95,36 +94,47 @@ export function FileListTab(): JSX.Element {
   const isCombinedActive = viewMode === 'combined';
 
   return (
-    <div className="file-list-tab">
+    <div className="h-full min-h-0 overflow-y-auto px-3 py-2">
       {/* Loose mode hint. Sprint 13+ Q2-3: the New Project / Open
           Project buttons used to live here, but the AppHeader already
           surfaces them through its dropdown menu. We keep only a
           short hint pointing the user to the menu so the affordance
           is discoverable without duplicating the action. */}
       {!isProjectOpen && (
-        <div className="file-list-tab-loose" data-testid="file-list-tab-loose-hint">
-          <span className="file-list-tab-loose-text">{t(locale, 'projectPanel.loose.text')}</span>
+        <div
+          className="flex items-center gap-2 border-b border-slate-200 px-3 py-1 text-[11px]"
+          data-testid="file-list-tab-loose-hint"
+        >
+          <span className="flex-1 italic text-slate-500">
+            {t(locale, 'projectPanel.loose.text')}
+          </span>
         </div>
       )}
 
       {/* ARXML documents */}
-      <div className="file-list-tab-group">
-        <div className="file-list-tab-group-title">
+      <div className="mb-2 last:mb-0">
+        <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-600">
           {t(locale, 'projectPanel.arxml.title')}
           {arxmlPaths.length > 0 && (
-            <span className="file-list-tab-count">{arxmlPaths.length}</span>
+            <span className="rounded-full bg-blue-500 px-1.5 text-[9px] font-semibold leading-[14px] text-white">
+              {arxmlPaths.length}
+            </span>
           )}
         </div>
         {/* Sprint 14 / T10 — ECUC ARXML Import entry point. Sits at
             the top of the ARXML list so it's discoverable alongside
             the existing "add / remove document" controls. */}
-        <div className="file-list-tab-import-row">
+        <div>
           <ImportEntry />
         </div>
         {arxmlPaths.length === 0 ? (
           // v1.48.0 MINOR T2 -- aria-live="polite" for first-time
           // screen reader announcement (WCAG 4.1.3).
-          <div className="file-list-tab-empty" role="status" aria-live="polite">
+          <div
+            className="py-0.5 text-[11px] italic text-slate-500"
+            role="status"
+            aria-live="polite"
+          >
             {t(locale, 'projectPanel.arxml.empty')}
           </div>
         ) : (
@@ -134,8 +144,10 @@ export function FileListTab(): JSX.Element {
                 loaded. Highlighted as the active "doc" when
                 viewMode === 'combined'. */}
             <div
-              className={`file-list-tab-item file-list-tab-item-combined${
-                isCombinedActive ? ' is-active-doc' : ''
+              className={`group flex items-center gap-1.5 rounded border-b border-dashed border-slate-300 px-1.5 py-[3px] text-xs font-semibold text-slate-900 transition-colors hover:bg-slate-200 ${
+                isCombinedActive
+                  ? 'bg-blue-500/[0.06] border-l-[3px] border-l-blue-500'
+                  : 'bg-slate-100 border-l-[3px] border-l-transparent'
               }`}
               onClick={() => setViewMode('combined')}
               data-testid="file-list-tab-combined"
@@ -149,17 +161,19 @@ export function FileListTab(): JSX.Element {
                 }
               }}
             >
-              <span className="file-list-tab-item-icon">
+              <span className="inline-flex shrink-0 items-center justify-center text-[11px] text-slate-500 [&_svg]:block">
                 <CombinedIcon />
               </span>
-              <span className="file-list-tab-item-name">{t(locale, 'fileList.combinedView')}</span>
+              <span className="flex-1 truncate">{t(locale, 'fileList.combinedView')}</span>
             </div>
             {arxmlPaths.map((p) => {
               const isActive = p === activeDocumentPath && !isCombinedActive;
               return (
                 <div
                   key={p}
-                  className={`file-list-tab-item${isActive ? ' is-active-doc' : ''}`}
+                  className={`group flex items-center gap-1.5 rounded px-1.5 py-[3px] text-xs text-slate-900 transition-colors hover:bg-slate-200 ${
+                    isActive ? rowSelected : 'border-l-[3px] border-l-transparent'
+                  }`}
                   onClick={() => {
                     // Switching to a file in the list always returns
                     // to single mode — the combined view is opt-in.
@@ -181,10 +195,10 @@ export function FileListTab(): JSX.Element {
                     }
                   }}
                 >
-                  <span className="file-list-tab-item-icon">
+                  <span className="inline-flex shrink-0 items-center justify-center text-[11px] text-slate-500 [&_svg]:block">
                     <FileIcon />
                   </span>
-                  <span className="file-list-tab-item-name" title={p}>
+                  <span className="flex-1 truncate" title={p}>
                     {basename(p)}
                   </span>
                   {/* v1.8.0 K Stencil Task 10 — "Template" badge shown
@@ -196,7 +210,7 @@ export function FileListTab(): JSX.Element {
                       show the badge. */}
                   {templatePaths.has(p) && (
                     <span
-                      className="file-list-tab-item-badge file-list-tab-item-badge-template"
+                      className="shrink-0 select-none rounded-full border border-blue-500 bg-blue-500 px-1.5 text-[9px] font-semibold leading-[14px] text-white"
                       data-testid={`file-list-tab-arxml-badge-template-${p}`}
                       aria-label={t(locale, 'stencil.badge.templateAria', {
                         name: basename(p),
@@ -208,7 +222,7 @@ export function FileListTab(): JSX.Element {
                   )}
                   <button
                     type="button"
-                    className="file-list-tab-item-remove"
+                    className="shrink-0 cursor-pointer rounded-[2px] border-0 bg-transparent px-0.5 text-[13px] leading-none text-slate-500 opacity-0 transition-opacity hover:bg-red-50 hover:text-red-700 group-hover:opacity-100"
                     aria-label={t(locale, 'projectPanel.removeArxmlAria', {
                       name: basename(p),
                     })}

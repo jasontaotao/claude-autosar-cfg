@@ -9,9 +9,10 @@
 // The chip now renders the LOCALIZED full kind name (the same string
 // we already keyed in i18n) and carries a `title` showing the kind's
 // PURPOSE (e.g. "Reads ARXML and flags rule violations"). The colour
-// still comes from the per-kind CSS class so scan-ability is
-// preserved — at a glance the user reads "Validator" or "校验" plus
-// the colour, and a hover reveals what that kind actually does.
+// still comes from the per-kind palette (`kindBadgeByKind` in
+// styles/classes.ts) so scan-ability is preserved — at a glance the
+// user reads "Validator" or "校验" plus the colour, and a hover reveals
+// what that kind actually does.
 //
 // a11y note (post-v1.21.0 code-review HIGH-1): the badge is a
 // non-interactive `<span>`. Setting `aria-label={desc}` would REPLACE
@@ -26,6 +27,8 @@
 import { t } from '@shared/i18n/index.js';
 import type { Locale } from '@shared/i18n/index.js';
 import type { ScriptKind } from '@shared/script/types';
+
+import { badge, kindBadgeByKind } from '../../styles/classes.js';
 
 export interface ScriptKindBadgeProps {
   readonly kind: ScriptKind;
@@ -52,7 +55,10 @@ export function ScriptKindBadge({ kind, locale }: ScriptKindBadgeProps): JSX.Ele
   const descId = `script-kind-desc-${kind}`;
   return (
     <span
-      className={`script-kind-badge script-kind-${kind}`}
+      // `script-kind-badge` / `script-kind-<kind>` 是历史样式钩子：CSS 已随
+      // Task 14 删除，保留类名是因为测试把它当 kind 语义契约断言
+      // （见 ui-v3-assertion-inventory.md Task 14 行）；配色改走 Record 查表。
+      className={`script-kind-badge script-kind-${kind} cursor-help whitespace-nowrap ${badge} ${kindBadgeByKind[kind]}`}
       data-testid={`script-kind-${kind}`}
       title={desc}
       aria-describedby={descId}

@@ -9,7 +9,7 @@ export type IndicatorKind = 'module' | 'container' | 'reference' | 'collection' 
 
 function IconFor({ kind }: { readonly kind: IndicatorKind }): JSX.Element {
   const common = {
-    className: 'kind-icon-svg',
+    className: 'kind-icon-svg h-3 w-3',
     viewBox: '0 0 16 16',
     fill: 'none',
     stroke: 'currentColor',
@@ -62,6 +62,17 @@ function IconFor({ kind }: { readonly kind: IndicatorKind }): JSX.Element {
   );
 }
 
+// 图标颜色：按 token 值映射到最近的 Tailwind 色阶（spec §3.1）。
+// 不能把基础色（text-slate-400）和修饰色写在同一个元素上——Tailwind
+// 按调色板顺序输出，slate 在 emerald 之后会把 emerald 覆盖掉。
+const KIND_COLOR: Record<IndicatorKind, string> = {
+  module: 'text-blue-500', // --brand-500        #3b82f6
+  container: 'text-emerald-500', // --accent-emerald   #10b981
+  reference: 'text-purple-600', // #9333ea（无 token，沿用原硬编码）
+  collection: 'text-sky-400', // --accent-cyan      #38bdf8
+  bswmd: 'text-slate-600', // --text-secondary   #475569
+};
+
 export function KindIndicator({
   kind,
   label,
@@ -71,7 +82,7 @@ export function KindIndicator({
 }): JSX.Element {
   return (
     <span
-      className={`kind-dot kind-${kind}`}
+      className={`kind-dot kind-${kind} inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center ${KIND_COLOR[kind]}`}
       data-testid={`kind-dot-${kind}`}
       role="img"
       aria-label={label}

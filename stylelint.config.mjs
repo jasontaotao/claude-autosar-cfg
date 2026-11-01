@@ -1,9 +1,9 @@
-/** P1 防回潮门禁（spec §3.5）。tokens.css 是唯一裸色值豁免处（spec §10.3）。 */
+/** 样式门禁。Task 20 起 tokens.css 已删除，色值统一内联为字面量，
+ *  `color-no-hex` 随之退役（裸 hex 不再是违规）；保留 rgba()/hsl() 禁用。 */
 export default {
   extends: ['stylelint-config-standard'],
   rules: {
     'at-rule-no-unknown': [true, { ignoreAtRules: ['tailwind', 'apply', 'layer', 'config'] }],
-    'color-no-hex': [true, { message: 'P1 §10.3：禁止裸 hex，改用 tokens.css 变量' }],
     'color-named': 'never',
     'declaration-property-value-disallowed-list': {
       '/^(color|background|border|fill|stroke|box-shadow)/': ['/rgba?\\(|hsla?\\(/'],
@@ -27,13 +27,13 @@ export default {
   },
   overrides: [
     {
-      files: ['src/renderer/styles/tokens.css'],
+      // UI v3（spec §6.4）— dockview 主题覆盖文件。它是全仓唯一允许存活的
+      // 组件级 CSS：`--dv-*` 变量必须落在 dockview 自己的主题类上，内联
+      // Tailwind 覆盖不到。Task 20 起值全部内联为字面量，半透明面直接写
+      // rgba()，故在此放宽色值类规则。
+      files: ['src/renderer/shell/dock-overrides.css'],
       rules: {
-        'color-no-hex': null,
         'declaration-property-value-disallowed-list': null,
-        // 裸值「记法风格」同属 §10.3 豁免（plan ## Deviations #7）：组件侧裸值已被
-        // color-no-hex + disallowed-list 直接禁止，这 4 条记法规则只对豁免文件有
-        // 实际约束；tokens.css 值按 mockup 逐字裁决（T3/T4），不改写记法。
         'color-hex-length': null,
         'color-function-notation': null,
         'color-function-alias-notation': null,

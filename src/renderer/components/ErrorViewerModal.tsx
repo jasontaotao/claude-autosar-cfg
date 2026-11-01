@@ -24,6 +24,7 @@ import { createPortal } from 'react-dom';
 import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore';
+import { focusOutline } from '../styles/classes.js';
 
 const MODAL_Z_INDEX = 9999;
 
@@ -69,7 +70,7 @@ export function ErrorViewerModal({ message, onClose }: ErrorViewerModalProps): J
 
   return createPortal(
     <div
-      className="error-viewer-overlay"
+      className="fixed inset-0 flex items-center justify-center bg-black/50 p-4"
       onClick={onBackdropClick}
       style={{ zIndex: MODAL_Z_INDEX }}
       data-testid="error-viewer-overlay"
@@ -77,12 +78,12 @@ export function ErrorViewerModal({ message, onClose }: ErrorViewerModalProps): J
       aria-modal="true"
       aria-label={t(locale, 'app.error.viewerTitle')}
     >
-      <div className="error-viewer-panel">
-        <header className="error-viewer-header">
-          <span className="error-viewer-title">{t(locale, 'app.error.viewerTitle')}</span>
+      <div className="flex max-h-[80vh] w-[min(960px,100%)] flex-col rounded-md border border-slate-600 bg-slate-900 text-slate-100 shadow-lg">
+        <header className="flex items-center justify-between border-b border-slate-600 px-3 py-2 text-[13px] font-semibold">
+          <span className="text-red-300">{t(locale, 'app.error.viewerTitle')}</span>
           <button
             type="button"
-            className="error-viewer-close"
+            className={`cursor-pointer border-0 bg-transparent px-1 text-lg leading-none text-slate-400 hover:text-slate-100 ${focusOutline}`}
             onClick={onClose}
             data-testid="error-viewer-close"
             aria-label={t(locale, 'app.error.viewerCloseAria')}
@@ -90,14 +91,17 @@ export function ErrorViewerModal({ message, onClose }: ErrorViewerModalProps): J
             ×
           </button>
         </header>
-        <pre className="error-viewer-body" data-testid="error-viewer-body">
+        <pre
+          className="m-0 min-h-[200px] flex-1 overflow-auto whitespace-pre-wrap break-words bg-slate-900 p-3 font-mono text-xs leading-normal text-red-300"
+          data-testid="error-viewer-body"
+        >
           {message}
         </pre>
-        <footer className="error-viewer-footer">
+        <footer className="flex justify-end gap-2 border-t border-slate-600 px-3 py-2">
           <button
             ref={copyBtnRef}
             type="button"
-            className="error-viewer-btn"
+            className={`cursor-pointer rounded-[3px] border border-slate-600 bg-slate-600 px-3 py-1 text-xs text-slate-100 ${focusOutline}`}
             onClick={onCopy}
             data-testid="error-viewer-copy"
           >
@@ -105,7 +109,7 @@ export function ErrorViewerModal({ message, onClose }: ErrorViewerModalProps): J
           </button>
           <button
             type="button"
-            className="error-viewer-btn error-viewer-btn-danger"
+            className={`cursor-pointer rounded-[3px] border border-red-700 bg-red-700 px-3 py-1 text-xs text-slate-100 ${focusOutline}`}
             onClick={onDismissAll}
             data-testid="error-viewer-dismiss"
           >

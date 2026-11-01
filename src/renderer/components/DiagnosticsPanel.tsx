@@ -4,8 +4,11 @@ import type { JSX } from 'react';
 import { t } from '../../shared/i18n/index.js';
 import type { DiagnosticEntry } from '../store/slices/diagnosticsTypes';
 import { useArxmlStore } from '../store/useArxmlStore';
-
-import './DiagnosticsPanel.css';
+import {
+  diagnosticItemToneByLevel,
+  diagnosticsControl,
+  diagnosticsControlActive,
+} from '../styles/classes.js';
 
 type DiagnosticFilter = 'all' | 'error' | 'warn';
 
@@ -54,16 +57,19 @@ export function DiagnosticsPanel(): JSX.Element {
   };
 
   return (
-    <section className="diagnostics-panel" data-testid="diagnostics-panel">
-      <header className="diagnostics-toolbar">
+    <section
+      className="flex min-h-0 flex-auto flex-col bg-slate-100 font-mono text-xs text-slate-900"
+      data-testid="diagnostics-panel"
+    >
+      <header className="flex flex-none items-center justify-between gap-2 border-b border-slate-200 px-2 py-1.5">
         <div
-          className="diagnostics-filters"
+          className="flex items-center gap-1.5"
           role="group"
           aria-label={t(locale, 'panels.diagnostics')}
         >
           <button
             type="button"
-            className={`diagnostics-filter ${filter === 'all' ? 'is-active' : ''}`}
+            className={`${diagnosticsControl} ${filter === 'all' ? diagnosticsControlActive : ''}`}
             onClick={() => setFilter('all')}
             data-testid="diagnostics-filter-all"
           >
@@ -71,7 +77,7 @@ export function DiagnosticsPanel(): JSX.Element {
           </button>
           <button
             type="button"
-            className={`diagnostics-filter ${filter === 'error' ? 'is-active' : ''}`}
+            className={`${diagnosticsControl} ${filter === 'error' ? diagnosticsControlActive : ''}`}
             onClick={() => setFilter('error')}
             data-testid="diagnostics-filter-error"
           >
@@ -79,17 +85,17 @@ export function DiagnosticsPanel(): JSX.Element {
           </button>
           <button
             type="button"
-            className={`diagnostics-filter ${filter === 'warn' ? 'is-active' : ''}`}
+            className={`${diagnosticsControl} ${filter === 'warn' ? diagnosticsControlActive : ''}`}
             onClick={() => setFilter('warn')}
             data-testid="diagnostics-filter-warning"
           >
             {t(locale, 'diagnostics.filter.warning')}
           </button>
         </div>
-        <div className="diagnostics-actions">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            className="diagnostics-button"
+            className={diagnosticsControl}
             onClick={onCopy}
             disabled={visible.length === 0}
             data-testid="diagnostics-copy"
@@ -98,7 +104,7 @@ export function DiagnosticsPanel(): JSX.Element {
           </button>
           <button
             type="button"
-            className="diagnostics-button diagnostics-button-danger"
+            className={`${diagnosticsControl} border-red-700`}
             onClick={clearDiagnostics}
             disabled={entries.length === 0}
             data-testid="diagnostics-clear"
@@ -109,11 +115,11 @@ export function DiagnosticsPanel(): JSX.Element {
       </header>
 
       {visible.length === 0 ? (
-        <p className="diagnostics-empty" data-testid="diagnostics-empty">
+        <p className="p-[18px] text-slate-500" data-testid="diagnostics-empty">
           {t(locale, 'diagnostics.empty')}
         </p>
       ) : (
-        <ul className="diagnostics-list">
+        <ul className="m-0 min-h-0 flex-auto list-none overflow-auto p-1.5">
           {visible.map((entry) => {
             const expanded = expandedId === entry.id;
             const hasDetail =
@@ -123,18 +129,20 @@ export function DiagnosticsPanel(): JSX.Element {
             return (
               <li
                 key={entry.id}
-                className={`diagnostics-item diagnostics-item--${entry.level}`}
+                className={`mb-[5px] rounded-[3px] border-l-[3px] bg-slate-100 px-[7px] py-[5px] ${diagnosticItemToneByLevel[entry.level]}`}
                 data-testid="diagnostics-item"
               >
-                <div className="diagnostics-item-main">
-                  <span className="diagnostics-time">{formatTimestamp(entry.ts)}</span>
-                  <span className="diagnostics-level">{entry.level}</span>
-                  <span className="diagnostics-source">{entry.source}</span>
-                  <span className="diagnostics-message">{entry.message}</span>
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="flex-none text-slate-500">{formatTimestamp(entry.ts)}</span>
+                  <span className="flex-none uppercase text-slate-500">{entry.level}</span>
+                  <span className="flex-none text-slate-500">{entry.source}</span>
+                  <span className="min-w-0 flex-auto whitespace-pre-wrap break-words">
+                    {entry.message}
+                  </span>
                   {hasDetail && (
                     <button
                       type="button"
-                      className="diagnostics-toggle"
+                      className={`ml-1 ${diagnosticsControl}`}
                       onClick={() => setExpandedId(expanded ? null : entry.id)}
                       aria-expanded={expanded}
                       data-testid={`diagnostics-toggle-${entry.id}`}
@@ -147,7 +155,7 @@ export function DiagnosticsPanel(): JSX.Element {
                 </div>
                 {expanded && (
                   <pre
-                    className="diagnostics-detail"
+                    className="mt-1.5 max-h-[180px] overflow-auto whitespace-pre-wrap rounded-[3px] bg-slate-100 p-[7px] text-slate-600"
                     data-testid={`diagnostics-detail-${entry.id}`}
                   >
                     {diagnosticText(entry)}

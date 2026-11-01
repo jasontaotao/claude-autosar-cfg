@@ -14,6 +14,9 @@ export const EditorZhCN: EditorMessages = {
   'tree.collapseCollection': '折叠集合',
   'tree.collectionAdd': '在此集合中再添加一个实例',
   'tree.collectionAtMax': '已达上限 — 无法继续添加',
+  // Task 12 — 行内 hover 快捷按钮
+  'tree.addBelow': '在下方添加',
+  'tree.moreActions': '更多操作',
 
   // P1 tree UX
   'tree.kind.module': '模块',

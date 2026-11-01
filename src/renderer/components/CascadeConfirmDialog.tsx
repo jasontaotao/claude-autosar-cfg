@@ -25,8 +25,7 @@ import { createPortal } from 'react-dom';
 
 import { t } from '../../shared/i18n/index.js';
 import { useArxmlStore } from '../store/useArxmlStore.js';
-
-import './CascadeConfirmDialog.css';
+import { confirmBtn, modalScrim } from '../styles/classes.js';
 
 export type CascadeChoice = 'cancel' | 'only' | 'cascade';
 
@@ -133,54 +132,61 @@ export function CascadeConfirmRoot(): JSX.Element | null {
 
   return createPortal(
     <div
-      className="cascade-overlay"
+      className={`${modalScrim} z-[9996]`}
       data-testid="cascade-overlay"
       onClick={handleBackdropClick}
       onKeyDown={handleKeyDown}
     >
       <div
-        className="cascade-dialog"
+        className="flex max-h-[80vh] w-full min-w-[420px] max-w-[560px] flex-col overflow-hidden rounded-xl border border-slate-300 bg-slate-200 text-slate-900 shadow-lg"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={messageId}
         onClick={handleDialogClick}
       >
-        <div className="cascade-dialog-header">
+        <div className="border-b border-slate-300 bg-white px-5 py-3.5 [&_h2]:m-0 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-slate-900">
           <h2 id={titleId} data-testid="cascade-title">
             {title}
           </h2>
         </div>
-        <div className="cascade-dialog-body">
-          <div id={messageId} className="cascade-message" data-testid="cascade-message">
+        <div className="flex flex-col gap-2.5 overflow-y-auto px-5 py-4">
+          <div
+            id={messageId}
+            className="mb-1 text-sm leading-relaxed text-slate-900"
+            data-testid="cascade-message"
+          >
             {message}
           </div>
-          <ul className="cascade-refs" data-testid="cascade-refs">
+          <ul
+            className="m-0 flex max-h-[280px] list-none flex-col gap-1 overflow-y-auto rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600"
+            data-testid="cascade-refs"
+          >
             {visibleRefs.map((ref, i) => (
               <li
                 key={`${ref.filePath}::${ref.containerPath}::${ref.paramKey}::${i}`}
-                className="cascade-ref-item"
+                className="break-all font-mono leading-snug"
                 data-testid="cascade-ref-item"
               >
-                <span className="cascade-ref-file">{ref.filePath}</span>
-                <span className="cascade-ref-sep"> &rsaquo; </span>
-                <span className="cascade-ref-path">{ref.containerPath}</span>
-                <span className="cascade-ref-sep"> . </span>
-                <span className="cascade-ref-key">{ref.paramKey}</span>
+                <span className="font-semibold text-blue-500">{ref.filePath}</span>
+                <span className="text-slate-300"> &rsaquo; </span>
+                <span className="text-slate-900">{ref.containerPath}</span>
+                <span className="text-slate-300"> . </span>
+                <span className="text-amber-500">{ref.paramKey}</span>
               </li>
             ))}
           </ul>
           {hiddenCount > 0 ? (
-            <div
-              className="cascade-more"
-              data-testid="cascade-more"
-            >{`... and ${hiddenCount} more`}</div>
+            <div className="text-right text-xs italic text-slate-600" data-testid="cascade-more">
+              {`... and ${hiddenCount} more`}
+            </div>
           ) : null}
         </div>
-        <div className="cascade-dialog-footer">
+        {/* 最终审查 #2 — 同 BswmdPickerDialog：手写配方改引用 `confirmBtn`。 */}
+        <div className="flex justify-end gap-2 border-t border-slate-300 bg-white px-5 py-3">
           <button
             type="button"
-            className="cascade-btn cascade-btn-cancel"
+            className={`${confirmBtn} border-slate-300 bg-slate-300 font-medium text-slate-900`}
             data-testid="cascade-cancel"
             onClick={handleCancel}
           >
@@ -188,7 +194,7 @@ export function CascadeConfirmRoot(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="cascade-btn cascade-btn-only"
+            className={`${confirmBtn} border-blue-500 bg-blue-500 font-semibold text-white hover:border-blue-300 hover:bg-blue-300`}
             data-testid="cascade-only"
             onClick={handleOnly}
             autoFocus
@@ -197,7 +203,7 @@ export function CascadeConfirmRoot(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="cascade-btn cascade-btn-cascade"
+            className={`${confirmBtn} border-rose-500 bg-rose-500 font-semibold text-white`}
             data-testid="cascade-cascade"
             onClick={handleCascade}
           >

@@ -6,6 +6,8 @@
 
 import { t, type Locale } from '@shared/i18n/index.js';
 
+import { btnPrimary } from '../../../styles/classes.js';
+
 interface ApplyStepProps {
   readonly locale: Locale;
   readonly applied: number;
@@ -24,18 +26,23 @@ export function ApplyStep({
   onFinish,
 }: ApplyStepProps): JSX.Element {
   return (
-    <section className="dbc-wizard-step" data-testid="dbc-wizard-step-apply">
-      <h3 className="dbc-wizard-step-title">{t(locale, 'dbc.import.apply.title')}</h3>
-      <p className="dbc-wizard-step-desc" data-testid="dbc-wizard-apply-counts">
+    <section className="flex min-h-0 flex-1 flex-col gap-3" data-testid="dbc-wizard-step-apply">
+      <h3 className="m-0 mb-1 text-base font-semibold text-slate-900">
+        {t(locale, 'dbc.import.apply.title')}
+      </h3>
+      <p className="m-0 text-sm text-slate-600" data-testid="dbc-wizard-apply-counts">
         {t(locale, 'dbc.import.apply.body', { applied, kept, deleted })}
       </p>
-      <p className="dbc-wizard-path" data-testid="dbc-wizard-apply-manifest">
+      <p
+        className="m-0 min-w-0 font-mono text-xs text-slate-600 [overflow-wrap:anywhere]"
+        data-testid="dbc-wizard-apply-manifest"
+      >
         {t(locale, 'dbc.import.apply.manifest', { path: manifestPath })}
       </p>
-      <div className="dbc-wizard-actions">
+      <div className="mt-auto flex justify-end gap-2">
         <button
           type="button"
-          className="dbc-wizard-btn dbc-wizard-btn-primary"
+          className={`${btnPrimary} cursor-pointer`}
           onClick={onFinish}
           data-testid="dbc-wizard-finish"
         >

@@ -1,13 +1,14 @@
 // src/renderer/panels/registry.ts
 // P4 IA 重组 — 面板注册表（spec §6）
-// 9 个面板：left-panel 退役，拆为 project/files/validation/arxml-tree/diagnostics。
+// left-panel 退役，拆为 project/files/validation/arxml-tree/diagnostics。
+// UI v3 Task 19 — viewer 组（dbc-viewer / odx-viewer）从 registry 移除：
+// 它们是全窗模态（`position: fixed; inset: 0`），在 dock 里本就不可达，
+// 统一走 App.tsx 根级模态（spec §6.3 隐藏耦合之 2）。
 import type { ComponentType } from 'react';
 
 import { ArxmlTreePanelWrapper } from './wrappers/ArxmlTreePanelWrapper.js';
-import { DbcViewerWrapper } from './wrappers/DbcViewerWrapper.js';
 import { DiagnosticsPanelWrapper } from './wrappers/DiagnosticsPanelWrapper.js';
 import { FilesPanelWrapper } from './wrappers/FilesPanelWrapper.js';
-import { OdxViewerWrapper } from './wrappers/OdxViewerWrapper.js';
 import { ParamEditorWrapper } from './wrappers/ParamEditorWrapper.js';
 import { ProjectPanelWrapper } from './wrappers/ProjectPanelWrapper.js';
 import { ScriptPanelWrapper } from './wrappers/ScriptPanelWrapper.js';
@@ -21,12 +22,10 @@ export type PanelId =
   | 'arxml-tree'
   | 'param-editor'
   | 'script-panel'
-  | 'dbc-viewer'
-  | 'odx-viewer'
   | 'diagnostics';
 
-/** defaultGroup: 'viewer' activates in P4 (DBC/ODX open into viewer tab group). */
-export type DefaultGroup = 'left' | 'center' | 'bottom' | 'viewer';
+/** defaultGroup：viewer 组已在 UI v3 Task 19 移除。 */
+export type DefaultGroup = 'left' | 'center' | 'bottom';
 
 export interface PanelDef {
   readonly id: PanelId;
@@ -66,18 +65,6 @@ export const PANEL_REGISTRY: readonly PanelDef[] = [
     component: ScriptPanelWrapper,
     titleKey: 'panels.scriptPanel',
     defaultGroup: 'bottom',
-  },
-  {
-    id: 'dbc-viewer',
-    component: DbcViewerWrapper,
-    titleKey: 'panels.dbcViewer',
-    defaultGroup: 'viewer',
-  },
-  {
-    id: 'odx-viewer',
-    component: OdxViewerWrapper,
-    titleKey: 'panels.odxViewer',
-    defaultGroup: 'viewer',
   },
   {
     id: 'diagnostics',

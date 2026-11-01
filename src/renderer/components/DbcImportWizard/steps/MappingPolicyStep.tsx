@@ -7,6 +7,8 @@
 import type { PduIdPolicy, UpperLayerNamingPolicy } from '@core/dbc/profile.js';
 import { t, type Locale } from '@shared/i18n/index.js';
 
+import { borderSubtle, btnPrimary, field, input, surfacePanel } from '../../../styles/classes.js';
+
 interface MappingPolicyStepProps {
   readonly locale: Locale;
   readonly profileId: string;
@@ -40,26 +42,33 @@ export function MappingPolicyStep({
   const ulEnabled = upperLayerNaming?.enabled ?? false;
 
   return (
-    <section className="dbc-wizard-step" data-testid="dbc-wizard-step-policy">
-      <div className="dbc-wizard-card">
-        <div className="dbc-wizard-row-line">
-          <span className="dbc-wizard-field-label">{t(locale, 'dbc.import.policy.profile')}</span>
-          <span className="dbc-wizard-profile-id" data-testid="dbc-wizard-profile-id">
+    <section className="flex min-h-0 flex-1 flex-col gap-3" data-testid="dbc-wizard-step-policy">
+      <div
+        className={`${surfacePanel} ${borderSubtle} flex flex-col gap-3 rounded-md border px-4 py-[0.9rem]`}
+      >
+        <div className="flex items-center gap-[0.6rem]">
+          <span className="text-xs text-slate-600">{t(locale, 'dbc.import.policy.profile')}</span>
+          <span
+            className="rounded-full bg-slate-100 px-[0.6rem] py-[0.15rem] font-mono text-xs text-slate-600"
+            data-testid="dbc-wizard-profile-id"
+          >
             {profileId}
           </span>
         </div>
 
-        <h3 className="dbc-wizard-step-title">{t(locale, 'dbc.import.policy.pduId.title')}</h3>
-        <div className="dbc-wizard-grid">
-          <label className="dbc-wizard-field">
-            <span className="dbc-wizard-field-label">
+        <h3 className="m-0 mb-1 text-base font-semibold text-slate-900">
+          {t(locale, 'dbc.import.policy.pduId.title')}
+        </h3>
+        <div className="grid gap-[0.6rem] [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
+          <label className={field}>
+            <span className="text-xs text-slate-600">
               {t(locale, 'dbc.import.policy.pduId.txBase')}
             </span>
             <input
               type="number"
               min={0}
               step={1}
-              className="dbc-wizard-input"
+              className={input}
               defaultValue={pduIdPolicy?.txBase?.toString(10) ?? ''}
               onChange={(e): void => {
                 const value = parseDecimal(e.target.value);
@@ -70,15 +79,15 @@ export function MappingPolicyStep({
               data-testid="dbc-wizard-pdu-tx-base"
             />
           </label>
-          <label className="dbc-wizard-field">
-            <span className="dbc-wizard-field-label">
+          <label className={field}>
+            <span className="text-xs text-slate-600">
               {t(locale, 'dbc.import.policy.pduId.rxBase')}
             </span>
             <input
               type="number"
               min={0}
               step={1}
-              className="dbc-wizard-input"
+              className={input}
               defaultValue={pduIdPolicy?.rxBase?.toString(10) ?? ''}
               onChange={(e): void => {
                 const value = parseDecimal(e.target.value);
@@ -89,15 +98,15 @@ export function MappingPolicyStep({
               data-testid="dbc-wizard-pdu-rx-base"
             />
           </label>
-          <label className="dbc-wizard-field">
-            <span className="dbc-wizard-field-label">
+          <label className={field}>
+            <span className="text-xs text-slate-600">
               {t(locale, 'dbc.import.policy.pduId.step')}
             </span>
             <input
               type="number"
               min={1}
               step={1}
-              className="dbc-wizard-input"
+              className={input}
               defaultValue={pduIdPolicy?.step?.toString(10) ?? ''}
               onChange={(e): void => {
                 const value = parseDecimal(e.target.value);
@@ -108,12 +117,12 @@ export function MappingPolicyStep({
               data-testid="dbc-wizard-pdu-step"
             />
           </label>
-          <label className="dbc-wizard-field">
-            <span className="dbc-wizard-field-label">
+          <label className={field}>
+            <span className="text-xs text-slate-600">
               {t(locale, 'dbc.import.policy.pduId.order')}
             </span>
             <select
-              className="dbc-wizard-select"
+              className={`${input} cursor-pointer`}
               value={pduIdPolicy?.order ?? 'document-order'}
               onChange={(e): void => {
                 const order = e.target.value as PduIdPolicy['order'];
@@ -131,9 +140,11 @@ export function MappingPolicyStep({
           </label>
         </div>
 
-        <h3 className="dbc-wizard-step-title">{t(locale, 'dbc.import.policy.ul.title')}</h3>
-        <div className="dbc-wizard-grid">
-          <label className="dbc-wizard-checkbox">
+        <h3 className="m-0 mb-1 text-base font-semibold text-slate-900">
+          {t(locale, 'dbc.import.policy.ul.title')}
+        </h3>
+        <div className="grid gap-[0.6rem] [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
+          <label className="flex cursor-pointer items-center gap-[0.45rem] self-end pb-[0.45rem] text-sm">
             <input
               type="checkbox"
               checked={ulEnabled}
@@ -144,13 +155,13 @@ export function MappingPolicyStep({
             />
             <span>{t(locale, 'dbc.import.policy.ul.enabled')}</span>
           </label>
-          <label className="dbc-wizard-field">
-            <span className="dbc-wizard-field-label">
+          <label className={field}>
+            <span className="text-xs text-slate-600">
               {t(locale, 'dbc.import.policy.ul.txTemplate')}
             </span>
             <input
               type="text"
-              className="dbc-wizard-input"
+              className={input}
               defaultValue={upperLayerNaming?.txTemplate ?? ''}
               onChange={(e): void => {
                 onPolicyChange(undefined, { ...upperLayerNaming, txTemplate: e.target.value });
@@ -160,13 +171,13 @@ export function MappingPolicyStep({
               data-testid="dbc-wizard-ul-tx-template"
             />
           </label>
-          <label className="dbc-wizard-field">
-            <span className="dbc-wizard-field-label">
+          <label className={field}>
+            <span className="text-xs text-slate-600">
               {t(locale, 'dbc.import.policy.ul.rxTemplate')}
             </span>
             <input
               type="text"
-              className="dbc-wizard-input"
+              className={input}
               defaultValue={upperLayerNaming?.rxTemplate ?? ''}
               onChange={(e): void => {
                 onPolicyChange(undefined, { ...upperLayerNaming, rxTemplate: e.target.value });
@@ -179,10 +190,10 @@ export function MappingPolicyStep({
         </div>
       </div>
 
-      <div className="dbc-wizard-actions">
+      <div className="mt-2 flex justify-end gap-2">
         <button
           type="button"
-          className="dbc-wizard-btn dbc-wizard-btn-primary"
+          className={`${btnPrimary} cursor-pointer`}
           onClick={onNext}
           disabled={reparsing}
           data-testid="dbc-wizard-next"

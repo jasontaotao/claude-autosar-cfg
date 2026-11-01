@@ -18,8 +18,7 @@ import { createPortal } from 'react-dom';
 import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore';
-
-import './ConfirmDialog2.css';
+import { btnIcon, confirmDestructiveBtn, focusRing, shadow } from '../styles/classes.js';
 
 export type DestructiveChoice = 'confirm' | 'cancel';
 
@@ -102,25 +101,29 @@ export function ConfirmRoot2(): JSX.Element | null {
 
   return createPortal(
     <div
-      className="confirm-destructive-overlay"
+      className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/50"
       data-testid="confirm-destructive-overlay"
       onClick={handleBackdropClick}
       onKeyDown={handleKeyDown}
     >
       <div
-        className="confirm-destructive-dialog"
+        className={`min-w-[320px] max-w-[480px] rounded-md bg-white p-4 ${shadow.card}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={handleDialogClick}
       >
-        <div className="confirm-destructive-header">
-          <h2 id={titleId} data-testid="confirm-destructive-title">
+        <div className="mb-3 flex items-center justify-between">
+          <h2
+            id={titleId}
+            className="m-0 text-base font-semibold"
+            data-testid="confirm-destructive-title"
+          >
             {state.options.title}
           </h2>
           <button
             type="button"
-            className="confirm-destructive-close"
+            className={`${btnIcon} ${focusRing}`}
             aria-label="close"
             data-testid="confirm-destructive-close"
             onClick={handleCancel}
@@ -128,15 +131,15 @@ export function ConfirmRoot2(): JSX.Element | null {
             ✕
           </button>
         </div>
-        <div className="confirm-destructive-body">
-          <div className="confirm-destructive-message" data-testid="confirm-destructive-message">
+        <div className="mb-4">
+          <div className="text-[13px] text-slate-900" data-testid="confirm-destructive-message">
             {state.options.message}
           </div>
         </div>
-        <div className="confirm-destructive-footer">
+        <div className="flex justify-end gap-2">
           <button
             type="button"
-            className="confirm-destructive-btn confirm-destructive-btn-cancel"
+            className={`${confirmDestructiveBtn} border-slate-300 bg-white text-slate-900`}
             data-testid="confirm-destructive-cancel"
             onClick={handleCancel}
           >
@@ -144,7 +147,7 @@ export function ConfirmRoot2(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="confirm-destructive-btn confirm-destructive-btn-danger"
+            className={`${confirmDestructiveBtn} border-red-300 bg-red-50 text-red-700`}
             data-testid="confirm-destructive-confirm"
             onClick={handleConfirm}
           >

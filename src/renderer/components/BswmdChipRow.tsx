@@ -29,8 +29,6 @@ import { useArxmlStore } from '../store/useArxmlStore.js';
 
 import { BswmdChip } from './BswmdChip.js';
 
-import './BswmdChip.css';
-
 interface BswmdChipRowProps {
   /** Absolute on-disk paths of the BSWMDs the template ships with. */
   readonly bswmdPaths: readonly string[];
@@ -50,17 +48,19 @@ export function BswmdChipRow({
 
   if (bswmdPaths.length === 0) {
     return (
-      <div className="npd-bswmd-empty" data-testid="bswmd-chip-empty">
+      <div className="text-xs italic text-slate-500" data-testid="bswmd-chip-empty">
         {t(locale, 'newProject.noBswmd')}
       </div>
     );
   }
 
   return (
-    <div className="npd-bswmd-row" data-testid="bswmd-chip-row">
-      <div className="npd-bswmd-label">{t(locale, 'newProject.bswmdLabel')}</div>
-      <div className="npd-bswmd-hint">{t(locale, 'newProject.bswmdHint')}</div>
-      <div className="npd-bswmd-chips">
+    <div className="flex flex-col gap-1.5" data-testid="bswmd-chip-row">
+      <div className="text-[13px] font-medium text-slate-600">
+        {t(locale, 'newProject.bswmdLabel')}
+      </div>
+      <div className="text-xs text-slate-500">{t(locale, 'newProject.bswmdHint')}</div>
+      <div className="mt-0.5 flex flex-wrap gap-1.5">
         {bswmdPaths.map((p) => {
           const basename = lastSegment(p);
           return (

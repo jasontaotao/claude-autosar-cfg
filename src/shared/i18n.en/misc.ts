@@ -113,6 +113,7 @@ export const MiscEn: MiscMessages = {
 
   // stencil wizard
   'stencil.title': 'New from Stencil',
+  'stencil.family.label': 'Module family',
   'stencil.family.com': 'Com (AUTOSAR COM)',
   'stencil.family.comm': 'ComM (AUTOSAR Communication Manager)',
   'stencil.family.pdur': 'PduR (AUTOSAR PDU Router)',

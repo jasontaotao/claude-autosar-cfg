@@ -1,5 +1,7 @@
 # P2 健壮性 + UX 小修 Implementation Plan
 
+> **Status (2026-09-07): IMPLEMENTED — all 9 tasks verified against code (commits bf6e66b, 547c93f, fba5d2f, ac01cb0, 70490fb, f3c1352, 716418e, f8390b8, 1aea39b). Checkboxes closed in the 2026-09-07 doc-closure pass; see CHANGELOG v1.56.0.**
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 实现 spec §4 的 P2 阶段：ErrorBoundary 分级降级（6 局部 boundary + App 级样式化兜底）、NewProjectDialog 验证时机、主区空状态引导、保存按钮层级化。
@@ -37,7 +39,7 @@
 - Consumes: 现有 `ErrorBoundary`（`src/renderer/components/ErrorBoundary.tsx`）的 `fallback?: (error: Error, reset: () => void) => ReactNode` render-prop。
 - Produces: `PanelErrorBoundary({ panel, locale, onClose?, children })`，`panel` 为字面量联合 `'tree' | 'param-editor' | 'script-panel' | 'dbc-viewer' | 'odx-viewer' | 'validation-panel'`；fallback 卡片带 `data-testid="panel-error-<panel>"`，内含重试 / 复制详情 /（可选）关闭三个按钮。Task 3-5 依赖此签名。
 
-- [ ] **Step 1: 追加 i18n keys（先定义契约）**
+- [x] **Step 1: 追加 i18n keys（先定义契约）**
 
 `src/shared/i18n/app.ts` 的 `AppMessages` interface 追加：
 
@@ -70,7 +72,7 @@
   'panel.error.close': '关闭',
 ```
 
-- [ ] **Step 2: 写失败测试** `src/renderer/components/__tests__/PanelErrorBoundary.test.tsx`
+- [x] **Step 2: 写失败测试** `src/renderer/components/__tests__/PanelErrorBoundary.test.tsx`
 
 ```tsx
 // @vitest-environment jsdom
@@ -147,12 +149,12 @@ describe('PanelErrorBoundary', () => {
 });
 ```
 
-- [ ] **Step 3: 运行测试确认失败**
+- [x] **Step 3: 运行测试确认失败**
 
 Run: `pnpm test src/renderer/components/__tests__/PanelErrorBoundary.test.tsx`
 Expected: FAIL（PanelErrorBoundary 模块不存在）
 
-- [ ] **Step 4: 实现 `PanelErrorBoundary.tsx`**
+- [x] **Step 4: 实现 `PanelErrorBoundary.tsx`**
 
 ```tsx
 // P2 (spec §4.1) — reusable in-panel error boundary. Wraps the existing
@@ -256,7 +258,7 @@ export function PanelErrorBoundary({
 }
 ```
 
-- [ ] **Step 5: 实现 `PanelErrorBoundary.css`**
+- [x] **Step 5: 实现 `PanelErrorBoundary.css`**
 
 ```css
 /* P2 (spec §4.1) — in-panel error card. Fills the hosting panel,
@@ -302,12 +304,12 @@ export function PanelErrorBoundary({
 }
 ```
 
-- [ ] **Step 6: 运行测试确认通过 + lint**
+- [x] **Step 6: 运行测试确认通过 + lint**
 
 Run: `pnpm test src/renderer/components/__tests__/PanelErrorBoundary.test.tsx && pnpm stylelint "src/renderer/**/*.css"`
 Expected: 全 PASS；stylelint 0 error
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/renderer/components/PanelErrorBoundary.tsx src/renderer/components/PanelErrorBoundary.css src/renderer/components/__tests__/PanelErrorBoundary.test.tsx src/shared/i18n/app.ts src/shared/i18n.en/app.ts src/shared/i18n.zh-CN/app.ts
@@ -330,7 +332,7 @@ git commit -m "feat(p2): PanelErrorBoundary 组件 + 面板错误卡片 i18n（s
 - Consumes: Task 1 的 i18n 追加模式。
 - Produces: App 级 fallback DOM：`<div class="app-error-page" role="alert">` + `data-testid="app-error-page"` + 复制按钮 `data-testid="app-error-copy"` + Reset 按钮 `data-testid="app-error-reset"`。语义不变（仍是 `ErrorBoundary` 默认 fallback，`fallback` render-prop 调用方不受影响）。
 
-- [ ] **Step 1: 追加 i18n keys**
+- [x] **Step 1: 追加 i18n keys**
 
 `AppMessages` interface：
 
@@ -362,7 +364,7 @@ zh-CN：
 
 en 的 `'app.errorPage.title'` 取值 `Something went wrong`，与现有测试断言兼容。
 
-- [ ] **Step 2: 更新测试**（在 `ErrorBoundary.test.tsx` 现有 describe 内追加两个 it；沿用文件内已有 `Bomb` fixture 与其 testid）
+- [x] **Step 2: 更新测试**（在 `ErrorBoundary.test.tsx` 现有 describe 内追加两个 it；沿用文件内已有 `Bomb` fixture 与其 testid）
 
 ```tsx
 it('app-level fallback is a styled page with copy + reset actions', () => {
@@ -394,12 +396,12 @@ it('app-level fallback Reset clears the error and re-renders children', () => {
 });
 ```
 
-- [ ] **Step 3: 运行测试确认失败**
+- [x] **Step 3: 运行测试确认失败**
 
 Run: `pnpm test src/renderer/components/__tests__/ErrorBoundary.test.tsx`
 Expected: FAIL（无 app-error-page testid）
 
-- [ ] **Step 4: 实现** — `ErrorBoundary.tsx` 默认 fallback 分支替换为：
+- [x] **Step 4: 实现** — `ErrorBoundary.tsx` 默认 fallback 分支替换为：
 
 ```tsx
 const locale = useArxmlStore.getState().locale;
@@ -436,7 +438,7 @@ import './ErrorBoundary.css';
 
 （locale 用 `getState()` 非响应式即可：fallback 只在崩溃后渲染，崩溃时无热更新诉求。）
 
-- [ ] **Step 5: 实现 `ErrorBoundary.css`**
+- [x] **Step 5: 实现 `ErrorBoundary.css`**
 
 ```css
 /* P2 (spec §4.1) — App-level last-resort error page. */
@@ -491,12 +493,12 @@ import './ErrorBoundary.css';
 }
 ```
 
-- [ ] **Step 6: 运行测试 + lint 确认通过**
+- [x] **Step 6: 运行测试 + lint 确认通过**
 
 Run: `pnpm test src/renderer/components/__tests__/ErrorBoundary.test.tsx && pnpm stylelint "src/renderer/**/*.css"`
 Expected: 全 PASS
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/renderer/components/ErrorBoundary.tsx src/renderer/components/ErrorBoundary.css src/renderer/components/__tests__/ErrorBoundary.test.tsx src/shared/i18n/app.ts src/shared/i18n.en/app.ts src/shared/i18n.zh-CN/app.ts
@@ -517,7 +519,7 @@ git commit -m "feat(p2): App 级 ErrorBoundary fallback 样式化错误页（spe
 - Consumes: Task 1 `PanelErrorBoundary`；LeftPanel 的 `locale`（若无现成订阅则新增 `useArxmlStore((s) => s.locale)`）。
 - Produces: 注入故障被限制在 `panel-error-tree` / `panel-error-validation-panel` 卡片内，ProjectPanel 等兄弟节点照常渲染。
 
-- [ ] **Step 1: 写失败测试** `src/renderer/components/__tests__/LeftPanel.errorBoundary.test.tsx`
+- [x] **Step 1: 写失败测试** `src/renderer/components/__tests__/LeftPanel.errorBoundary.test.tsx`
 
 ```tsx
 // @vitest-environment jsdom
@@ -570,12 +572,12 @@ describe('LeftPanel local error boundaries (P2 fault injection)', () => {
 });
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run: `pnpm test src/renderer/components/__tests__/LeftPanel.errorBoundary.test.tsx`
 Expected: FAIL（错误冒泡到 App 级/测试崩溃，而非 panel-error-\* 卡片）
 
-- [ ] **Step 3: 实现包裹** — `LeftPanel.tsx`：
+- [x] **Step 3: 实现包裹** — `LeftPanel.tsx`：
 
 ```tsx
 import { PanelErrorBoundary } from './PanelErrorBoundary';
@@ -593,12 +595,12 @@ import { PanelErrorBoundary } from './PanelErrorBoundary';
 </PanelErrorBoundary>
 ```
 
-- [ ] **Step 4: 运行测试确认通过**
+- [x] **Step 4: 运行测试确认通过**
 
 Run: `pnpm test src/renderer/components/__tests__/LeftPanel.errorBoundary.test.tsx && pnpm test src/renderer/components/__tests__/LeftPanel.test.tsx`
 Expected: 新测试 PASS；既有 LeftPanel 测试不回归
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/renderer/components/LeftPanel.tsx src/renderer/components/__tests__/LeftPanel.errorBoundary.test.tsx
@@ -619,7 +621,7 @@ git commit -m "feat(p2): Tree/ValidationPanel 局部 boundary + 故障注入单�
 - Consumes: Task 1 `PanelErrorBoundary`；App 内已有 `locale` 订阅（`App.tsx:248`）。
 - Produces: 注入故障限制在 `panel-error-param-editor` / `panel-error-script-panel` 卡片内；左面板照常渲染。
 
-- [ ] **Step 1: 写失败测试** `src/renderer/__tests__/App.panelErrorBoundary.test.tsx`
+- [x] **Step 1: 写失败测试** `src/renderer/__tests__/App.panelErrorBoundary.test.tsx`
 
 ```tsx
 // @vitest-environment jsdom
@@ -668,12 +670,12 @@ describe('App local error boundaries (P2 fault injection)', () => {
 
 实现注意：`scriptPanelOpen` 在 App.tsx:223 来自 `useAppMainHandlers`。若它不是 store 顶层字段而是 hook 内部 state，则改为 UI 路径打开：`fireEvent.click(screen.getByTestId('btn-scripts-toggle'))`（与 `AppHeader.scripts.test.tsx` 触发方式一致）。mock 路径以 App.tsx 实际 import 路径为准。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run: `pnpm test src/renderer/__tests__/App.panelErrorBoundary.test.tsx`
 Expected: FAIL（错误冒泡到 App 级 fallback）
 
-- [ ] **Step 3: 实现包裹** — `App.tsx`：
+- [x] **Step 3: 实现包裹** — `App.tsx`：
 
 ```tsx
 import { PanelErrorBoundary } from './components/PanelErrorBoundary';
@@ -695,12 +697,12 @@ import { PanelErrorBoundary } from './components/PanelErrorBoundary';
 </div>
 ```
 
-- [ ] **Step 4: 运行测试确认通过 + 回归**
+- [x] **Step 4: 运行测试确认通过 + 回归**
 
 Run: `pnpm test src/renderer/__tests__/App.panelErrorBoundary.test.tsx && pnpm test src/renderer/__tests__/App.test.tsx`
 Expected: 全 PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/renderer/App.tsx src/renderer/__tests__/App.panelErrorBoundary.test.tsx
@@ -723,7 +725,7 @@ git commit -m "feat(p2): ParamEditor/ScriptPanel 局部 boundary + 故障注入�
 - Consumes: Task 1 `PanelErrorBoundary`（带 `onClose`）。
 - Produces: `DbcViewer` / `OdxViewer` 对外 props 契约完全不变（spec §6 迁移约束），仅实现变为 Inner + boundary 包装；viewer 崩溃时错误卡片提供「关闭」直接退出模态。
 
-- [ ] **Step 1: 写失败测试** `src/renderer/components/DbcViewer/__tests__/DbcViewer.errorBoundary.test.tsx`
+- [x] **Step 1: 写失败测试** `src/renderer/components/DbcViewer/__tests__/DbcViewer.errorBoundary.test.tsx`
 
 ```tsx
 // @vitest-environment jsdom
@@ -758,12 +760,12 @@ describe('DbcViewer local error boundary (P2 fault injection)', () => {
 
 `OdxViewer` 版本同构（mock `../OdxViewerInner.js`，断言 `panel-error-odx-viewer`；props 参照 `App.tsx:475-484` 现有调用：`open path summary locale onClose onExport exporting`）。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run: `pnpm test src/renderer/components/DbcViewer/__tests__/DbcViewer.errorBoundary.test.tsx src/renderer/components/OdxViewer/__tests__/OdxViewer.errorBoundary.test.tsx`
 Expected: FAIL（DbcViewerInner 模块不存在）
 
-- [ ] **Step 3: 拆分实现** — 以 DbcViewer 为例（OdxViewer 同构）：
+- [x] **Step 3: 拆分实现** — 以 DbcViewer 为例（OdxViewer 同构）：
 
 1. 现 `DbcViewer.tsx` 全部实现移入新文件 `src/renderer/components/DbcViewer/DbcViewerInner.tsx`，组件改名 `export function DbcViewerInner(...)`，props interface 原样迁移（若是导出的具名类型 `DbcViewerInnerProps`，保留导出）。
 2. `DbcViewer.tsx` 改为：
@@ -789,12 +791,12 @@ export function DbcViewer(props: DbcViewerProps): JSX.Element {
 }
 ```
 
-- [ ] **Step 4: 运行测试确认通过 + 回归**
+- [x] **Step 4: 运行测试确认通过 + 回归**
 
 Run: `pnpm test src/renderer/components/DbcViewer src/renderer/components/OdxViewer && pnpm type-check`
 Expected: viewer 全部测试 PASS；type-check 通过（对外契约未变）
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/renderer/components/DbcViewer src/renderer/components/OdxViewer
@@ -816,7 +818,7 @@ git commit -m "feat(p2): DBC/ODX viewer 拆 Inner + 局部 boundary + 故障注�
 - Consumes: 现有 `validateProjectName(name)`、`nameErrorText` 映射（NewProjectDialog.tsx:243/357）。
 - Produces: 初始态干净；blur 后或 submit 尝试（含 Enter）后 `npd-name-error` 才可能出现；`canSubmit` 门控逻辑不变。
 
-- [ ] **Step 1: 更新/新增失败测试**
+- [x] **Step 1: 更新/新增失败测试**
 
 现有「shows a red error … when the name is empty」（:170）与「invalid characters」（:180）用例改为：先 `fireEvent.change`（如需）+ `fireEvent.blur` 输入框，再断言错误。另追加：
 
@@ -851,12 +853,12 @@ it('typing a valid name clears the error', () => {
 
 （`renderDialog` 为该文件现有 render helper；若不接受 onSubmit 参数，按文件内现有模式内联 render。）
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run: `pnpm test src/renderer/components/__tests__/NewProjectDialog.test.tsx`
 Expected: mount-即报错相关断言 FAIL
 
-- [ ] **Step 3: 实现** — `NewProjectDialog.tsx`：
+- [x] **Step 3: 实现** — `NewProjectDialog.tsx`：
 
 ```tsx
 // P2 (spec §4.2) — validation timing: the field starts clean; the
@@ -892,12 +894,12 @@ className={`npd-input${showNameError ? ' npd-input--error' : ''}`}
     }
 ```
 
-- [ ] **Step 4: 运行测试确认通过**
+- [x] **Step 4: 运行测试确认通过**
 
 Run: `pnpm test src/renderer/components/__tests__/NewProjectDialog.test.tsx src/renderer/components/__tests__/NewProjectDialog.preview.test.tsx`
 Expected: 全 PASS
 
-- [ ] **Step 5: 追加 e2e 用例**（`tests/e2e/new-project-dialog.spec.ts` 的 describe 内）
+- [x] **Step 5: 追加 e2e 用例**（`tests/e2e/new-project-dialog.spec.ts` 的 describe 内）
 
 ```ts
 test('validation timing: no error on mount; appears after blur', async ({ page }) => {
@@ -908,12 +910,12 @@ test('validation timing: no error on mount; appears after blur', async ({ page }
 });
 ```
 
-- [ ] **Step 6: 运行 e2e 确认通过**
+- [x] **Step 6: 运行 e2e 确认通过**
 
 Run: `pnpm test:e2e new-project-dialog`
 Expected: 全 PASS
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/renderer/components/NewProjectDialog.tsx src/renderer/components/__tests__/NewProjectDialog.test.tsx tests/e2e/new-project-dialog.spec.ts
@@ -939,7 +941,7 @@ git commit -m "feat(p2): NewProjectDialog 空名验证改为 blur/submit 触发�
 - Consumes: `useProjectActions()` 返回的 `newProject()`（打开新建项目 dialog）与 `openProjectFromDialog()`（带 dirty guard 的打开项目）；现有 i18n key `'app.project.open'`。
 - Produces: `ParamEditor` 新增可选 props `onOpenProject?: () => void; onNewProject?: () => void`；空态 DOM `data-testid="param-editor-empty-state"`，保留外层 `aria-label="Parameter editor"`。
 
-- [ ] **Step 1: 追加 i18n keys**
+- [x] **Step 1: 追加 i18n keys**
 
 `AppMessages` interface：
 
@@ -966,7 +968,7 @@ zh-CN：
   'editor.empty.newProject': '新建项目',
 ```
 
-- [ ] **Step 2: 写失败测试** `src/renderer/components/editor/__tests__/ParamEditorEmptyState.test.tsx`
+- [x] **Step 2: 写失败测试** `src/renderer/components/editor/__tests__/ParamEditorEmptyState.test.tsx`
 
 ```tsx
 // @vitest-environment jsdom
@@ -999,12 +1001,12 @@ describe('ParamEditorEmptyState (spec §4.2)', () => {
 });
 ```
 
-- [ ] **Step 3: 运行测试确认失败**
+- [x] **Step 3: 运行测试确认失败**
 
 Run: `pnpm test src/renderer/components/editor/__tests__/ParamEditorEmptyState.test.tsx`
 Expected: FAIL（模块不存在）
 
-- [ ] **Step 4: 实现 `ParamEditorEmptyState.tsx`**
+- [x] **Step 4: 实现 `ParamEditorEmptyState.tsx`**
 
 ```tsx
 // P2 (spec §4.2) — centered empty-state guidance for the main editing
@@ -1055,7 +1057,7 @@ export function ParamEditorEmptyState({
 }
 ```
 
-- [ ] **Step 5: 实现 `ParamEditorEmptyState.css`**
+- [x] **Step 5: 实现 `ParamEditorEmptyState.css`**
 
 ```css
 /* P2 (spec §4.2) — main-area empty state: centered guidance panel. */
@@ -1097,7 +1099,7 @@ export function ParamEditorEmptyState({
 }
 ```
 
-- [ ] **Step 6: ParamEditor 接入**
+- [x] **Step 6: ParamEditor 接入**
 
 空态分支（:122-134）替换为：
 
@@ -1126,7 +1128,7 @@ export interface ParamEditorProps {
 export function ParamEditor({ onOpenProject, onNewProject }: ParamEditorProps = {}): JSX.Element {
 ```
 
-- [ ] **Step 7: App 传参** — `App.tsx:151` 解构改为：
+- [x] **Step 7: App 传参** — `App.tsx:151` 解构改为：
 
 ```tsx
 const { submitNewProject, newProject, openProjectFromDialog } = useProjectActions();
@@ -1140,12 +1142,12 @@ const { submitNewProject, newProject, openProjectFromDialog } = useProjectAction
 </PanelErrorBoundary>
 ```
 
-- [ ] **Step 8: 运行测试 + 回归**
+- [x] **Step 8: 运行测试 + 回归**
 
 Run: `pnpm test src/renderer/components/editor/__tests__/ParamEditorEmptyState.test.tsx && pnpm test src/renderer/components/editor/__tests__/ParamEditor.test.tsx src/renderer/components/editor/__tests__/ParamEditor.mutation.test.tsx && pnpm type-check`
 Expected: 全 PASS（ParamEditor 无 props 调用保持兼容）
 
-- [ ] **Step 9: 追加 e2e** `tests/e2e/empty-state.spec.ts`
+- [x] **Step 9: 追加 e2e** `tests/e2e/empty-state.spec.ts`
 
 ```ts
 // @ts-check
@@ -1191,12 +1193,12 @@ test('empty-state New Project button opens the dialog', async ({ page }) => {
 
 （`installApiStub` 调用按 visual-regression.spec.ts 的实际签名在两个用例 `page.goto('/')` 前插入。若 fresh state 下 ParamEditor 不走 `element === null` 路径，按 `ParamEditor.tsx:114-122` 的分支顺序核查 store 前置并调整。）
 
-- [ ] **Step 10: 运行 e2e**
+- [x] **Step 10: 运行 e2e**
 
 Run: `pnpm test:e2e empty-state`
 Expected: 2 PASS
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add src/renderer/components/editor/ParamEditorEmptyState.tsx src/renderer/components/editor/ParamEditorEmptyState.css src/renderer/components/editor/ParamEditor.tsx src/renderer/components/editor/__tests__/ParamEditorEmptyState.test.tsx src/renderer/App.tsx src/shared/i18n/app.ts src/shared/i18n.en/app.ts src/shared/i18n.zh-CN/app.ts tests/e2e/empty-state.spec.ts
@@ -1220,13 +1222,13 @@ git commit -m "feat(p2): 主区空状态引导面板 + 打开/新建项目快捷
 - Consumes: BrandMenu 的 menuRef + outside-click/Esc 关闭模式（`BrandMenu.tsx:14-15`）；`.app-dropdown` 既有样式（`styles.css:409`）。
 - Produces: `btn-save`（ARXML 保存）为主按钮常驻；`btn-save-overflow` 触发下拉；菜单内 `btn-project-save` / `btn-save-all` testid 保留（选择器兼容，但需先开菜单）。dirty 时主按钮 `.is-dirty`：`--accent-amber` 底 + `--text-inverse` 文字 + pulse；hover/按下 `--accent-amber-strong`；`prefers-reduced-motion` 时静态高亮（spec §4.2 原文语义）。
 
-- [ ] **Step 1: 追加 i18n key**
+- [x] **Step 1: 追加 i18n key**
 
 `AppMessages`：`readonly 'app.saveMore': string;`
 en：`'app.saveMore': 'More save actions',`
 zh-CN：`'app.saveMore': '更多保存操作',`
 
-- [ ] **Step 2: 更新失败测试**（`AppHeader.test.tsx` 内直接点 `btn-project-save` / `btn-save-all` 的用例，统一改为先 `fireEvent.click(screen.getByTestId('btn-save-overflow'))`；并追加：）
+- [x] **Step 2: 更新失败测试**（`AppHeader.test.tsx` 内直接点 `btn-project-save` / `btn-save-all` 的用例，统一改为先 `fireEvent.click(screen.getByTestId('btn-save-overflow'))`；并追加：）
 
 ```tsx
 it('overflow menu contains Project Save and Save All', () => {
@@ -1245,12 +1247,12 @@ it('Escape closes the save overflow menu', () => {
 });
 ```
 
-- [ ] **Step 3: 运行测试确认失败**
+- [x] **Step 3: 运行测试确认失败**
 
 Run: `pnpm test src/renderer/components/__tests__/AppHeader.test.tsx`
 Expected: FAIL（btn-save-overflow 不存在）
 
-- [ ] **Step 4: 重构 `AppHeaderActionBar.tsx`** — 保留全部现有 props 与三个动作的 disabled/title/label 语义，返回结构替换为：
+- [x] **Step 4: 重构 `AppHeaderActionBar.tsx`** — 保留全部现有 props 与三个动作的 disabled/title/label 语义，返回结构替换为：
 
 ```tsx
 const [menuOpen, setMenuOpen] = useState(false);
@@ -1360,7 +1362,7 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 
 注意：`data-tour-id="app-save"`（原在 btn-project-save 上）迁到主按钮，避免 onboarding tour 断锚；写死前 grep `data-tour-id="app-save"` 的消费点确认定位方式。
 
-- [ ] **Step 5: styles.css 追加样式**（全部 token，无裸色值）
+- [x] **Step 5: styles.css 追加样式**（全部 token，无裸色值）
 
 ```css
 /* P2 (spec §4.2) — save action hierarchy. */
@@ -1411,13 +1413,13 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 
 （若存在旧 `.app-btn-save.is-dirty` / `.app-btn-save-all.is-dirty` 规则与新规则冲突，合并为单条；不重复定义。）
 
-- [ ] **Step 6: 运行测试 + lint + 全仓 testid 扫描**
+- [x] **Step 6: 运行测试 + lint + 全仓 testid 扫描**
 
 Run: `pnpm test src/renderer/components/__tests__/AppHeader.test.tsx && pnpm stylelint "src/renderer/**/*.css"`
 Expected: 全 PASS；stylelint 0 error。
 另：全仓 grep `btn-project-save|btn-save-all`，把其余直接点击这两个 testid 的单测/e2e 全部改为先开 `btn-save-overflow`。
 
-- [ ] **Step 7: 视觉基线更新**
+- [x] **Step 7: 视觉基线更新**
 
 Run: `pnpm test:e2e visual-regression`
 Expected: header 可见的 surface 像素 diff 失败。人工确认 diff 只涉及保存按钮区域后：
@@ -1425,7 +1427,7 @@ Expected: header 可见的 surface 像素 diff 失败。人工确认 diff 只涉
 Run: `pnpm test:e2e visual-regression --update-snapshots`
 Expected: 仅 changed 基线被重写（P1 裁决 R15：裸参数只重写 changed，正合需求；不要用 `=all`）。复跑全绿后把 `tests/visual/baseline` 一并提交。
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add src/renderer/components/AppHeader/AppHeaderActionBar.tsx src/renderer/styles.css src/shared/i18n/app.ts src/shared/i18n.en/app.ts src/shared/i18n.zh-CN/app.ts src/renderer/components/__tests__/AppHeader.test.tsx tests/visual/baseline
@@ -1440,21 +1442,21 @@ git commit -m "feat(p2): 保存按钮层级化——主按钮 amber 高亮 + 溢
 
 **Interfaces:** 消费全部前序任务产物。
 
-- [ ] **Step 1: 单测全量**
+- [x] **Step 1: 单测全量**
 
 Run: `pnpm test`
 Expected: 全绿；包含 6 个故障注入用例（tree / param-editor / script-panel / dbc-viewer / odx-viewer / validation-panel），注入故障不越出所在面板（spec §10.2）。
 
-- [ ] **Step 2: e2e 全量**
+- [x] **Step 2: e2e 全量**
 
 Run: `pnpm test:e2e`
 Expected: 全绿（含新增 empty-state、new-project-dialog 时机用例、visual-regression 6 surface）。
 
-- [ ] **Step 3: 全门禁**
+- [x] **Step 3: 全门禁**
 
 Run: `pnpm verify`
 Expected: format/lint/stylelint/type-check/test/build/import-regression/python-self-test 全阶段通过。
 
-- [ ] **Step 4: 收尾**
+- [x] **Step 4: 收尾**
 
 若 Step 1-3 发现回归：先修复再重跑至全绿。全部通过后按 subagent-driven-development / executing-plans 流程收尾（合并决策走 finishing-a-development-branch）。

@@ -14,6 +14,19 @@ import { useEffect, useState } from 'react';
 import type { Locale } from '@shared/i18n/index.js';
 import { t } from '@shared/i18n/index.js';
 
+import {
+  btn,
+  btnGhost,
+  btnPrimary,
+  textPrimary,
+  tourBubble,
+  tourBubbleBody,
+  tourBubbleFooter,
+  tourBubbleProgress,
+  tourBubbleTitle,
+  tourSpotlight,
+} from '../styles/classes.js';
+
 import { TOUR_STEPS, resolveTourTarget, type TourStepDef } from './tourTargets.js';
 
 type Props = {
@@ -58,12 +71,15 @@ export function TourOverlay({
   }
 
   return (
-    <div data-tour-overlay-step={String(currentStep)} className="tour-overlay">
+    // UI v3 补漏 —— 原先 `tour-overlay` 等 8 个裸类名全仓从未定义。
+    // 这一层只做几何锚点（子元素各自 `position: fixed`），自身不出视觉。
+    <div data-tour-overlay-step={String(currentStep)} className={textPrimary}>
       {/* Spotlight rect — only rendered when target resolves */}
       {rect !== null ? (
         <div
           data-tour-spotlight
-          className="tour-spotlight"
+          // 聚光灯是「挖洞」效果：白色描边 + 外投影，把目标区从半透明黑幕里圈出来。
+          className={tourSpotlight}
           style={{
             position: 'fixed',
             top: rect.top,
@@ -79,7 +95,7 @@ export function TourOverlay({
       {/* Bubble — positioned adjacent to spotlight, or centered on fallback */}
       <div
         data-tour-bubble={useCenteredFallback ? 'centered' : 'adjacent'}
-        className={`tour-bubble ${useCenteredFallback ? 'tour-bubble-centered' : ''}`}
+        className={tourBubble}
         style={{
           position: 'fixed',
           ...(useCenteredFallback
@@ -89,14 +105,17 @@ export function TourOverlay({
         }}
       >
         {useCenteredFallback ? (
-          <div data-tour-bubble-centered className="tour-bubble-centered">
+          <div
+            data-tour-bubble-centered
+            className="mb-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800"
+          >
             {t(locale, 'tour.coordination.validationPaused.message')}
           </div>
         ) : null}
-        <h2 className="tour-bubble-title">{t(locale, step.titleKey)}</h2>
-        <p className="tour-bubble-body">{t(locale, step.bodyKey)}</p>
-        <footer className="tour-bubble-footer">
-          <span className="tour-bubble-progress" data-tour-progress>
+        <h2 className={tourBubbleTitle}>{t(locale, step.titleKey)}</h2>
+        <p className={tourBubbleBody}>{t(locale, step.bodyKey)}</p>
+        <footer className={tourBubbleFooter}>
+          <span className={tourBubbleProgress} data-tour-progress>
             {t(locale, 'onboarding.progress.label', {
               current: String(currentStep + 1),
               total: String(TOUR_STEPS.length),
@@ -104,24 +123,19 @@ export function TourOverlay({
           </span>
           <button
             type="button"
-            className="tour-bubble-btn"
+            className={`${btnGhost} ml-auto`}
             data-tour-action="back"
             disabled={isFirstStep}
             onClick={onBack}
           >
             {t(locale, 'onboarding.controls.back')}
           </button>
-          <button
-            type="button"
-            className="tour-bubble-btn"
-            data-tour-action="skip"
-            onClick={onSkip}
-          >
+          <button type="button" className={btn} data-tour-action="skip" onClick={onSkip}>
             {t(locale, 'onboarding.controls.skip')}
           </button>
           <button
             type="button"
-            className="tour-bubble-btn tour-bubble-btn-primary"
+            className={btnPrimary}
             data-tour-action="next"
             data-tour-action-label={isLastStep ? 'finish' : 'next'}
             onClick={handleNext}

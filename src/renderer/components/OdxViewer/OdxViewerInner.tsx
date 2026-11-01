@@ -40,7 +40,7 @@ import type { Locale } from '@shared/i18n/index.js';
 import { basename } from '@shared/path';
 import type { OdxSummary } from '@shared/types';
 
-import './OdxViewer.css';
+import { btnIcon } from '../../styles/classes.js';
 
 export interface OdxViewerInnerProps {
   /** Render-gate — when false, the modal is not in the DOM. */
@@ -97,7 +97,7 @@ export function OdxViewerInner({
   if (!open) return null;
   return (
     <div
-      className="odx-viewer-backdrop"
+      className="fixed inset-0 z-[9996] flex items-center justify-center bg-black/50"
       role="dialog"
       aria-modal="true"
       aria-labelledby="odx-viewer-title"
@@ -105,19 +105,23 @@ export function OdxViewerInner({
       onClick={onClose}
     >
       <div
-        className="odx-viewer-modal"
+        className="flex max-h-[calc(100vh-64px)] w-[720px] max-w-[calc(100vw-32px)] flex-col overflow-y-auto rounded-xl border border-slate-300 bg-slate-200 text-slate-900 shadow-lg"
         onClick={(e): void => {
           e.stopPropagation();
         }}
       >
-        <header className="odx-viewer-header">
-          <h2 id="odx-viewer-title" className="odx-viewer-title" data-testid="odx-viewer-title">
+        <header className="sticky top-0 z-[1] flex items-center justify-between border-b border-slate-300 bg-white px-5 py-3.5">
+          <h2
+            id="odx-viewer-title"
+            className="m-0 font-mono text-base font-semibold text-slate-900"
+            data-testid="odx-viewer-title"
+          >
             {t(locale, 'odx.viewer.title')} — {basename(path)}
           </h2>
           <button
             ref={closeButtonRef}
             type="button"
-            className="odx-viewer-close"
+            className={btnIcon}
             onClick={onClose}
             aria-label={t(locale, 'odx.viewer.close')}
             data-testid="odx-viewer-close"
@@ -133,7 +137,7 @@ export function OdxViewerInner({
             (App.tsx) can drive the T2 IPC handler. */}
         <button
           type="button"
-          className="odx-viewer-export"
+          className="mx-5 mb-1 mt-3.5 cursor-pointer self-end rounded-md border border-blue-500 bg-blue-500 px-3.5 py-1.5 font-[inherit] text-xs font-semibold text-white hover:border-blue-400 hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-50"
           onClick={onExport}
           disabled={exporting || summary === null}
           aria-label={
@@ -148,48 +152,87 @@ export function OdxViewerInner({
             : t(locale, 'odx.export.diagnosticExtract.button')}
         </button>
         {summary === null ? (
-          <div className="odx-viewer-error" data-testid="odx-viewer-error">
+          <div
+            className="mx-5 my-5 rounded-md border border-rose-500 bg-red-50 px-4 py-3.5 text-[13px] leading-normal text-rose-500"
+            data-testid="odx-viewer-error"
+          >
             <strong>{t(locale, 'odx.viewer.errorTitle')}:</strong> {error ?? '(no message)'}
           </div>
         ) : (
           <>
-            <dl className="odx-viewer-stats" data-testid="odx-viewer-stats">
-              <div className="odx-viewer-stat">
-                <dt>{t(locale, 'odx.viewer.tabs.dtc')}</dt>
-                <dd>{t(locale, 'odx.viewer.stats.dtc', { count: summary.dtcCount })}</dd>
+            <dl className="m-0 mx-5 mb-1 mt-4 flex gap-6 p-0" data-testid="odx-viewer-stats">
+              <div className="flex flex-col gap-0.5">
+                <dt className="m-0 text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
+                  {t(locale, 'odx.viewer.tabs.dtc')}
+                </dt>
+                <dd className="m-0 font-mono text-[13px] font-medium text-blue-500">
+                  {t(locale, 'odx.viewer.stats.dtc', { count: summary.dtcCount })}
+                </dd>
               </div>
-              <div className="odx-viewer-stat">
-                <dt>{t(locale, 'odx.viewer.tabs.did')}</dt>
-                <dd>{t(locale, 'odx.viewer.stats.did', { count: summary.didCount })}</dd>
+              <div className="flex flex-col gap-0.5">
+                <dt className="m-0 text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
+                  {t(locale, 'odx.viewer.tabs.did')}
+                </dt>
+                <dd className="m-0 font-mono text-[13px] font-medium text-blue-500">
+                  {t(locale, 'odx.viewer.stats.did', { count: summary.didCount })}
+                </dd>
               </div>
-              <div className="odx-viewer-stat">
-                <dt>{t(locale, 'odx.viewer.tabs.routine')}</dt>
-                <dd>{t(locale, 'odx.viewer.stats.routine', { count: summary.routineCount })}</dd>
+              <div className="flex flex-col gap-0.5">
+                <dt className="m-0 text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
+                  {t(locale, 'odx.viewer.tabs.routine')}
+                </dt>
+                <dd className="m-0 font-mono text-[13px] font-medium text-blue-500">
+                  {t(locale, 'odx.viewer.stats.routine', { count: summary.routineCount })}
+                </dd>
               </div>
             </dl>
 
-            <section className="odx-viewer-section">
-              <h3 className="odx-viewer-section-title">{t(locale, 'odx.viewer.tabs.dtc')}</h3>
+            <section className="mx-5 mb-4 mt-2 flex flex-col gap-2">
+              <h3 className="m-0 text-xs font-semibold uppercase tracking-[0.05em] text-slate-600">
+                {t(locale, 'odx.viewer.tabs.dtc')}
+              </h3>
               {summary.dtcs.length === 0 ? (
-                <p className="odx-viewer-empty" data-testid="odx-empty-dtc">
+                <p
+                  className="m-0 rounded-md border border-dashed border-slate-300 bg-white px-4 py-3 text-center text-xs italic text-slate-500"
+                  data-testid="odx-empty-dtc"
+                >
                   {t(locale, 'odx.viewer.empty', { kind: 'DTC' })}
                 </p>
               ) : (
-                <div className="odx-viewer-table-wrap">
-                  <table className="odx-viewer-table" data-testid="odx-dtc-table">
+                <div className="overflow-x-auto rounded-md border border-slate-300 bg-white">
+                  <table
+                    className="w-full border-collapse font-mono text-xs"
+                    data-testid="odx-dtc-table"
+                  >
                     <thead>
                       <tr>
-                        <th>{t(locale, 'odx.viewer.dtc.id')}</th>
-                        <th>{t(locale, 'odx.viewer.dtc.name')}</th>
-                        <th>{t(locale, 'odx.viewer.dtc.code')}</th>
-                        <th>{t(locale, 'odx.viewer.dtc.text')}</th>
+                        <th className="border-b border-slate-300 bg-white px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-slate-600">
+                          {t(locale, 'odx.viewer.dtc.id')}
+                        </th>
+                        <th className="border-b border-slate-300 bg-white px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-slate-600">
+                          {t(locale, 'odx.viewer.dtc.name')}
+                        </th>
+                        <th className="border-b border-slate-300 bg-white px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-slate-600">
+                          {t(locale, 'odx.viewer.dtc.code')}
+                        </th>
+                        <th className="border-b border-slate-300 bg-white px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-slate-600">
+                          {t(locale, 'odx.viewer.dtc.text')}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {summary.dtcs.map((d) => (
-                        <tr key={d.id} data-testid={`odx-dtc-${d.id}`}>
-                          <td>{d.id}</td>
-                          <td>{d.shortName}</td>
+                        <tr
+                          key={d.id}
+                          className="hover:bg-blue-500/[0.12]"
+                          data-testid={`odx-dtc-${d.id}`}
+                        >
+                          <td className="border-b border-slate-200 px-3 py-1.5 align-top text-slate-900 last:border-b-0">
+                            {d.id}
+                          </td>
+                          <td className="border-b border-slate-200 px-3 py-1.5 align-top text-slate-900 last:border-b-0">
+                            {d.shortName}
+                          </td>
                           {/* Render the raw ODX `TROUBLE-CODE` value
                               (e.g. `0x123456`). The hex prefix is part
                               of the canonical surface for diagnostic
@@ -197,8 +240,12 @@ export function OdxViewerInner({
                               is kept in the type for callers that want
                               the human form but is not the primary
                               rendered value. */}
-                          <td>{d.troubleCode}</td>
-                          <td>{d.text}</td>
+                          <td className="border-b border-slate-200 px-3 py-1.5 align-top text-slate-900 last:border-b-0">
+                            {d.troubleCode}
+                          </td>
+                          <td className="border-b border-slate-200 px-3 py-1.5 align-top text-slate-900 last:border-b-0">
+                            {d.text}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -207,26 +254,46 @@ export function OdxViewerInner({
               )}
             </section>
 
-            <section className="odx-viewer-section">
-              <h3 className="odx-viewer-section-title">{t(locale, 'odx.viewer.tabs.did')}</h3>
+            <section className="mx-5 mb-4 mt-2 flex flex-col gap-2">
+              <h3 className="m-0 text-xs font-semibold uppercase tracking-[0.05em] text-slate-600">
+                {t(locale, 'odx.viewer.tabs.did')}
+              </h3>
               {summary.dids.length === 0 ? (
-                <p className="odx-viewer-empty" data-testid="odx-empty-did">
+                <p
+                  className="m-0 rounded-md border border-dashed border-slate-300 bg-white px-4 py-3 text-center text-xs italic text-slate-500"
+                  data-testid="odx-empty-did"
+                >
                   {t(locale, 'odx.viewer.empty', { kind: 'DID' })}
                 </p>
               ) : (
-                <div className="odx-viewer-table-wrap">
-                  <table className="odx-viewer-table" data-testid="odx-did-table">
+                <div className="overflow-x-auto rounded-md border border-slate-300 bg-white">
+                  <table
+                    className="w-full border-collapse font-mono text-xs"
+                    data-testid="odx-did-table"
+                  >
                     <thead>
                       <tr>
-                        <th>{t(locale, 'odx.viewer.did.id')}</th>
-                        <th>{t(locale, 'odx.viewer.did.name')}</th>
+                        <th className="border-b border-slate-300 bg-white px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-slate-600">
+                          {t(locale, 'odx.viewer.did.id')}
+                        </th>
+                        <th className="border-b border-slate-300 bg-white px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-slate-600">
+                          {t(locale, 'odx.viewer.did.name')}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {summary.dids.map((d) => (
-                        <tr key={d.id} data-testid={`odx-did-${d.id}`}>
-                          <td>{d.id}</td>
-                          <td>{d.shortName}</td>
+                        <tr
+                          key={d.id}
+                          className="hover:bg-blue-500/[0.12]"
+                          data-testid={`odx-did-${d.id}`}
+                        >
+                          <td className="border-b border-slate-200 px-3 py-1.5 align-top text-slate-900 last:border-b-0">
+                            {d.id}
+                          </td>
+                          <td className="border-b border-slate-200 px-3 py-1.5 align-top text-slate-900 last:border-b-0">
+                            {d.shortName}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -235,26 +302,46 @@ export function OdxViewerInner({
               )}
             </section>
 
-            <section className="odx-viewer-section">
-              <h3 className="odx-viewer-section-title">{t(locale, 'odx.viewer.tabs.routine')}</h3>
+            <section className="mx-5 mb-4 mt-2 flex flex-col gap-2">
+              <h3 className="m-0 text-xs font-semibold uppercase tracking-[0.05em] text-slate-600">
+                {t(locale, 'odx.viewer.tabs.routine')}
+              </h3>
               {summary.routines.length === 0 ? (
-                <p className="odx-viewer-empty" data-testid="odx-empty-routine">
+                <p
+                  className="m-0 rounded-md border border-dashed border-slate-300 bg-white px-4 py-3 text-center text-xs italic text-slate-500"
+                  data-testid="odx-empty-routine"
+                >
                   {t(locale, 'odx.viewer.empty', { kind: 'Routine' })}
                 </p>
               ) : (
-                <div className="odx-viewer-table-wrap">
-                  <table className="odx-viewer-table" data-testid="odx-routine-table">
+                <div className="overflow-x-auto rounded-md border border-slate-300 bg-white">
+                  <table
+                    className="w-full border-collapse font-mono text-xs"
+                    data-testid="odx-routine-table"
+                  >
                     <thead>
                       <tr>
-                        <th>{t(locale, 'odx.viewer.routine.id')}</th>
-                        <th>{t(locale, 'odx.viewer.routine.name')}</th>
+                        <th className="border-b border-slate-300 bg-white px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-slate-600">
+                          {t(locale, 'odx.viewer.routine.id')}
+                        </th>
+                        <th className="border-b border-slate-300 bg-white px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-slate-600">
+                          {t(locale, 'odx.viewer.routine.name')}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {summary.routines.map((r) => (
-                        <tr key={r.id} data-testid={`odx-routine-${r.id}`}>
-                          <td>{r.id}</td>
-                          <td>{r.shortName}</td>
+                        <tr
+                          key={r.id}
+                          className="hover:bg-blue-500/[0.12]"
+                          data-testid={`odx-routine-${r.id}`}
+                        >
+                          <td className="border-b border-slate-200 px-3 py-1.5 align-top text-slate-900 last:border-b-0">
+                            {r.id}
+                          </td>
+                          <td className="border-b border-slate-200 px-3 py-1.5 align-top text-slate-900 last:border-b-0">
+                            {r.shortName}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

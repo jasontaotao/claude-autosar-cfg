@@ -42,7 +42,7 @@ import type {
   XlsxWriteBatchTemplateResponse,
 } from '@shared/types.js';
 
-import './XlsxBatchWizard.css';
+import { btn, btnPrimary } from '../../styles/classes.js';
 
 type Step = 'step1' | 'step2' | 'step3';
 
@@ -304,7 +304,7 @@ export function XlsxBatchWizard({
 
   return (
     <div
-      className="xlsx-wizard-backdrop"
+      className="fixed inset-0 z-[9997] flex items-center justify-center bg-black/50"
       role="dialog"
       aria-modal="true"
       aria-labelledby="xlsx-wizard-title"
@@ -312,19 +312,23 @@ export function XlsxBatchWizard({
       onClick={onClose}
     >
       <div
-        className="xlsx-wizard-modal"
+        className="max-h-[80vh] min-w-[560px] max-w-[760px] overflow-auto rounded-lg bg-white p-6 text-slate-900 shadow-lg"
         onClick={(e): void => {
           e.stopPropagation();
         }}
       >
-        <header className="xlsx-wizard-header">
-          <h2 id="xlsx-wizard-title" className="xlsx-wizard-title" data-testid="xlsx-wizard-title">
+        <header className="mb-4 flex items-center justify-between">
+          <h2
+            id="xlsx-wizard-title"
+            className="m-0 text-[18px] text-slate-900"
+            data-testid="xlsx-wizard-title"
+          >
             {t(locale, 'xlsxBatch.wizard.title')}
           </h2>
           <button
             ref={closeButtonRef}
             type="button"
-            className="xlsx-wizard-close"
+            className="cursor-pointer border-none bg-transparent px-2 text-[22px] leading-none text-slate-900 hover:text-rose-500"
             onClick={onClose}
             aria-label={t(locale, 'xlsxBatch.wizard.close')}
             data-testid="xlsx-wizard-close"
@@ -333,15 +337,15 @@ export function XlsxBatchWizard({
           </button>
         </header>
         {step === 'step1' && (
-          <section className="xlsx-wizard-step" data-testid="xlsx-wizard-step1">
-            <h3 className="xlsx-wizard-step-title">
+          <section className="flex flex-col gap-3" data-testid="xlsx-wizard-step1">
+            <h3 className="m-0 mb-1 text-base text-slate-900">
               {t(locale, 'xlsxBatch.wizard.step1.download')}
             </h3>
-            <p className="xlsx-wizard-step-desc">{t(locale, 'xlsxBatch.wizard.step2.upload')}</p>
-            <div className="xlsx-wizard-actions">
+            <p className="m-0 mb-2 text-slate-600">{t(locale, 'xlsxBatch.wizard.step2.upload')}</p>
+            <div className="mt-2 flex justify-end gap-2">
               <button
                 type="button"
-                className="xlsx-wizard-btn xlsx-wizard-btn-primary"
+                className={btnPrimary}
                 onClick={(): void => {
                   void handleDownload();
                 }}
@@ -354,7 +358,7 @@ export function XlsxBatchWizard({
               </button>
               <button
                 type="button"
-                className="xlsx-wizard-btn"
+                className={btn}
                 onClick={(): void => {
                   setStep('step2');
                 }}
@@ -366,35 +370,45 @@ export function XlsxBatchWizard({
           </section>
         )}
         {step === 'step2' && (
-          <section className="xlsx-wizard-step" data-testid="xlsx-wizard-step2">
-            <h3 className="xlsx-wizard-step-title">{t(locale, 'xlsxBatch.wizard.step2.upload')}</h3>
-            <label className="xlsx-wizard-field">
+          <section className="flex flex-col gap-3" data-testid="xlsx-wizard-step2">
+            <h3 className="m-0 mb-1 text-base text-slate-900">
+              {t(locale, 'xlsxBatch.wizard.step2.upload')}
+            </h3>
+            <label className="mt-2 flex flex-col gap-1">
               <input
                 type="file"
                 accept=".xlsx"
-                className="xlsx-wizard-file"
+                className="rounded border border-slate-300 bg-white p-1.5 text-[15px] text-slate-900"
                 onChange={onFileInputChange}
                 data-testid="xlsx-wizard-file-input"
                 aria-label={t(locale, 'xlsxBatch.wizard.step2.upload')}
               />
             </label>
             {parsing && (
-              <p className="xlsx-wizard-step-desc">{t(locale, 'xlsxBatch.wizard.step1.busy')}</p>
+              <p className="m-0 mb-2 text-slate-600">{t(locale, 'xlsxBatch.wizard.step1.busy')}</p>
             )}
             {Object.keys(collisions).length > 0 && (
-              <table className="xlsx-wizard-table">
+              <table className="my-2 w-full overflow-hidden rounded-md border-collapse bg-white">
                 <thead>
                   <tr>
-                    <th>{t(locale, 'xlsxBatch.wizard.step2.collision')}</th>
-                    <th>{t(locale, 'xlsxBatch.wizard.step2.collisionOverwrite')}</th>
-                    <th>{t(locale, 'xlsxBatch.wizard.step2.collisionSkip')}</th>
+                    <th className="border-b border-slate-200 bg-slate-200 px-3 py-2 text-left text-[14px] font-semibold text-slate-900">
+                      {t(locale, 'xlsxBatch.wizard.step2.collision')}
+                    </th>
+                    <th className="border-b border-slate-200 bg-slate-200 px-3 py-2 text-left text-[14px] font-semibold text-slate-900">
+                      {t(locale, 'xlsxBatch.wizard.step2.collisionOverwrite')}
+                    </th>
+                    <th className="border-b border-slate-200 bg-slate-200 px-3 py-2 text-left text-[14px] font-semibold text-slate-900">
+                      {t(locale, 'xlsxBatch.wizard.step2.collisionSkip')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {Object.keys(collisions).map((key) => (
                     <tr key={key} data-testid={`xlsx-wizard-collision-row-${key}`}>
-                      <td>{key}</td>
-                      <td>
+                      <td className="border-b border-slate-200 px-3 py-2 text-left text-[14px] last:border-b-0">
+                        {key}
+                      </td>
+                      <td className="border-b border-slate-200 px-3 py-2 text-left text-[14px] last:border-b-0">
                         <label>
                           <input
                             type="radio"
@@ -409,7 +423,7 @@ export function XlsxBatchWizard({
                           {t(locale, 'xlsxBatch.wizard.step2.collisionOverwrite')}
                         </label>
                       </td>
-                      <td>
+                      <td className="border-b border-slate-200 px-3 py-2 text-left text-[14px] last:border-b-0">
                         <label>
                           <input
                             type="radio"
@@ -429,10 +443,10 @@ export function XlsxBatchWizard({
                 </tbody>
               </table>
             )}
-            <div className="xlsx-wizard-actions">
+            <div className="mt-2 flex justify-end gap-2">
               <button
                 type="button"
-                className="xlsx-wizard-btn"
+                className={btn}
                 onClick={(): void => {
                   setStep('step1');
                 }}
@@ -442,7 +456,7 @@ export function XlsxBatchWizard({
               </button>
               <button
                 type="button"
-                className="xlsx-wizard-btn xlsx-wizard-btn-primary"
+                className={btnPrimary}
                 onClick={(): void => {
                   setStep('step3');
                 }}
@@ -455,19 +469,21 @@ export function XlsxBatchWizard({
           </section>
         )}
         {step === 'step3' && (
-          <section className="xlsx-wizard-step" data-testid="xlsx-wizard-step3">
-            <h3 className="xlsx-wizard-step-title">{t(locale, 'xlsxBatch.wizard.step3.commit')}</h3>
-            <p className="xlsx-wizard-step-desc">
+          <section className="flex flex-col gap-3" data-testid="xlsx-wizard-step3">
+            <h3 className="m-0 mb-1 text-base text-slate-900">
+              {t(locale, 'xlsxBatch.wizard.step3.commit')}
+            </h3>
+            <p className="m-0 mb-2 text-slate-600">
               {t(locale, 'xlsxBatch.wizard.step3.summary', {
                 added: 0,
                 overwritten: 0,
                 skipped: Object.keys(resolutions).filter((k) => resolutions[k] === 'skip').length,
               })}
             </p>
-            <div className="xlsx-wizard-actions">
+            <div className="mt-2 flex justify-end gap-2">
               <button
                 type="button"
-                className="xlsx-wizard-btn"
+                className={btn}
                 onClick={(): void => {
                   setStep('step2');
                 }}
@@ -478,7 +494,7 @@ export function XlsxBatchWizard({
               </button>
               <button
                 type="button"
-                className="xlsx-wizard-btn xlsx-wizard-btn-primary"
+                className={btnPrimary}
                 onClick={(): void => {
                   void handleCommit();
                 }}

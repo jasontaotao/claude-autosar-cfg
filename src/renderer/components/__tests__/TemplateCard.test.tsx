@@ -92,20 +92,19 @@ describe('TemplateCard', () => {
     expect(screen.queryByTestId('tpl-card-empty-soon')).toBeNull();
   });
 
-  it('applies the --selected modifier when selected=true', () => {
+  it('sets aria-pressed when selected=true', () => {
     render(<TemplateCard template={EMPTY} selected={true} onSelect={() => undefined} />);
-    expect(screen.getByTestId('tpl-card-empty').className).toMatch(/tpl-card--selected/);
+    expect(screen.getByTestId('tpl-card-empty')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('does NOT apply the --selected modifier when selected=false', () => {
+  it('sets aria-pressed=false when selected=false', () => {
     render(<TemplateCard template={EMPTY} selected={false} onSelect={() => undefined} />);
-    expect(screen.getByTestId('tpl-card-empty').className).not.toMatch(/tpl-card--selected/);
+    expect(screen.getByTestId('tpl-card-empty')).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('applies the --disabled modifier for unavailable templates and sets aria-disabled', () => {
+  it('marks unavailable templates with aria-disabled', () => {
     render(<TemplateCard template={CLONE} selected={false} onSelect={() => undefined} />);
     const card = screen.getByTestId('tpl-card-clone');
-    expect(card.className).toMatch(/tpl-card--disabled/);
     expect(card.getAttribute('aria-disabled')).toBe('true');
   });
 

@@ -18,8 +18,13 @@ import type {
 } from '@shared/types';
 
 import { useArxmlStore } from '../../store/useArxmlStore';
-
-import './OdxImportWizard.css';
+import {
+  btnIcon,
+  input,
+  odxImportBadgeByCategory,
+  odxImportPrimaryBtn,
+  zIndex,
+} from '../../styles/classes.js';
 
 type Step = 'idle' | 'variant-select' | 'preview' | 'committing' | 'done';
 
@@ -334,21 +339,24 @@ export function OdxImportWizard({
 
   return (
     <div
-      className="odx-import-backdrop"
+      className={`fixed inset-0 flex items-center justify-center bg-black/50 ${zIndex.confirm}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="odx-import-title"
       data-testid="odx-import-wizard"
       onClick={busy ? undefined : onClose}
     >
-      <div className="odx-import-modal" onClick={(event): void => event.stopPropagation()}>
-        <header className="odx-import-header">
-          <h2 id="odx-import-title" className="odx-import-title">
+      <div
+        className="flex h-[min(86vh,820px)] w-[min(92vw,1180px)] flex-col overflow-hidden rounded-lg bg-white p-5 text-slate-900"
+        onClick={(event): void => event.stopPropagation()}
+      >
+        <header className="mb-3 flex items-center justify-between gap-2">
+          <h2 id="odx-import-title" className="text-base font-semibold">
             {step === 'done' ? t(locale, 'odxImport.done.title') : t(locale, 'odxImport.title')}
           </h2>
           <button
             type="button"
-            className="odx-import-close"
+            className={btnIcon}
             onClick={busy ? undefined : onClose}
             disabled={busy}
             aria-label={t(locale, 'odxImport.close')}
@@ -359,21 +367,28 @@ export function OdxImportWizard({
         </header>
 
         {error !== null && (
-          <div className="odx-import-error" role="alert" data-testid="odx-import-error">
+          <div
+            className="rounded-md bg-rose-500/[0.14] px-[0.7rem] py-[0.6rem]"
+            role="alert"
+            data-testid="odx-import-error"
+          >
             {error}
           </div>
         )}
 
         {step === 'idle' && (
-          <section className="odx-import-body" data-testid="odx-import-step-idle">
+          <section
+            className="flex min-h-0 flex-1 flex-col gap-3"
+            data-testid="odx-import-step-idle"
+          >
             {projectManifestPath === null ? (
-              <p className="odx-import-muted">
+              <p className="text-slate-600">
                 {t(locale, 'odxImport.error.unexpected', { message: 'No project' })}
               </p>
             ) : (
               <button
                 type="button"
-                className="odx-import-primary"
+                className={odxImportPrimaryBtn}
                 onClick={(): void => void pickOdx()}
                 disabled={busy}
               >
@@ -384,14 +399,17 @@ export function OdxImportWizard({
         )}
 
         {step === 'variant-select' && preview !== undefined && (
-          <section className="odx-import-body" data-testid="odx-import-step-variant">
+          <section
+            className="flex min-h-0 flex-1 flex-col gap-3"
+            data-testid="odx-import-step-variant"
+          >
             <h3>{t(locale, 'odxImport.variant.title')}</h3>
-            <label className="odx-import-label" htmlFor="odx-import-variant">
+            <label className="text-xs text-slate-600" htmlFor="odx-import-variant">
               {t(locale, 'odxImport.variant.select')}
             </label>
             <select
               id="odx-import-variant"
-              className="odx-import-select"
+              className={`${input} min-w-[22rem]`}
               value={selectedVariantId ?? ''}
               onChange={(event): void => {
                 void runPreview(odxPath, event.target.value);
@@ -406,7 +424,7 @@ export function OdxImportWizard({
             </select>
             <button
               type="button"
-              className="odx-import-primary"
+              className={odxImportPrimaryBtn}
               onClick={(): void => {
                 if (selectedVariantId !== undefined) void runPreview(odxPath, selectedVariantId);
               }}
@@ -418,8 +436,11 @@ export function OdxImportWizard({
         )}
 
         {step === 'preview' && preview !== undefined && (
-          <section className="odx-import-body" data-testid="odx-import-step-preview">
-            <div className="odx-import-stats">
+          <section
+            className="flex min-h-0 flex-1 flex-col gap-3"
+            data-testid="odx-import-step-preview"
+          >
+            <div className="flex items-center gap-2">
               <span>
                 {t(locale, 'odxImport.preview.stats.services', { count: preview.stats.services })}
               </span>
@@ -440,7 +461,7 @@ export function OdxImportWizard({
             </div>
 
             {(preview.targetModules.dcm.dirty || preview.targetModules.dem.dirty) && (
-              <div className="odx-import-dirty">
+              <div className="rounded-md bg-amber-500/[0.14] px-[0.7rem] py-[0.6rem]">
                 {t(locale, 'odxImport.dirty.saveFirst')}
                 <ul>
                   {preview.targetModules.dcm.dirty && (
@@ -454,7 +475,7 @@ export function OdxImportWizard({
             )}
 
             {preview.warnings.length > 0 && (
-              <details className="odx-import-warnings">
+              <details className="max-h-48 overflow-auto">
                 <summary>
                   {t(locale, 'odxImport.preview.warnings', { count: preview.warnings.length })}
                 </summary>
@@ -462,8 +483,8 @@ export function OdxImportWizard({
                   {warningGroups.map((group) => (
                     <li key={group.code} data-testid={`odx-import-warning-group-${group.code}`}>
                       <strong>{t(locale, warningKey(group.code))}</strong>{' '}
-                      <span className="odx-import-warning-count">({group.warnings.length})</span>
-                      <ul className="odx-import-warning-items">
+                      <span className="text-slate-600">({group.warnings.length})</span>
+                      <ul className="mt-1 ml-4">
                         {group.warnings.map((warning, index) => (
                           <li key={`${warning.elementRef}-${index}`}>{warning.message}</li>
                         ))}
@@ -474,11 +495,14 @@ export function OdxImportWizard({
               </details>
             )}
 
-            <div className="odx-import-table-wrap" data-testid="odx-import-rows">
+            <div
+              className="min-h-0 flex-1 overflow-auto rounded-md border border-slate-200 bg-white"
+              data-testid="odx-import-rows"
+            >
               {preview.rows.length === 0 ? (
-                <p className="odx-import-muted">{t(locale, 'odxImport.preview.noRows')}</p>
+                <p className="text-slate-600">{t(locale, 'odxImport.preview.noRows')}</p>
               ) : (
-                <table className="odx-import-table">
+                <table className="w-full border-collapse text-[0.82rem] [&_td]:border-b [&_td]:border-slate-200 [&_td]:px-2 [&_td]:py-[0.4rem] [&_td]:align-top [&_td]:text-left [&_th]:border-b [&_th]:border-slate-200 [&_th]:px-2 [&_th]:py-[0.4rem] [&_th]:text-left">
                   <thead>
                     <tr>
                       <th>{t(locale, 'odxImport.preview.table.path')}</th>
@@ -496,11 +520,13 @@ export function OdxImportWizard({
                       const isConfirmed = confirmedPaths.has(row.path);
                       return (
                         <tr key={row.path} data-testid={`odx-import-row-${row.category}`}>
-                          <td className="odx-import-path">{row.path}</td>
+                          <td className="max-w-[34rem] break-words text-slate-600">{row.path}</td>
                           <td>{row.module}</td>
                           <td>{row.shortName}</td>
                           <td>
-                            <span className={`odx-import-badge badge-${row.category}`}>
+                            <span
+                              className={`inline-block rounded-full px-[0.35rem] py-[0.1rem] text-[0.72rem] ${odxImportBadgeByCategory[row.category]}`}
+                            >
                               {t(locale, categoryKey(row.category))}
                             </span>
                           </td>
@@ -525,7 +551,7 @@ export function OdxImportWizard({
                           <td>
                             {needsConfirmation &&
                               (isConfirmed ? (
-                                <span className="odx-import-confirmed">✓</span>
+                                <span className="text-emerald-600">✓</span>
                               ) : (
                                 <button type="button" onClick={(): void => confirmDecision(row)}>
                                   {decision === 'import'
@@ -542,13 +568,13 @@ export function OdxImportWizard({
               )}
             </div>
 
-            <div className="odx-import-actions">
+            <div className="flex items-center justify-end gap-2">
               <button type="button" onClick={onClose}>
                 {t(locale, 'odxImport.action.back')}
               </button>
               <button
                 type="button"
-                className="odx-import-primary"
+                className={odxImportPrimaryBtn}
                 onClick={(): void => void commit()}
                 disabled={!canCommit || busy}
               >
@@ -561,12 +587,15 @@ export function OdxImportWizard({
         )}
 
         {step === 'done' && (
-          <section className="odx-import-body" data-testid="odx-import-step-done">
+          <section
+            className="flex min-h-0 flex-1 flex-col gap-3"
+            data-testid="odx-import-step-done"
+          >
             <p>{t(locale, 'odxImport.done.body', committed)}</p>
-            <p className="odx-import-muted">
+            <p className="text-slate-600">
               {t(locale, 'odxImport.done.manifest', { path: committed.manifestPath })}
             </p>
-            <button type="button" className="odx-import-primary" onClick={onClose}>
+            <button type="button" className={odxImportPrimaryBtn} onClick={onClose}>
               {t(locale, 'odxImport.close')}
             </button>
           </section>

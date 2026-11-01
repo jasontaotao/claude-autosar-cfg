@@ -26,14 +26,13 @@ import { t } from '@shared/i18n/index.js';
 
 import { useProjectActions } from '../hooks/useProjectActions';
 import { useArxmlStore } from '../store/useArxmlStore';
+import { focusRing } from '../styles/classes.js';
 
 import { FileListTab } from './FileListTab';
 import { PanelErrorBoundary } from './PanelErrorBoundary';
 import { ProjectPanelInfo } from './ProjectPanel';
 import { ValidationPanel } from './ValidationPanel';
 import { Tree } from './tree/Tree';
-
-import './LeftPanel.css';
 
 type TabId = 'project' | 'files' | 'validate';
 
@@ -71,9 +70,22 @@ export interface LeftPanelProps {
     kind: 'module' | 'container' | 'reference' | 'bswmd',
     e: ReactMouseEvent,
   ) => void;
+  /**
+   * Task 12 keyboard entry points（F2 改名 / Delete 删除）。dock 模式的
+   * ArxmlTreePanelWrapper 从 WorkspaceContext 注入；UI v3 Task 19 起
+   * LeftPanel 是 fixed 模式的树宿主，必须同样转发，否则默认布局里
+   * 键盘操作静默失效。
+   */
+  readonly onRenameRequest?: (path: string) => void;
+  readonly onDeleteRequest?: (path: string) => void;
 }
 
-export function LeftPanel({ onAddEcucFromBswmd, onContextMenu }: LeftPanelProps = {}): JSX.Element {
+export function LeftPanel({
+  onAddEcucFromBswmd,
+  onContextMenu,
+  onRenameRequest,
+  onDeleteRequest,
+}: LeftPanelProps = {}): JSX.Element {
   const leftTab = useArxmlStore((s) => s.leftTab);
   // v1.55.0 — project tab collapse. Read the field and the setter
   // from the uiSlice. The collapse state is independent of the
@@ -105,9 +117,17 @@ export function LeftPanel({ onAddEcucFromBswmd, onContextMenu }: LeftPanelProps 
   const errorCount = lastValidatedAt !== null ? errors.length : 0;
 
   return (
-    <div className="left-panel" data-tour-id="left-panel">
+    <div
+      // `h-full` 不能省：块级元素默认取内容高度，不继承父容器高度。
+      // 缺它时 grid 的 `1fr` 行会被内容撑开而非撑满父高，`overflow-y-auto`
+      // 的子面板永远不触发滚动，左栏内容挤在上半截、下方留大片空白
+      // （实测：父 596px，本容器 234px）。旧 CSS 靠父级链路的隐式高度，
+      // UI v3 把父级换成 `react-resizable-panels` 的 Panel 后这层就断了。
+      className="grid h-full min-h-0 min-w-0 overflow-hidden [grid-template-rows:auto_1fr_auto]"
+      data-tour-id="left-panel"
+    >
       {/* Tab bar */}
-      <div className="left-panel-tabs" role="tablist">
+      <div className="flex shrink-0 border-b border-slate-200 bg-slate-100" role="tablist">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           const label = t(locale, tab.labelKey);
@@ -119,23 +139,31 @@ export function LeftPanel({ onAddEcucFromBswmd, onContextMenu }: LeftPanelProps 
               role="tab"
               id={`left-tab-${tab.id}`}
               aria-controls={`left-pane-${tab.id}`}
-              className={`left-panel-tab${isActive ? ' is-active' : ''}`}
+              className={`flex cursor-pointer items-center gap-1 whitespace-nowrap border-b-2 px-3 py-1.5 text-[11px] font-medium transition-colors ${focusRing} ${
+                isActive
+                  ? 'border-b-blue-500 bg-slate-50 text-slate-900'
+                  : 'border-b-transparent text-slate-500 hover:bg-slate-200 hover:text-slate-600'
+              }`}
               aria-selected={isActive}
               onClick={() => setLeftTab(tab.id)}
               data-testid={`left-tab-${tab.id}`}
             >
               {label}
-              {showBadge && <span className="left-panel-tab-badge">{errorCount}</span>}
+              {showBadge && (
+                <span className="min-w-4 rounded-lg bg-rose-500 px-[5px] text-center text-[10px] font-semibold leading-4 text-white">
+                  {errorCount}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
       {/* Tab content */}
-      <div className="left-panel-content">
+      <div className="min-h-0 overflow-y-auto bg-slate-50">
         {activeTab === 'project' && (
           <div
-            className="left-panel-pane"
+            className="p-0"
             role="tabpanel"
             id="left-pane-project"
             aria-labelledby="left-tab-project"
@@ -152,15 +180,15 @@ export function LeftPanel({ onAddEcucFromBswmd, onContextMenu }: LeftPanelProps 
                 back to "项目" renders the same collapsed state. */}
             {projectCollapsed ? (
               <div
-                className="left-panel-pane left-panel-pane-collapsed"
+                className="flex min-h-[40px] items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2"
                 data-testid="left-pane-project-collapsed"
               >
-                <span className="left-panel-pane-collapsed-notice">
+                <span className="min-w-0 flex-auto overflow-hidden text-ellipsis whitespace-nowrap text-xs text-slate-500">
                   {t(locale, 'leftPanel.projectTab.collapsedNotice')}
                 </span>
                 <button
                   type="button"
-                  className="left-panel-pane-collapsed-expand"
+                  className={`inline-flex shrink-0 cursor-pointer items-center rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 transition-colors hover:bg-slate-100 ${focusRing}`}
                   onClick={() => setProjectCollapsed(false)}
                   aria-label={t(locale, 'leftPanel.projectTab.toggleExpand')}
                   aria-expanded="false"
@@ -189,7 +217,10 @@ export function LeftPanel({ onAddEcucFromBswmd, onContextMenu }: LeftPanelProps 
                 onConfigureModules={onAddEcucFromBswmd}
               />
             ) : (
-              <div className="left-panel-pane-empty" data-testid="left-pane-project-empty">
+              <div
+                className="px-3 py-4 text-xs italic leading-normal text-slate-500"
+                data-testid="left-pane-project-empty"
+              >
                 {t(locale, 'leftPanel.project.empty')}
               </div>
             )}
@@ -197,7 +228,7 @@ export function LeftPanel({ onAddEcucFromBswmd, onContextMenu }: LeftPanelProps 
         )}
         {activeTab === 'files' && (
           <div
-            className="left-panel-pane"
+            className="p-0"
             role="tabpanel"
             id="left-pane-files"
             aria-labelledby="left-tab-files"
@@ -208,7 +239,7 @@ export function LeftPanel({ onAddEcucFromBswmd, onContextMenu }: LeftPanelProps 
         )}
         {activeTab === 'validate' && (
           <div
-            className="left-panel-pane"
+            className="p-0"
             role="tabpanel"
             id="left-pane-validate"
             aria-labelledby="left-tab-validate"
@@ -224,9 +255,17 @@ export function LeftPanel({ onAddEcucFromBswmd, onContextMenu }: LeftPanelProps 
       {/* Tree — always visible below tabs. Sprint A X2 forwards the
           host's onContextMenu so a right-click on a tree row opens
           the global ContextMenu via the host-wired router. */}
-      <div className="left-panel-tree">
+      <div
+        className="flex min-h-0 flex-col overflow-hidden border-t border-slate-200"
+        data-testid="left-panel-tree"
+      >
         <PanelErrorBoundary panel="tree" locale={locale}>
-          <Tree store={useArxmlStore} onContextMenu={onContextMenu} />
+          <Tree
+            store={useArxmlStore}
+            onContextMenu={onContextMenu}
+            onRenameRequest={onRenameRequest}
+            onDeleteRequest={onDeleteRequest}
+          />
         </PanelErrorBoundary>
       </div>
     </div>

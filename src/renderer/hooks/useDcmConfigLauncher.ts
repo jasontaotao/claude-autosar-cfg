@@ -51,8 +51,8 @@ import type {
   DcmConfigHandlerResult,
   EcucInstanceRow,
 } from '../../shared/types.js';
+import { formatParseError } from '../app/fileHelpers.js';
 import { arxmlModuleShortNames } from '../arxml/arxmlModuleShortNames.js';
-import { formatParseError } from '../components/AppHeader/helpers.js';
 import { confirmDestructive } from '../components/ConfirmDialog2.js';
 import { findDcmBswmd, type BswmdHasDcmResult } from '../components/dcmConfig/bswmdHasDcm.js';
 import { useArxmlStore } from '../store/useArxmlStore.js';

@@ -110,6 +110,7 @@ export interface MiscMessages {
 
   // --- stencil wizard (v1.8.0 K — Task 5 i18n) ---
   readonly 'stencil.title': string;
+  readonly 'stencil.family.label': string;
   readonly 'stencil.family.com': string;
   readonly 'stencil.family.comm': string;
   readonly 'stencil.family.pdur': string;

@@ -145,7 +145,7 @@ describe('ScriptLibrary', () => {
     expect(screen.queryByTestId('script-library-list')).toBeNull();
   });
 
-  it('selected row carries is-selected class', () => {
+  it('selected row is exposed via aria-pressed on its select button', () => {
     const { container } = render(
       <ScriptLibrary
         scripts={SCRIPTS}
@@ -158,11 +158,11 @@ describe('ScriptLibrary', () => {
         onDelete={vi.fn()}
       />,
     );
-    const selectedRow = screen.getByTestId('script-row-s2');
-    expect(selectedRow.className).toContain('is-selected');
-    // Non-selected row does not.
-    const otherRow = screen.getByTestId('script-row-s1');
-    expect(otherRow.className).not.toContain('is-selected');
+    // UI v3 Task 14 — `is-selected` 类名随 ScriptPanel.css 删除，选中态改由
+    // select 按钮既有的 aria-pressed 承载（ScriptLibrary.tsx，零组件改动）。
+    expect(screen.getByTestId('script-select-s2').getAttribute('aria-pressed')).toBe('true');
+    // Non-selected row reports aria-pressed=false.
+    expect(screen.getByTestId('script-select-s1').getAttribute('aria-pressed')).toBe('false');
     expect(container).toBeTruthy();
   });
 });

@@ -17,6 +17,20 @@ import type { DiagnosticEntry, DiagnosticLevel } from './diagnosticsTypes.js';
 
 let diagnosticSequence = 0;
 
+/**
+ * UI v3 Task 19 — 读取用户上次选择的 shell 模式（`fixed` / `dock`）。
+ * 读取失败（private mode / quota / 无 localStorage）一律回退 `fixed`。
+ * 这个字段是**用户偏好**，不属于项目状态，因此 `clear()` 不重置它。
+ */
+function loadShellModeFromStorage(): 'fixed' | 'dock' {
+  try {
+    return localStorage.getItem('autosarcfg.shell.mode') === 'dock' ? 'dock' : 'fixed';
+  } catch (e) {
+    console.warn('[ui] failed to read shell mode from localStorage', e);
+    return 'fixed';
+  }
+}
+
 function createDiagnosticEntry(input: {
   readonly level: DiagnosticLevel;
   readonly message: string;
@@ -63,6 +77,14 @@ export interface UiSlice {
   // this and renders one of the three tab contents.
   readonly leftTab: LeftTabId;
   setLeftTab: (tab: LeftTabId) => void;
+
+  /**
+   * UI v3 Task 19 — 双模式（spec §6.1）。`fixed` 是默认的三栏布局
+   * （`shell/Layout.tsx`），`dock` 是原 dockview 工作台。选择持久化到
+   * localStorage `autosarcfg.shell.mode`；初值在 slice 创建时读取一次。
+   */
+  readonly shellMode: 'fixed' | 'dock';
+  setShellMode: (mode: 'fixed' | 'dock') => void;
 
   /**
    * v1.55.0 — Project Tab Collapse/Expand. When true, the "项目" tab
@@ -189,6 +211,9 @@ export const createUiSlice: StateCreator<ArxmlState, [], [], UiSlice> = (set, ge
   // initial active tab visually (hiding 'project' in loose mode) but
   // the store-level default stays 'files'.
   leftTab: 'files',
+  // UI v3 Task 19 — shell 模式默认 fixed（spec §6.1）。初值来自
+  // localStorage `autosarcfg.shell.mode`；缺省 / 非法值回退 `fixed`。
+  shellMode: loadShellModeFromStorage(),
   // v1.55.0 — project tab collapse state. Default false (panel
   // expanded). The localStorage rehydrate at useArxmlStore.ts module
   // load replaces this default if the user previously collapsed the
@@ -228,6 +253,18 @@ export const createUiSlice: StateCreator<ArxmlState, [], [], UiSlice> = (set, ge
   // of project lifecycle (e.g. closing a project doesn't force the
   // user back to the files tab).
   setLeftTab: (tab) => set({ leftTab: tab }),
+
+  // UI v3 Task 19 — 模式切换。in-memory 状态先翻，写盘失败只降级为
+  // console.warn（与 setLeftPanelProjectCollapsed 同策略），下一次
+  // 启动回退到 storage 里的旧值。
+  setShellMode: (mode) => {
+    set({ shellMode: mode });
+    try {
+      localStorage.setItem('autosarcfg.shell.mode', mode);
+    } catch (e) {
+      console.warn('[ui] failed to persist shell mode', e);
+    }
+  },
 
   // v1.55.0 — toggle the project tab collapse. Wraps the `set(...)`
   // call in a try/catch + localStorage write so quota / private-mode

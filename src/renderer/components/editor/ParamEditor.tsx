@@ -26,8 +26,8 @@ import { COLLECTION_PATH_PREFIX } from '../tree/collections.js';
 
 import { CollectionTableView } from './CollectionTableView.js';
 import { ParamEditorEmptyState } from './ParamEditorEmptyState.js';
-import { MODE_COMPONENT_MAP, typeBadgeClass } from './modeComponents.js';
-import { selectParamMode } from './modes';
+import { MODE_COMPONENT_MAP } from './modeComponents.js';
+import { selectParamMode, typeBadgeClass } from './modes';
 
 export interface ParamEditorProps {
   /** Wired by App from useProjectActions().openProjectFromDialog. */
@@ -323,7 +323,9 @@ function ParamCategorySection({
                         { name: key },
                       )}
                       title={t(useArxmlStore.getState().locale, 'mutation.action.deleteParameter')}
-                      className="rounded px-2 py-0.5 text-xs text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      // `text-slate-400` 在白底只有 2.56:1（低于 WCAG AA 4.5:1），
+                      // 与 R-55 修 --text-muted 同一类问题。改 slate-500（4.76:1）。
+                      className="rounded px-2 py-0.5 text-xs text-slate-500 hover:bg-red-50 hover:text-red-600"
                     >
                       ×
                     </button>

@@ -1,5 +1,7 @@
 # ECUC Instance Rename and DEFINITION-REF Identity Implementation Plan
 
+> **Status (2026-09-07): Tasks 1-8 IMPLEMENTED and verified (commits d5539ed, 2bc9b5f, 9de354f, 67769de, 26985de, 25efc36, e94c418, 84caeb7, 383a468). Task 9 OPEN — verification ran (suite green, see CHANGELOG v1.56.0) but the planned instance-rename documentation artifact never landed; checkboxes left open on purpose. Doc-closure pass 2026-09-07.**
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Make ECUC container schema identity follow `DEFINITION-REF` first and support safe renaming of ECUC value instance `SHORT-NAME`s.
@@ -50,7 +52,7 @@
   ): DefinitionLookupResult | null;
   ```
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Cover:
 
@@ -59,13 +61,13 @@ Cover:
 - missing or empty definition ref returns null;
 - exact definition wins over suffix heuristic.
 
-- [ ] **Step 2: Run the test and verify RED**
+- [x] **Step 2: Run the test and verify RED**
 
 Run: `node node_modules\vitest\vitest.mjs run src/core/project/__tests__/definitionLookup.test.ts --reporter=dot`
 
 Expected: FAIL because the module does not exist.
 
-- [ ] **Step 3: Implement minimal lookup**
+- [x] **Step 3: Implement minimal lookup**
 
 Implementation rules:
 
@@ -75,13 +77,13 @@ Implementation rules:
 - compare against `ContainerDef.path`;
 - do not use short-name suffix stripping in this lookup.
 
-- [ ] **Step 4: Run the test and verify GREEN**
+- [x] **Step 4: Run the test and verify GREEN**
 
 Run the Task 1 test command again.
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/core/project/bswmd/definitionLookup.ts src/core/project/bswmd/index.ts src/core/project/__tests__/definitionLookup.test.ts
@@ -113,7 +115,7 @@ git commit -m "feat(bswmd): resolve container definitions by definition-ref"
   } | null;
   ```
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Cover:
 
@@ -122,21 +124,21 @@ Cover:
 - a stale definition ref that cannot resolve falls back to path lookup;
 - the returned `parentContainerDef` is the selected container definition, matching existing mutation semantics.
 
-- [ ] **Step 2: Run the test and verify RED**
+- [x] **Step 2: Run the test and verify RED**
 
 Run: `node node_modules\vitest\vitest.mjs run src/renderer/store/helpers/__tests__/bswmdLookup.definitionRef.test.ts --reporter=dot`
 
 Expected: FAIL because the function does not exist.
 
-- [ ] **Step 3: Implement minimal routing**
+- [x] **Step 3: Implement minimal routing**
 
 Use `findByPath` to obtain the container element when needed by tests/helpers. Definition-first lookup must return the BSWMD container for the selected ECUC container; path lookup remains fallback.
 
-- [ ] **Step 4: Run the test and verify GREEN**
+- [x] **Step 4: Run the test and verify GREEN**
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/renderer/store/helpers/bswmdLookup.ts src/renderer/store/helpers/__tests__/bswmdLookup.definitionRef.test.ts
@@ -163,7 +165,7 @@ git commit -m "fix(ecuc): prefer definition-ref when resolving container schemas
   addReference(containerPath, refShortName);
   ```
 
-- [ ] **Step 1: Write failing store tests**
+- [x] **Step 1: Write failing store tests**
 
 Build a BSWMD and ECUC document whose container instance is named `FrontValidSet` but whose `DEFINITION-REF` points to `ValidSet`. Assert:
 
@@ -172,21 +174,21 @@ Build a BSWMD and ECUC document whose container instance is named `FrontValidSet
 - adding a declared reference succeeds;
 - undeclared children/parameters still fail.
 
-- [ ] **Step 2: Run tests and verify RED**
+- [x] **Step 2: Run tests and verify RED**
 
 Run: `node node_modules\vitest\vitest.mjs run src/renderer/store/__tests__/useArxmlStore.definitionRefMutation.test.ts --reporter=dot`
 
 Expected: FAIL because current mutation lookup infers schema from path.
 
-- [ ] **Step 3: Replace lookup call sites**
+- [x] **Step 3: Replace lookup call sites**
 
 For combined mode, resolve the source document and strip the combined prefix first, then use the inner path plus the resolved container's `definitionRef`. For single mode, use the active document path directly. Preserve existing error i18n keys.
 
-- [ ] **Step 4: Run tests and verify GREEN**
+- [x] **Step 4: Run tests and verify GREEN**
 
 Expected: PASS.
 
-- [ ] **Step 5: Run adjacent mutation tests**
+- [x] **Step 5: Run adjacent mutation tests**
 
 Run:
 
@@ -196,7 +198,7 @@ node node_modules\vitest\vitest.mjs run src/renderer/store/__tests__/useArxmlSto
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/renderer/store/slices/mutationSlice.ts src/renderer/store/__tests__/useArxmlStore.definitionRefMutation.test.ts
@@ -232,7 +234,7 @@ git commit -m "fix(ecuc): use definition-ref for schema-driven mutations"
   ): RenameShortNameError | null;
   ```
 
-- [ ] **Step 1: Write failing validation tests**
+- [x] **Step 1: Write failing validation tests**
 
 Cover:
 
@@ -242,13 +244,13 @@ Cover:
 - sibling conflict;
 - same current name is treated as valid for validation (idempotence is handled by the caller/core action).
 
-- [ ] **Step 2: Run tests and verify RED**
+- [x] **Step 2: Run tests and verify RED**
 
 Run: `node node_modules\vitest\vitest.mjs run src/core/arxml/mutation/__tests__/rename.test.ts --reporter=dot`
 
 Expected: FAIL because the file does not exist.
 
-- [ ] **Step 3: Implement validation**
+- [x] **Step 3: Implement validation**
 
 Use `findByPath`, require `kind === 'container'`, and require the new name to be unique among sibling containers. Keep identifier validation conservative:
 
@@ -256,11 +258,11 @@ Use `findByPath`, require `kind === 'container'`, and require the new name to be
 /^[A-Za-z_][A-Za-z0-9_]*$/
 ```
 
-- [ ] **Step 4: Run tests and verify GREEN**
+- [x] **Step 4: Run tests and verify GREEN**
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/core/arxml/mutation/rename.ts src/core/arxml/mutation/__tests__/rename.test.ts
@@ -295,7 +297,7 @@ git commit -m "feat(ecuc): add container rename validation"
   ): Result<RenameContainerResult, RenameShortNameError>;
   ```
 
-- [ ] **Step 1: Write failing transaction tests**
+- [x] **Step 1: Write failing transaction tests**
 
 Cover:
 
@@ -305,11 +307,11 @@ Cover:
 - reference parameter values ending with `oldPath` are rewritten to `newPath`;
 - invalid input returns the original document reference and typed error.
 
-- [ ] **Step 2: Run tests and verify RED**
+- [x] **Step 2: Run tests and verify RED**
 
 Expected: FAIL because `renameContainer` does not exist.
 
-- [ ] **Step 3: Implement minimal transaction**
+- [x] **Step 3: Implement minimal transaction**
 
 Algorithm:
 
@@ -321,11 +323,11 @@ Algorithm:
 
 Do not rewrite `DEFINITION-REF`.
 
-- [ ] **Step 4: Run tests and verify GREEN**
+- [x] **Step 4: Run tests and verify GREEN**
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/core/arxml/mutation/rename.ts src/core/arxml/mutation/__tests__/rename.test.ts
@@ -351,7 +353,7 @@ git commit -m "feat(ecuc): transactionally rename container instances"
   renameContainer: (containerPath: string, newShortName: string) => void;
   ```
 
-- [ ] **Step 1: Write failing store tests**
+- [x] **Step 1: Write failing store tests**
 
 Cover single and combined modes:
 
@@ -360,13 +362,13 @@ Cover single and combined modes:
 - references are rewritten;
 - combined mode mutates the source document.
 
-- [ ] **Step 2: Run tests and verify RED**
+- [x] **Step 2: Run tests and verify RED**
 
 Run: `node node_modules\vitest\vitest.mjs run src/renderer/store/__tests__/useArxmlStore.rename.test.ts --reporter=dot`
 
 Expected: FAIL because the action does not exist.
 
-- [ ] **Step 3: Implement action**
+- [x] **Step 3: Implement action**
 
 Follow the existing combined-mode dispatch pattern:
 
@@ -378,11 +380,11 @@ Follow the existing combined-mode dispatch pattern:
 
 For single mode, use `applyMutationResultToActive`.
 
-- [ ] **Step 4: Run tests and verify GREEN**
+- [x] **Step 4: Run tests and verify GREEN**
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/renderer/store/slices/mutationSlice.ts src/renderer/store/helpers/mutationErrors.ts src/renderer/store/__tests__/useArxmlStore.rename.test.ts
@@ -412,7 +414,7 @@ git commit -m "feat(ecuc): add rename container store action"
   - editor header pencil action: Rename;
   - dialog submit invokes `renameContainer(selectedPath, value)`.
 
-- [ ] **Step 1: Write failing UI tests**
+- [x] **Step 1: Write failing UI tests**
 
 Cover:
 
@@ -421,7 +423,7 @@ Cover:
 - invalid input is disabled or surfaces the existing validation error;
 - Rename is not shown for BSWMD tree nodes.
 
-- [ ] **Step 2: Run tests and verify RED**
+- [x] **Step 2: Run tests and verify RED**
 
 Run:
 
@@ -431,19 +433,19 @@ node node_modules\vitest\vitest.mjs run src/renderer/components/__tests__/Contex
 
 Expected: FAIL because UI does not expose rename.
 
-- [ ] **Step 3: Implement minimal UI**
+- [x] **Step 3: Implement minimal UI**
 
 Use the existing confirm/dialog patterns. Label the field `Instance name` rather than `Definition`. Keep `DEFINITION-REF` read-only in the editor header/tooltip.
 
-- [ ] **Step 4: On successful rename, repair tree-local expansion**
+- [x] **Step 4: On successful rename, repair tree-local expansion**
 
 In `Tree.tsx`, map the old real-path prefix to the new real-path prefix when rename state changes. Collection keys beginning with `collection:` must not be blindly rewritten unless their embedded path lies under the renamed subtree.
 
-- [ ] **Step 5: Run UI tests and verify GREEN**
+- [x] **Step 5: Run UI tests and verify GREEN**
 
 Expected: PASS.
 
-- [ ] **Step 6: Add i18n parity checks**
+- [x] **Step 6: Add i18n parity checks**
 
 Run existing i18n tests:
 
@@ -453,7 +455,7 @@ node node_modules\vitest\vitest.mjs run src/shared/__tests__/i18n.test.ts --repo
 
 Expected: PASS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/renderer/components/ContextMenu.tsx src/renderer/components/editor/ParamEditor.tsx src/renderer/components/tree/Tree.tsx src/shared/i18n src/shared/i18n.en src/shared/i18n.zh-CN src/renderer/components/__tests__/ContextMenu.rename.test.tsx src/renderer/components/editor/__tests__/ParamEditor.rename.test.tsx
@@ -474,23 +476,23 @@ git commit -m "feat(ui): rename ECUC container instances"
 - Consumes: `buildSchemaLayer`, `lookupSchemaAcrossModuleRoots`, `lookupContainerSchemaAcrossModuleRoots`.
 - Produces: validated behavior for custom instance names.
 
-- [ ] **Step 1: Write failing validation tests**
+- [x] **Step 1: Write failing validation tests**
 
 Use a custom instance name such as `FrontValidSet` with `DEFINITION-REF = .../ValidSet` and assert validation does not depend on the instance name matching the definition.
 
-- [ ] **Step 2: Run tests and verify RED or document existing pass**
+- [x] **Step 2: Run tests and verify RED or document existing pass**
 
 If validation already threads definition identity and passes, convert the test into an explicit regression test and state that in the commit body.
 
-- [ ] **Step 3: Implement only the minimal missing validation wiring**
+- [x] **Step 3: Implement only the minimal missing validation wiring**
 
 Do not introduce broad refactors.
 
-- [ ] **Step 4: Run validation tests**
+- [x] **Step 4: Run validation tests**
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/core/validation/__tests__/definitionRefSchema.test.ts src/core/validation

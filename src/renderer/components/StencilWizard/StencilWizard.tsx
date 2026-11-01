@@ -42,6 +42,17 @@ import type {
   StencilSaveResponse,
 } from '../../../main/stencil/types.js';
 import { useArxmlStore } from '../../store/useArxmlStore.js';
+import {
+  btn,
+  btnPrimary,
+  modalBody,
+  modalFooter,
+  modalHeader,
+  modalOverlay,
+  modalPanelNarrow,
+  stencilError,
+  textPrimary,
+} from '../../styles/classes.js';
 
 import { FamilyPicker } from './FamilyPicker.js';
 import { GateToggle } from './GateToggle.js';
@@ -234,8 +245,11 @@ export function StencilWizard({ onClose, returnFocusRef }: StencilWizardProps): 
   const titleId = 'stencil-title';
 
   return createPortal(
+    // UI v3 补漏 —— 原先 `className="stencil-overlay"` 是个全仓从未定义过的裸类名。
+    // portal 到 `document.body` 的裸 div 会作为**文档流块**追加在 `#root`（100vh）
+    // 之后，打开向导就把工作区往下推、整页出滚动条。`fixed inset-0` 是修复核心。
     <div
-      className="stencil-overlay"
+      className={modalOverlay}
       data-testid="stencil-overlay"
       onClick={handleBackdropClick}
       onKeyDown={handleOverlayKeyDown}
@@ -243,39 +257,33 @@ export function StencilWizard({ onClose, returnFocusRef }: StencilWizardProps): 
     >
       <div
         ref={dialogRef}
-        className="stencil-dialog"
+        className={`${modalPanelNarrow} ${textPrimary}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={handleDialogClick}
       >
-        <div className="stencil-header">
-          <h2 id={titleId} data-testid="stencil-title">
+        <div className={modalHeader}>
+          <h2 id={titleId} className="m-0 text-sm font-semibold" data-testid="stencil-title">
             {t(locale, 'stencil.title')}
           </h2>
         </div>
 
-        <div className="stencil-body">
-          <div className="stencil-field">
-            <FamilyPicker value={family} onChange={setFamily} locale={locale} />
-          </div>
-          <div className="stencil-field">
-            <ModeToggle value={mode} onChange={setMode} locale={locale} />
-          </div>
-          <div className="stencil-field">
-            <GateToggle checked={gate} onChange={setGate} locale={locale} />
-          </div>
+        <div className={`${modalBody} flex flex-col gap-3`}>
+          <FamilyPicker value={family} onChange={setFamily} locale={locale} />
+          <ModeToggle value={mode} onChange={setMode} locale={locale} />
+          <GateToggle checked={gate} onChange={setGate} locale={locale} />
           {lastError !== null ? (
-            <div className="stencil-error" data-testid="stencil-error" role="alert">
+            <div className={stencilError} data-testid="stencil-error" role="alert">
               {lastError}
             </div>
           ) : null}
         </div>
 
-        <div className="stencil-footer">
+        <div className={modalFooter}>
           <button
             type="button"
-            className="stencil-btn stencil-btn-cancel"
+            className={btn}
             data-testid="stencil-cancel"
             onClick={onClose}
             disabled={busy}
@@ -285,7 +293,7 @@ export function StencilWizard({ onClose, returnFocusRef }: StencilWizardProps): 
           </button>
           <button
             type="button"
-            className="stencil-btn stencil-btn-generate"
+            className={btnPrimary}
             data-testid="stencil-generate"
             onClick={() => {
               void handleGenerate();

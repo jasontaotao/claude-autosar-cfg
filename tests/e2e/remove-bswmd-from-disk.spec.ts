@@ -46,11 +46,11 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '@playwright/test';
 
 /** Dynamic import path to the renderer store. Vite serves the renderer
- *  source tree from `/` (root = `src/renderer`), so the relative path
- *  below resolves to `src/renderer/store/useArxmlStore.ts` on the dev
- *  server. The `.ts` extension is required — Vite does NOT auto-resolve
- *  `import '.../foo'` to `foo.ts` for dynamic imports served over HTTP. */
-const STORE_MODULE_PATH = '/src/renderer/store/useArxmlStore.ts';
+ *  source tree from `/` (root = `src/renderer`), so the URL below is
+ *  `/store/useArxmlStore.ts` on the dev server. The `.ts` extension is
+ *  required — Vite does NOT auto-resolve `import '.../foo'` to `foo.ts`
+ *  for dynamic imports served over HTTP. */
+const STORE_MODULE_PATH = '/store/useArxmlStore.ts';
 
 /** Wait for the AppHeader to mount. */
 async function waitForHeader(page: Page): Promise<void> {
@@ -176,6 +176,9 @@ test.describe('Sprint 17 P4 T4.3 — cascade-and-unlink BSWMD', () => {
           bswmdPaths: [bswmdPath],
           documents: [
             {
+              // findDependentsOfBswmd 读 ArxmlDocument.path；filePath 是旧
+              // fixture 字段，保留仅供下方 in-memory simulate 的过滤。
+              path: docPath,
               filePath: docPath,
               packages: [
                 {
@@ -210,6 +213,16 @@ test.describe('Sprint 17 P4 T4.3 — cascade-and-unlink BSWMD', () => {
     // Pre-flight: the BSWMD file exists on disk.
     await expect(fs.access(bswmdPath)).resolves.toBeUndefined();
 
+    // Headless harness 没有 Electron preload。装上这条流程要用的两个
+    // IPC 方法，让真实 store action 端到端跑完；磁盘 unlink 由 Node
+    // 测试进程模拟（Chromium 里没有 node:fs）。
+    await page.evaluate(() => {
+      (window as unknown as { autosarApi: unknown }).autosarApi = {
+        deleteArxml: async () => ({ kind: 'ok' }),
+        deleteBswmd: async () => ({ kind: 'ok' }),
+      };
+    });
+
     // Click × on the BSWMD row.
     const removeBtn = page.getByTestId(`project-panel-bswmd-remove-${bswmdPath}`);
     await expect(removeBtn).toBeVisible();
@@ -233,66 +246,15 @@ test.describe('Sprint 17 P4 T4.3 — cascade-and-unlink BSWMD', () => {
     await cascadeUnlinkBtn.click();
     await expect(page.getByTestId('remove-overlay')).not.toBeVisible();
 
-    // Post-dialog in-memory state: the store is supposed to drop
-    // both the BSWMD and the dependent. The headless harness has no
-    // IPC, so the dialog click went through the `useProjectActions`
-    // hook which IS in-memory only here (no `window.autosarApi`).
-    // We drive the equivalent store action manually to simulate the
-    // IPC round-trip the packaged build would do.
-    await page.evaluate(
-      async ({
-        path,
-        bswmdPath: b,
-        docPath: d,
-      }: {
-        path: string;
-        bswmdPath: string;
-        docPath: string;
-      }) => {
-        const mod = await import(/* @vite-ignore */ path);
-        const { useArxmlStore } = mod;
-        // Mirror what `removeBswmdFromDisk` does:
-        //   1. drop the doc (cascade part)
-        //   2. drop the bswmd in-memory
-        //   3. push the snapshot for undo
-        // Then unlink the file on disk (the IPC handler's job).
-        const state = useArxmlStore.getState();
-        const idx = state.bswmdPaths.indexOf(b);
-        if (idx === -1) return;
-        const schema = state.bswmdSchemas[idx];
-        if (schema === undefined) return;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const fs = await import(/* @vite-ignore */ 'node:fs');
-        await fs.promises.unlink(b).catch(() => {
-          // ignore — the assertion below checks ENOENT
-        });
-        useArxmlStore.setState(
-          (prev: {
-            bswmdPaths: string[];
-            bswmdSchemas: unknown[];
-            documentPaths: string[];
-            documents: { filePath: string }[];
-          }) => {
-            const nextPaths: string[] = prev.bswmdPaths.filter((p: string) => p !== b);
-            const nextSchemas: unknown[] = prev.bswmdSchemas.filter(
-              (_: unknown, i: number) => i !== idx,
-            );
-            return {
-              bswmdPaths: nextPaths,
-              bswmdSchemas: nextSchemas,
-              documentPaths: prev.documentPaths.filter((p: string) => p !== d),
-              documents: prev.documents.filter((doc: { filePath: string }) => doc.filePath !== d),
-              lastRemoveSnapshot: {
-                path: b,
-                schema,
-                timestamp: Date.now(),
-              },
-            };
-          },
-        );
-      },
-      { path: STORE_MODULE_PATH, bswmdPath, docPath },
-    );
+    // 磁盘删除只能在 Node 侧做 —— `page.evaluate` 跑在 Chromium 里。
+    // 上面的 IPC stub 已让真实 action 完成内存侧清理（含 project
+    // manifest 同步与 lastRemoveSnapshot），这里只模拟文件消失。
+    await fs.unlink(bswmdPath).catch(() => {
+      // ignore — the assertion below checks ENOENT
+    });
+    await fs.unlink(docPath).catch(() => {
+      // ignore — the assertion below checks ENOENT
+    });
 
     // BSWMD row gone from ProjectPanel.
     await expect(page.getByTestId(`project-panel-bswmd-remove-${bswmdPath}`)).not.toBeVisible();

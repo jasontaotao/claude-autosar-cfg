@@ -1,12 +1,13 @@
 // src/renderer/app/useAppHeaderHandlers.ts
-// Closure-scoped hook for AppHeader.tsx handler cluster.
+// Closure-scoped hook for the app-level command handler cluster.
 //
 // Extracted from `src/renderer/components/AppHeader.tsx` as part of
 // v1.42.3 PATCH (per-flow handler extraction following the v1.42.1
-// T1-T4a pattern). AppHeader.tsx is the only consumer; the hook
-// returns a 22-field bundle that AppHeader.tsx destructures once at
-// the top and propagates to its 3 sub-components (BrandMenu +
-// ActionBar + StatusBadge).
+// T1-T4a pattern). **UI v3 (2026-11-01): AppHeader was removed** — the
+// only consumer is now `App.tsx`, which destructures this bundle once
+// and routes the commands through `SHELL_EVENTS` (see shell/events.ts).
+// The name kept its `AppHeader` prefix for history; renaming it is
+// deferred so the diff stays readable.
 //
 // Public surface: 6 async handlers + 1 useCallback + 3 derived
 // predicates + 1 state slot + 11 store selectors = 22 return fields.
@@ -44,11 +45,18 @@ import type { ArxmlDocument } from '../../core/arxml/types.js';
 import { basename } from '../../shared/path.js';
 import type { ProjectManifest } from '../../shared/types/project-manifest.js';
 import type { ParseArxmlResponse } from '../../shared/types.js';
-import { formatParseError, saveAllDirty } from '../components/AppHeader/helpers.js';
-import { INITIAL, type AppHeaderState } from '../components/AppHeader/types.js';
 import { confirm } from '../components/ConfirmDialog.js';
 import { useProjectActions } from '../hooks/useProjectActions';
 import { useArxmlStore } from '../store/useArxmlStore';
+
+import { formatParseError, saveAllDirty } from './fileHelpers.js';
+
+/** AppHeader 动作簇的 busy 槽（拆掉 AppHeader 后只剩 App 侧一个消费者）。 */
+export type AppHeaderState = {
+  readonly busy: boolean;
+};
+
+export const INITIAL: AppHeaderState = { busy: false };
 
 export type AppHeaderHandlers = {
   // 6 async handlers (`const` pattern, not useCallback — per v1.42.1
@@ -229,14 +237,18 @@ export function useAppHeaderHandlers(): AppHeaderHandlers {
   };
 
   // -----------------------------------------------------------------
-  // Project chip × button — close + clear (Sprint X+ T...)
+  // Close-project command — close + clear (Sprint X+ T...)
   // -----------------------------------------------------------------
+  //
+  // UI v3: the project chip is now read-only (spec §4.2), so this is
+  // reached from the File menu's `btn-project-close` item rather than
+  // a chip × button.
   //
   // User-reported "tree still has content after closing project". The
   // previous behaviour was `closeProject` only, which preserves
-  // documents for the loose-mode contract; the chip × now dispatches
+  // documents for the loose-mode contract; this path dispatches
   // `closeProjectAndDiscard` so the Tree collapses to its empty-hint
-  // placeholder. When the project has unsaved changes, the click
+  // placeholder. When the project has unsaved changes, the command
   // surfaces a 3-button Save / Discard / Cancel dialog first.
   //
   // - No dirty docs  → close immediately

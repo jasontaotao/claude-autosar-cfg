@@ -89,11 +89,14 @@ describe('ScriptPanel', () => {
   });
 
   it('mounts the panel with the three columns', () => {
-    const { container } = render(<ScriptPanel />);
+    render(<ScriptPanel />);
     expect(screen.getByTestId('script-panel')).not.toBeNull();
-    expect(container.querySelector('.script-library')).not.toBeNull();
-    expect(container.querySelector('.script-editor-host')).not.toBeNull();
-    expect(container.querySelector('.script-output')).not.toBeNull();
+    // UI v3 Task 14 — 三列原来是 .script-library / .script-editor-host /
+    // .script-output 的 querySelector；CSS 家族删除后改按 testid 查询
+    // （script-editor 的 testid 是既有值，未改名以免动 ScriptEditor.test）。
+    expect(screen.getByTestId('script-library')).not.toBeNull();
+    expect(screen.getByTestId('script-editor')).not.toBeNull();
+    expect(screen.getByTestId('script-output')).not.toBeNull();
   });
 
   it('fetches scripts on first mount', async () => {
@@ -104,7 +107,8 @@ describe('ScriptPanel', () => {
   it('renders a row per fetched script and selects the first one', async () => {
     render(<ScriptPanel />);
     await waitFor(() => expect(screen.getByTestId('script-row-s1')).not.toBeNull());
-    expect(screen.getByTestId('script-row-s1').className).toContain('is-selected');
+    // UI v3 Task 14 — 选中态断言从 `is-selected` 类名改为既有 aria-pressed。
+    expect(screen.getByTestId('script-select-s1').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('selecting a different row changes the highlighted row', async () => {
@@ -132,7 +136,11 @@ describe('ScriptPanel', () => {
     render(<ScriptPanel />);
     await waitFor(() => expect(screen.getByTestId('script-row-s2')).not.toBeNull());
     fireEvent.click(screen.getByTestId('script-select-s2'));
-    expect(screen.getByTestId('script-row-s2').className).toContain('is-selected');
+    // UI v3 Task 14 — 切换选中断言同样改走 aria-pressed（旧断言是 `is-selected`）。
+    await waitFor(() =>
+      expect(screen.getByTestId('script-select-s2').getAttribute('aria-pressed')).toBe('true'),
+    );
+    expect(screen.getByTestId('script-select-s1').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('save button is disabled until dirty, then enabled', async () => {

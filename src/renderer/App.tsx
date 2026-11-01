@@ -39,18 +39,21 @@
 import { themeLight } from 'dockview';
 import { DockviewReact } from 'dockview-react';
 import type { DockviewApi, DockviewReadyEvent, IDockviewPanelProps } from 'dockview-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import 'dockview/dist/styles/dockview.css';
+// 必须在 dockview.css 之后加载：同优先级下靠后声明覆盖 --dv-* 主题值。
+import './shell/dock-overrides.css';
 
 import { AUTOSAR_R22_CAN_PROFILE_ID } from '@core/dbc/profile.js';
 import { t } from '@shared/i18n/index.js';
 import { dirname, toManifestRelative } from '@shared/path';
 
+import { useAppHeaderHandlers } from './app/useAppHeaderHandlers';
+import { useAppHeaderShell } from './app/useAppHeaderShell';
 import { useAppMainHandlers } from './app/useAppMainHandlers';
 import { useDiagExtractHandlers } from './app/useDiagExtractHandlers';
 import { useFileViewerHandlers } from './app/useFileViewerHandlers';
 import { useWizardHandlers } from './app/useWizardHandlers';
-import { AppHeader } from './components/AppHeader';
 import { ArxmlPanel } from './components/ArxmlPanel';
 import { DbcImportWizard } from './components/DbcImportWizard';
 import { DbcViewer } from './components/DbcViewer';
@@ -63,6 +66,7 @@ import { OdxImportWizard } from './components/OdxImportWizard';
 import { OdxViewer } from './components/OdxViewer';
 import { PanelErrorBoundary } from './components/PanelErrorBoundary';
 import { ScriptPanel } from './components/ScriptPanel';
+import { StencilWizard } from './components/StencilWizard/StencilWizard';
 import { XlsxBatchWizard } from './components/XlsxBatchWizard';
 import { ParamEditor } from './components/editor/ParamEditor';
 import { AppShell } from './hooks/useAppShell';
@@ -77,6 +81,11 @@ import { WorkspaceContext } from './panels/WorkspaceContext.js';
 import { PANEL_REGISTRY, getPanelDef } from './panels/registry.js';
 import type { PanelId } from './panels/registry.js';
 import { loadLayout, saveLayout, clearLayout } from './panels/useDockLayout.js';
+import { Layout } from './shell/Layout.js';
+import { Shell } from './shell/Shell.js';
+import { StatusBar } from './shell/StatusBar.js';
+import { SHELL_EVENTS } from './shell/events.js';
+import type { ShellEvent } from './shell/events.js';
 import { useArxmlStore } from './store/useArxmlStore';
 import { attachXlsxHistoryBootstrap } from './store/xlsxImportHistoryBootstrap.js';
 import { attachXlsxImportListener } from './store/xlsxImportListener.js';
@@ -150,6 +159,10 @@ export function App(): JSX.Element {
   // for the main workspace split. Layout persists to localStorage via
   // useDockLayout (autosarcfg.layout.v1, schema version 1, 500ms debounce).
   const dockApiRef = useRef<DockviewApi | null>(null);
+  // R-48：dock 模式每次挂载都会注册 dockview 事件订阅和 window
+  // beforeunload 监听。切回 fixed 后必须全部解绑，否则反复切换会累积
+  // 监听器。这里收集每次 handleDockReady 产生的清理函数。
+  const dockDisposablesRef = useRef<Array<() => void>>([]);
 
   const handleDockReady = useCallback((event: DockviewReadyEvent): void => {
     const api = event.api;
@@ -162,7 +175,16 @@ export function App(): JSX.Element {
         debounceTimer = null;
       }, 500);
     };
-    api.onDidLayoutChange(() => debouncedSave());
+    // dockview 8.2 的 `Event<T>` 可调用，返回 `IDisposable`（{ dispose() }）。
+    const layoutChangeSubscription = api.onDidLayoutChange(() => debouncedSave());
+    dockDisposablesRef.current.push(() => {
+      layoutChangeSubscription.dispose();
+      // 未触发的 debounce 也要取消，避免切走 fixed 后还写一次布局。
+      if (debounceTimer !== null) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+    });
     // Register listener BEFORE building/restoring layout so the initial
     // addPanel / fromJSON events are captured by the debounce.
     const stored = loadLayout();
@@ -183,6 +205,9 @@ export function App(): JSX.Element {
       }
     };
     window.addEventListener('beforeunload', flushOnUnload);
+    dockDisposablesRef.current.push(() => {
+      window.removeEventListener('beforeunload', flushOnUnload);
+    });
   }, []);
 
   // Sprint 12 #3 Phase 1 Task 5 — `submitNewProject` is the dirty-
@@ -227,26 +252,18 @@ export function App(): JSX.Element {
   // values. DCM config gates on the transient ODX viewer state, not the
   // ARXML workspace's activeDocumentPath. ODX-D files (.odx-d) are valid
   // ODX inputs and must pass the same extension gate as .odx.
-  const {
-    openDbcViewer,
-    closeDbcViewer,
-    openOdxViewer,
-    closeOdxViewer,
-    dbcModal,
-    odxModal,
-    dbcInFlight,
-    odxInFlight,
-  } = useFileViewerHandlers();
+  const { openDbcViewer, closeDbcViewer, openOdxViewer, closeOdxViewer, dbcModal, odxModal } =
+    useFileViewerHandlers();
   const odxPath = odxModal.kind === 'open' ? odxModal.path : '';
   const dcmLauncher = useDcmConfigLauncher();
-  const odxLoaded = /\.(?:odx|odx-d)$/i.test(odxPath);
   // v1.32.0 MINOR T8 — read the project's parse-based Dcm gate via
   // the new `useBswmdHasDcm` selector. Replaces the v1.31.x filename
   // regex (`isDcmBswmdPath`); the helper at `dcmConfig/regex.ts` is
   // deleted as part of this MINOR.
   const bswmdHasDcm = useBswmdHasDcm();
-  const hasDcmBswmd = bswmdHasDcm.hasDcm;
-  const canOpenDcmConfig = odxLoaded && hasDcmBswmd;
+  // UI v3 Task 8 — `canOpenDcmConfig` 曾只喂给 AppHeader 的菜单项禁用态；
+  // 新外壳的菜单项不再接收该前置条件（见 task-8-report 的功能缺口表）。
+  // `odxLoaded` 随该 prop 一起移除。
 
   // `setStoreError` is consumed by Flows 2/3/4 (DBC viewer, ODX viewer,
   // diag extract, DBC import wizard, XLSX batch wizard) — stays in
@@ -282,13 +299,13 @@ export function App(): JSX.Element {
     handleContextMenu,
     handleGenerateClick,
     handleContextMenuAction,
+    handleRenameRequest,
+    handleDeleteRequest,
     toggleScriptPanel,
     // 3 state slots (read-only)
     ecucPickerOpen,
     preSelectedBswmdPath,
     scriptPanelOpen,
-    // 1 derived value
-    canSelectEcucModule,
   } = useAppMainHandlers({ dcmLauncher, odxPath });
 
   // v1.21.0 MINOR T1 — BSW code generator GUI bridge. App owns the
@@ -302,16 +319,35 @@ export function App(): JSX.Element {
 
   // Store subscriptions owned by App.tsx shell (not in the hook):
   // `viewMode` → drives `isImportMerged` (used by JSX line ~967);
-  // `project` + `projectPath` → drive `canGenerate` (used by
-  // AppHeader prop line ~635); `locale` → passed to the wizard/Tour
-  // JSX props; `setInfo` → used by Flow 4 inline callbacks (stay in
-  // shell). The DBC full-import preview/commit orchestration now lives
-  // in useWizardHandlers (`dbcFullImportPreview` / `dbcFullImportCommit`),
-  // which reads `locale` / `projectPath` via `useArxmlStore.getState()`
-  // inside the callback bodies (read-once at call time).
+  // `projectPath` → the ODX import wizard's manifest path; `locale` →
+  // passed to the wizard/Tour JSX props; `setInfo` → used by Flow 4
+  // inline callbacks (stay in shell). The DBC full-import
+  // preview/commit orchestration now lives in useWizardHandlers
+  // (`dbcFullImportPreview` / `dbcFullImportCommit`), which reads
+  // `locale` / `projectPath` via `useArxmlStore.getState()` inside the
+  // callback bodies (read-once at call time).
   const viewMode = useArxmlStore((s) => s.viewMode);
   const isImportMerged = viewMode === 'import-merged';
-  const projectForGenerate = useArxmlStore((s) => s.project);
+  // UI v3 Task 19 — fixed / dock 双模式。默认 `fixed`（spec §6.1）；
+  // setShellMode 会把选择写回 localStorage（autosarcfg.shell.mode）。
+  const shellMode = useArxmlStore((s) => s.shellMode);
+  // R-48 补强：dock 是否**实际渲染**。dock 模式进入 `import-merged`
+  // 时（优先级更高）JSX 会卸载 `<DockviewReact>`，但 `shellMode` 仍是
+  // `dock` —— 只按 shellMode 判断会漏掉这次卸载，监听器与 dockApiRef
+  // 都留在已 dispose 的实例上。派生值同时覆盖两种离开 dock 的路径。
+  const isDockRendered = !isImportMerged && shellMode === 'dock';
+  // R-48：离开 dock 时统一释放 handleDockReady 注册的监听器，
+  // 防止 fixed↔dock / dock↔import-merged 反复切换累积 dockview 订阅
+  // 和 beforeunload 监听。
+  // R-52：同时清空 dockApiRef —— DockviewReact unmount 时 api 已被
+  // dispose，留着旧引用会让「重置布局」/「面板恢复」对死实例发命令。
+  useEffect(() => {
+    if (!isDockRendered) {
+      for (const dispose of dockDisposablesRef.current) dispose();
+      dockDisposablesRef.current = [];
+      dockApiRef.current = null;
+    }
+  }, [isDockRendered]);
   const projectPathForGenerate = useArxmlStore((s) => s.projectPath);
   const locale = useArxmlStore((s) => s.locale);
   const setInfo = useArxmlStore((s) => s.setInfo);
@@ -342,6 +378,10 @@ export function App(): JSX.Element {
     () => ({
       handleAddEcucFromBswmd,
       handleContextMenu: handleContextMenu as never,
+      // Task 12 — tree F2 / Delete reach the same rename / delete flows
+      // the right-click menu uses (routed through handleContextMenuAction).
+      handleRenameRequest,
+      handleDeleteRequest,
       openProjectFromDialog,
       newProject,
       dbcOpen: dbcModal.kind !== 'closed',
@@ -358,6 +398,8 @@ export function App(): JSX.Element {
     [
       handleAddEcucFromBswmd,
       handleContextMenu,
+      handleRenameRequest,
+      handleDeleteRequest,
       openProjectFromDialog,
       newProject,
       dbcModal,
@@ -369,6 +411,9 @@ export function App(): JSX.Element {
     ],
   );
 
+  // UI v3 Task 8 — legacy ViewMenu 的「面板恢复」条目平移到新外壳的
+  // 「视图」菜单（testid `menu-item-${id}` 原样保留）。事件带 PanelId
+  // 载荷，App 侧在事件桥里转调这里。
   const handleTogglePanel = useCallback(
     (panelId: PanelId): void => {
       const api = dockApiRef.current;
@@ -380,7 +425,7 @@ export function App(): JSX.Element {
       }
       const def = getPanelDef(panelId);
       if (!def) return;
-      if (def.defaultGroup === 'viewer' || def.defaultGroup === 'center') {
+      if (def.defaultGroup === 'center') {
         const paramEditor = api.getPanel('param-editor');
         if (paramEditor) {
           api.addPanel({
@@ -429,6 +474,15 @@ export function App(): JSX.Element {
     if (!api) return;
     api.clear();
     buildDefaultLayout(api);
+  }, []);
+
+  // UI v3 Task 19 — 双模式切换。spec §6.1 已知陷阱：从 registry 移除
+  // viewer 组后，旧 dock 布局会因未知 panel id 被 `validatePanelIds`
+  // 整份丢弃。回 dock 前把无效布局显式清掉，避免「静默丢失」。
+  const handleToggleShellMode = useCallback((): void => {
+    const next = useArxmlStore.getState().shellMode === 'dock' ? 'fixed' : 'dock';
+    if (next === 'dock' && loadLayout() === null) clearLayout();
+    useArxmlStore.getState().setShellMode(next);
   }, []);
 
   // v1.24.0 MINOR T3 — ODX→Diagnostic Extract export state machine.
@@ -496,9 +550,6 @@ export function App(): JSX.Element {
     // 2 read-only state slots
     dbcImportWizardOpen,
     xlsxBatchWizardOpen,
-    // 2 in-flight refs
-    dbcImportInFlight,
-    xlsxBatchInFlight,
   } = useWizardHandlers();
 
   // tour state + locale subscribed in shell (consumed by TourProvider
@@ -506,11 +557,124 @@ export function App(): JSX.Element {
   const tourState = useArxmlStore((s) => s.tour);
   const tourLocale = useArxmlStore((s) => s.locale);
   const [odxImportWizardOpen, setOdxImportWizardOpen] = useState(false);
-  const [odxImportBusy, setOdxImportBusy] = useState(false);
-  const handleOdxImportBusyChange = useCallback((busy: boolean): void => {
-    setOdxImportBusy(busy);
-  }, []);
   const odxImportDirtyPaths = useArxmlStore((s) => [...s.dirtyPaths]);
+
+  // UI v3 Task 8/10 — legacy AppHeader 的 handler 簇。组件拆掉后这些
+  // 动作没有 prop 出口，改由 shell 事件桥调用（见下方 useEffect）。
+  // `state.busy` 透传给 CommandBar 做 save 的飞行中守卫。
+  const {
+    onOpen: onOpenArxml,
+    onSave,
+    onSaveAll,
+    onProjectOpen,
+    onProjectSave,
+    onCloseProjectClick,
+    state: headerState,
+  } = useAppHeaderHandlers();
+
+  // legacy AppHeader 的外壳状态：版本号 + StencilWizard 开关 +
+  // `experimental.stencilWizard` 特性开关。拆组件后由 App 持有，
+  // StencilWizard 也改在 App 根部挂载（portal 到 body，位置无关）。
+  const { appVersion, stencilOpen, stencilFlagOn, closeStencil } = useAppHeaderShell();
+
+  // UI v3 — 外壳事件桥。菜单栏 / 命令条只 dispatch `ui-v3:*`，
+  // 业务动作全部在这里映射，避免两处各写一份。
+  //
+  // 用 ref 持有最新 handler 映射 + 空依赖订阅一次：handler 大多是每次
+  // 渲染重建的普通函数（useAppHeaderHandlers 的 `const` 模式），若写进
+  // 依赖数组会每帧解绑重绑监听器。
+  //
+  // 复审建议：ref 赋值从 render 体挪进 `useLayoutEffect`（每次提交后跑，
+  // 并发渲染下不会把未提交那次渲染的 handler 暴露给已挂载的监听器）。
+  // layout effect 先于下方订阅用的 passive effect 执行，首帧顺序不变。
+  const shellHandlersRef = useRef<Partial<Record<ShellEvent, () => void>>>({});
+  // 带载荷的事件（目前只有 toggle-panel）单独走 ref，避免类型收窄混进
+  // 无载荷映射表。
+  const panelToggleRef = useRef(handleTogglePanel);
+
+  useLayoutEffect(() => {
+    shellHandlersRef.current = {
+      [SHELL_EVENTS.openProject]: (): void => {
+        void onProjectOpen();
+      },
+      [SHELL_EVENTS.save]: (): void => {
+        void onSave();
+      },
+      [SHELL_EVENTS.saveAll]: (): void => {
+        void onSaveAll();
+      },
+      [SHELL_EVENTS.saveProject]: (): void => {
+        void onProjectSave();
+      },
+      [SHELL_EVENTS.closeProject]: (): void => {
+        void onCloseProjectClick();
+      },
+      [SHELL_EVENTS.openArxml]: (): void => {
+        void onOpenArxml();
+      },
+      [SHELL_EVENTS.openDbc]: (): void => {
+        void openDbcViewer();
+      },
+      [SHELL_EVENTS.openOdx]: (): void => {
+        void openOdxViewer();
+      },
+      [SHELL_EVENTS.openDbcImport]: (): void => {
+        void openDbcImportWizard();
+      },
+      [SHELL_EVENTS.importOdxExtract]: (): void => {
+        void handleImportOdxDiagnosticExtract();
+      },
+      [SHELL_EVENTS.openOdxImport]: (): void => {
+        setOdxImportWizardOpen(true);
+      },
+      [SHELL_EVENTS.openXlsxBatch]: (): void => {
+        void openXlsxBatchWizard();
+      },
+      [SHELL_EVENTS.openDcmConfig]: (): void => {
+        handleOpenDcmConfig();
+      },
+      [SHELL_EVENTS.ecucFromBswmd]: (): void => {
+        handleMenuSelectEcucModule();
+      },
+      // 走 legacy `stencil:open` CustomEvent，由 useAppHeaderShell 的
+      // 监听器翻 `stencilOpen`——与 Cmd-K 命令面板同一条路径。
+      [SHELL_EVENTS.openStencil]: (): void => {
+        window.dispatchEvent(new CustomEvent('stencil:open'));
+      },
+      [SHELL_EVENTS.toggleScriptPanel]: (): void => {
+        toggleScriptPanel();
+      },
+      [SHELL_EVENTS.resetLayout]: (): void => {
+        handleResetLayout();
+      },
+      [SHELL_EVENTS.toggleShellMode]: (): void => {
+        handleToggleShellMode();
+      },
+      [SHELL_EVENTS.generate]: (): void => {
+        void handleGenerateClick();
+      },
+      // 本期未实现（撤销/重做 D10、关于、导入导出）：对应按钮在
+      // AppMenuBar / CommandBar 里已 disabled + title 说明，不会派发
+      // 事件；映射表保持空缺是显式契约，不是遗漏。
+    };
+    panelToggleRef.current = handleTogglePanel;
+  });
+
+  useEffect(() => {
+    const names = Object.values(SHELL_EVENTS);
+    const listener = (event: Event): void => {
+      if (event.type === SHELL_EVENTS.togglePanel) {
+        const panelId = (event as CustomEvent<PanelId>).detail;
+        if (panelId !== undefined) panelToggleRef.current(panelId);
+        return;
+      }
+      shellHandlersRef.current[event.type as ShellEvent]?.();
+    };
+    for (const name of names) document.addEventListener(name, listener);
+    return () => {
+      for (const name of names) document.removeEventListener(name, listener);
+    };
+  }, []);
 
   return (
     <TourProvider
@@ -521,70 +685,60 @@ export function App(): JSX.Element {
       onSkip={onTourSkip}
       onFinish={onTourFinish}
     >
-      <div className="app-shell">
-        <AppHeader
-          onEcucModuleSelect={handleMenuSelectEcucModule}
-          canSelectEcucModule={canSelectEcucModule}
-          scriptPanelOpen={scriptPanelOpen}
-          onToggleScriptPanel={toggleScriptPanel}
-          onGenerate={handleGenerateClick}
-          canGenerate={projectForGenerate !== null && projectPathForGenerate !== null}
+      {/* UI v3 Task 20B — 壳层几何内联 Tailwind；`app-shell` 类名保留作锚点。
+          h-screen = 100vh，bg-slate-50 = 原 #f8fafc。 */}
+      <div className="app-shell flex h-screen flex-col bg-slate-50">
+        <Shell
+          busy={headerState.busy}
           generateBusy={generate.state === 'running'}
-          onOpenDbc={openDbcViewer}
-          dbcBusy={dbcInFlight.current}
-          onOpenOdx={openOdxViewer}
-          odxBusy={odxInFlight.current}
-          onImportOdxExtract={handleImportOdxDiagnosticExtract}
-          odxExtractBusy={diagExtractExporting || odxInFlight.current}
-          onOpenDbcImport={openDbcImportWizard}
-          dbcImportBusy={dbcImportInFlight.current}
-          onOpenXlsxBatch={openXlsxBatchWizard}
-          xlsxBatchBusy={xlsxBatchInFlight.current}
-          onOpenDcmConfig={handleOpenDcmConfig}
-          canOpenDcmConfig={canOpenDcmConfig}
-          dcmConfigBusy={dcmLauncher.state.mode === 'pending'}
-          onImportOdx={(): void => setOdxImportWizardOpen(true)}
-          odxImportBusy={odxImportBusy}
-          canImportOdx={projectPathForGenerate !== null}
-          onTogglePanel={handleTogglePanel}
-          onResetLayout={handleResetLayout}
+          stencilFlagOn={stencilFlagOn}
+          // R-53：面板恢复项 / 重置布局只在 dockview 实际渲染时可点。
+          isDockRendered={isDockRendered}
         />
         {/* Sprint 13+ — full-width error strip below the header. Reads
           store.error; AppHeader no longer renders the inline corner
           span. Clicking the message opens <ErrorViewerModal /> for
           the "view 窗口" affordance when the banner itself overflows. */}
         <ErrorBanner />
-        <main className="workspace">
-          {/* Sprint 13+ Stage 4 Q1 — resizable left/right column.
-            `react-resizable-panels` replaces the previous fixed
-            `minmax(280px, 30%) 1fr` grid in styles.css with a PanelGroup
-            whose column widths the user can drag. Persistence is
-            wired via `useDefaultLayout({ groupId: 'workspace' })`
-            above (v4 has no `autoSaveId` prop). The Separator element
-            is the drag handle — it carries the
-            `data-testid="workspace-resize-h"` selector the workspace
-            tests target. */}
-          {isImportMerged ? (
-            <div
-              className="app-import-merged-grid"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'minmax(280px, 30%) 1fr',
-                height: '100%',
-              }}
-            >
-              <div className="app-import-merged-column" data-testid="app-import-merged-column">
-                <ModuleSelectionPanel />
-                <DiffTable />
+        {/* UI v3 Task 19 — WorkspaceContext 提到 <main> 外层（spec §6.3
+          隐藏耦合之 1）：fixed 模式复用 LeftPanel / ParamEditor 时也要
+          拿到 App 侧注入的回调，不能只包在 dock 分支里。 */}
+        <WorkspaceContext.Provider value={workspaceCtx}>
+          {/* UI v3 Task 20B — `workspace` 类名保留（R-3 契约：App.workspace-resize.test.tsx
+              与 tests/e2e/dock-workbench.spec.ts 按 `.workspace` 查询），几何与底色内联。
+              workspace 仍是 stretch 到剩余视口高度的单个 flex 容器，PanelGroup 才能算出像素尺寸；
+              旧的 `display:grid; grid-template-columns: minmax(280px, 30%) 1fr` 会把 PanelGroup
+              压进 0 宽轨道，故不恢复。 */}
+          <main className="workspace flex min-h-0 flex-1 overflow-hidden bg-slate-200">
+            {/* Sprint 13+ Stage 4 Q1 — resizable left/right column.
+              `react-resizable-panels` replaces the previous fixed
+              `minmax(280px, 30%) 1fr` grid in styles.css with a PanelGroup
+              whose column widths the user can drag. Persistence lives
+              in `Layout.tsx` via `useDefaultLayout({ id: 'workspace',
+              panelIds })` (v4 has no `autoSaveId` prop). The Separator
+              element is the drag handle — it carries the
+              `data-testid="workspace-resize-h"` selector the workspace
+              tests target. */}
+            {isImportMerged ? (
+              <div
+                className="app-import-merged-grid"
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'minmax(280px, 30%) 1fr',
+                  height: '100%',
+                }}
+              >
+                <div className="app-import-merged-column" data-testid="app-import-merged-column">
+                  <ModuleSelectionPanel />
+                  <DiffTable />
+                </div>
+                <div data-tour-id="right-pane-content">
+                  <PanelErrorBoundary panel="param-editor" locale={locale}>
+                    <ParamEditor onOpenProject={openProjectFromDialog} onNewProject={newProject} />
+                  </PanelErrorBoundary>
+                </div>
               </div>
-              <div data-tour-id="right-pane-content">
-                <PanelErrorBoundary panel="param-editor" locale={locale}>
-                  <ParamEditor onOpenProject={openProjectFromDialog} onNewProject={newProject} />
-                </PanelErrorBoundary>
-              </div>
-            </div>
-          ) : (
-            <WorkspaceContext.Provider value={workspaceCtx}>
+            ) : shellMode === 'dock' ? (
               <div style={{ height: '100%', width: '100%' }}>
                 <DockviewReact
                   components={panelComponents}
@@ -592,14 +746,23 @@ export function App(): JSX.Element {
                   theme={themeLight}
                 />
               </div>
-            </WorkspaceContext.Provider>
-          )}
-        </main>
-        {scriptPanelOpen && (
+            ) : (
+              <Layout mode="fixed" />
+            )}
+          </main>
+        </WorkspaceContext.Provider>
+        {scriptPanelOpen && !isDockRendered && (
           // Sprint 14 / Phase C (T14) — ScriptPanel sits below the
           // resizable workspace as a fixed-height strip; lazy-rendered
           // so CodeMirror is only loaded when the user explicitly opens
-          // the panel (the panel toggle is in AppHeader).
+          // the panel (the panel toggle is in Shell — view menu →
+          // btn-scripts-toggle, routed via ui-v3:toggle-script-panel).
+          //
+          // 最终审查 #5 — `!isDockRendered` 不能省：`script-panel` 同时在
+          // `PANEL_REGISTRY` 里（dock 模式下由 dockview 挂载）。只判
+          // `scriptPanelOpen` 的话，dock 下先开过脚本面板再从视图菜单点
+          // `menu-item-script-panel`，会同时存在两份 ScriptPanel，各自的
+          // CodeMirror 缓冲互不同步。spec §6.3.3 的「避免双挂载」在这里落实。
           <div className="app-script-panel-host" data-testid="app-script-panel-host">
             <PanelErrorBoundary panel="script-panel" locale={locale}>
               <ScriptPanel />
@@ -607,6 +770,16 @@ export function App(): JSX.Element {
           </div>
         )}
         <ArxmlPanel />
+        {/* UI v3 Task 21（R-62a）— 状态栏必须**最后**渲染：它是窗口最底部
+            那一行（含 legacy 的语言切换 + 版本号，拆掉 AppHeader 后唯一入口）。
+            原先排在 ScriptPanel / ArxmlPanel 之前，导致打开脚本面板时状态栏
+            被夹在 workspace 与面板之间（surface-04 基线实测）。 */}
+        <StatusBar appVersion={appVersion} />
+
+        {/* v1.8.0 K — Stencil Wizard. legacy AppHeader 挂载；拆组件后
+            由 App 根部持有，`shell:open-stencil` / Cmd-K 的 `stencil:open`
+            事件都翻 `useAppHeaderShell` 的 stencilOpen 开关。 */}
+        {stencilOpen && <StencilWizard onClose={closeStencil} />}
 
         {/* v1.21.0 Bug #5 — DBC viewer. Mounted at the root so the
             backdrop + modal sit above every workspace layer (same
@@ -701,7 +874,6 @@ export function App(): JSX.Element {
             locale={locale}
             projectManifestPath={projectPathForGenerate}
             dirtyDocPaths={odxImportDirtyPaths}
-            onBusyChange={handleOdxImportBusyChange}
           />
         )}
 

@@ -29,6 +29,16 @@
 import { t } from '@shared/i18n/index.js';
 import type { Locale } from '@shared/i18n/index.js';
 
+import {
+  borderSubtle,
+  borderStrong,
+  brand,
+  brandAlpha,
+  textMuted,
+  textPrimary,
+  textSecondary,
+} from '../styles/classes.js';
+
 import { BswmdChipRow } from './BswmdChipRow';
 import type { TemplateRow } from './templates';
 import { getTemplateDescription, getTemplateDisplayName } from './templates';
@@ -52,10 +62,10 @@ export function TemplatePreview({
   if (template === null) {
     return (
       <div
-        className="npd-template-preview npd-template-preview--empty"
+        className={`flex flex-col items-center gap-2.5 rounded-lg border ${borderStrong} bg-white p-4 text-center`}
         data-testid="npd-template-preview-empty"
       >
-        <p className="npd-template-preview-hint">
+        <p className={`m-0 text-xs italic ${textMuted}`}>
           {t(locale, 'newProject.templatePreview.pickFirst')}
         </p>
       </div>
@@ -66,19 +76,28 @@ export function TemplatePreview({
   const fileCount = template.fileCount;
   const bswmdPaths = template.bswmdPaths;
   return (
-    <div className="npd-template-preview" data-testid="npd-template-preview">
-      <header className="npd-template-preview-header">
-        <h3 className="npd-template-preview-name">{name}</h3>
-        <span className="npd-template-preview-files" data-testid="npd-template-preview-files">
+    <div
+      className={`flex flex-col gap-2.5 rounded-lg border ${borderStrong} bg-white p-3.5`}
+      data-testid="npd-template-preview"
+    >
+      <header className="flex items-center justify-between gap-2">
+        <h3 className={`m-0 text-sm font-semibold ${textPrimary}`}>{name}</h3>
+        <span
+          className={`whitespace-nowrap rounded-full ${brandAlpha} px-2 py-0.5 font-mono text-[11px] font-medium ${brand}`}
+          data-testid="npd-template-preview-files"
+        >
           {fileCount === 0
             ? t(locale, 'newProject.templatePreview.fileCountNone')
             : t(locale, 'newProject.templatePreview.fileCount', { count: fileCount })}
         </span>
       </header>
-      <p className="npd-template-preview-desc">{description}</p>
+      <p className={`m-0 text-xs leading-relaxed ${textSecondary}`}>{description}</p>
       {bswmdPaths.length > 0 ? (
-        <div className="npd-template-preview-bswmd" data-testid="npd-template-preview-bswmd">
-          <div className="npd-template-preview-bswmd-label">
+        <div
+          className={`flex flex-col gap-1.5 border-t ${borderSubtle} pt-2`}
+          data-testid="npd-template-preview-bswmd"
+        >
+          <div className={`text-[11px] font-medium uppercase tracking-wider ${textMuted}`}>
             {t(locale, 'newProject.templatePreview.preloadBswmd')}
           </div>
           <BswmdChipRow

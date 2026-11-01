@@ -21,8 +21,9 @@ import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore';
 import { useScriptStore } from '../store/useScriptStore';
+import { validationKindToneByKind } from '../styles/classes.js';
 
-import './ValidationPanel.css';
+const KIND_BADGE = 'rounded-[3px] px-1.5 py-px text-[10px] font-semibold uppercase';
 
 /**
  * Group errors by their `kind` for the collapsible sectioned display.
@@ -79,22 +80,26 @@ export function ValidationPanel({ embedded = false }: { embedded?: boolean }): J
     scriptRunResult !== null &&
     scriptRunResult.violations.length > 0;
   const scriptGroupBlock = hasScriptGroup ? (
-    <details className="validation-script-group" data-testid="validation-script-group" open>
-      <summary className="validation-script-group-summary">
-        <span className="kind-badge kind-script-violation">script:*</span>
-        <span className="kind-count">{scriptRunResult?.violations.length ?? 0}</span>
-        <span className="validation-script-group-label">{t(locale, 'script.violation.group')}</span>
+    <details data-testid="validation-script-group" open>
+      <summary className="flex cursor-pointer items-center gap-2 rounded border border-slate-100 bg-slate-50 px-1.5 py-1">
+        <span className={`${KIND_BADGE} ${validationKindToneByKind['script-violation']}`}>
+          script:*
+        </span>
+        <span className="text-[11px] text-slate-500">
+          {scriptRunResult?.violations.length ?? 0}
+        </span>
+        <span>{t(locale, 'script.violation.group')}</span>
       </summary>
-      <ul className="error-list">
+      <ul className="mt-1 mb-0 list-none py-0 pl-2 pr-0">
         {scriptRunResult?.violations.map((v, i) => (
           <li key={`sv-${i}`}>
             <span
-              className="error-row validation-script-violation-row"
+              className="mb-[3px] flex w-full cursor-pointer flex-col rounded border border-slate-200 border-l-[3px] border-l-slate-200 bg-white px-2 py-1 text-left font-[inherit] transition-colors hover:border-l-blue-500 hover:bg-slate-50"
               title={v.message}
               data-testid={`script-violation-row-${i}`}
             >
-              <code className="error-path">{v.kind}</code>
-              <span className="error-msg">{v.message}</span>
+              <code className="font-mono text-[11px] text-slate-600">{v.kind}</code>
+              <span className="text-xs text-red-700">{v.message}</span>
             </span>
           </li>
         ))}
@@ -106,19 +111,25 @@ export function ValidationPanel({ embedded = false }: { embedded?: boolean }): J
   if (lastValidatedAt === null) {
     const inner = (
       <>
-        <p className="muted">{t(locale, 'arxmlPanel.empty')}</p>
+        <p className="my-1 italic text-slate-500">{t(locale, 'arxmlPanel.empty')}</p>
         {scriptGroupBlock}
       </>
     );
     if (embedded) {
       return (
-        <div className="validation-panel-embedded" data-testid="validation-embedded-empty">
+        <div
+          className="h-full min-h-0 overflow-y-auto bg-white"
+          data-testid="validation-embedded-empty"
+        >
           {inner}
         </div>
       );
     }
     return (
-      <aside className="validation-panel empty" aria-label={t(locale, 'validation.title')}>
+      <aside
+        className="rounded border border-slate-200 border-l-[3px] border-l-slate-300 bg-white px-3 py-2 text-[13px] italic text-slate-500"
+        aria-label={t(locale, 'validation.title')}
+      >
         {inner}
       </aside>
     );
@@ -128,23 +139,28 @@ export function ValidationPanel({ embedded = false }: { embedded?: boolean }): J
   if (errors.length === 0) {
     if (embedded) {
       return (
-        <div className="validation-panel-embedded" data-testid="validation-embedded-valid">
-          <p className="muted">{t(locale, 'validation.subtitle')}</p>
+        <div
+          className="h-full min-h-0 overflow-y-auto bg-white"
+          data-testid="validation-embedded-valid"
+        >
+          <p className="my-1 italic text-slate-500">{t(locale, 'validation.subtitle')}</p>
           {scriptGroupBlock}
         </div>
       );
     }
     return (
       <aside
-        className="validation-panel valid"
+        className="rounded border border-slate-200 border-l-[3px] border-l-emerald-500 bg-white px-3 py-2 text-[13px]"
         aria-label={t(locale, 'validation.title')}
         role="status"
       >
-        <header>
-          <h3>{t(locale, 'validation.title')}</h3>
-          <span className="badge badge-ok">{t(locale, 'validation.allPassed')}</span>
+        <header className="mb-1.5 flex items-center justify-between">
+          <h3 className="m-0 text-[13px] font-semibold">{t(locale, 'validation.title')}</h3>
+          <span className="rounded border border-emerald-100 bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-500">
+            {t(locale, 'validation.allPassed')}
+          </span>
         </header>
-        <p className="muted">{t(locale, 'validation.subtitle')}</p>
+        <p className="my-1 italic text-slate-500">{t(locale, 'validation.subtitle')}</p>
         {scriptGroupBlock}
       </aside>
     );
@@ -156,33 +172,38 @@ export function ValidationPanel({ embedded = false }: { embedded?: boolean }): J
 
   if (embedded) {
     return (
-      <div className="validation-panel-embedded" data-testid="validation-embedded-invalid">
-        <ul className="kind-list">
+      <div
+        className="h-full min-h-0 overflow-y-auto bg-white"
+        data-testid="validation-embedded-invalid"
+      >
+        <ul className="m-0 list-none p-0 [&>li]:mb-1.5">
           {Object.entries(grouped).map(([kind, items]) => (
             <li key={kind}>
               <details open>
-                <summary>
-                  <span className={`kind-badge kind-${kind}`}>{kind}</span>
-                  <span className="kind-count">{items.length}</span>
+                <summary className="flex cursor-pointer items-center gap-2 rounded border border-slate-100 bg-slate-50 px-1.5 py-1">
+                  <span className={`${KIND_BADGE} ${validationKindToneByKind[kind] ?? ''}`}>
+                    {kind}
+                  </span>
+                  <span className="text-[11px] text-slate-500">{items.length}</span>
                 </summary>
-                <ul className="error-list">
+                <ul className="mt-1 mb-0 list-none py-0 pl-2 pr-0">
                   {items.map((err, i) => {
                     const key = `${err.path}-${err.paramKey ?? ''}-${i}`;
                     return (
                       <li key={key}>
                         <button
                           type="button"
-                          className="error-row"
+                          className="mb-[3px] flex w-full cursor-pointer flex-col rounded border border-slate-200 border-l-[3px] border-l-slate-200 bg-white px-2 py-1 text-left font-[inherit] transition-colors hover:border-l-blue-500 hover:bg-slate-50"
                           onClick={() => select(extractContainerPath(err))}
                           title={err.message}
                           data-testid={`error-row-${i}`}
                         >
-                          <code className="error-path">
+                          <code className="font-mono text-[11px] text-slate-600">
                             {err.paramKey !== undefined
                               ? `${err.path} (${err.paramKey})`
                               : err.path}
                           </code>
-                          <span className="error-msg">{err.message}</span>
+                          <span className="text-xs text-red-700">{err.message}</span>
                         </button>
                       </li>
                     );
@@ -198,42 +219,44 @@ export function ValidationPanel({ embedded = false }: { embedded?: boolean }): J
 
   return (
     <aside
-      className="validation-panel invalid"
+      className="rounded border border-slate-200 border-l-[3px] border-l-rose-500 bg-white px-3 py-2 text-[13px]"
       aria-label={t(locale, 'validation.title')}
       role="alert"
     >
-      <header>
-        <h3>{t(locale, 'validation.title')}</h3>
-        <span className="badge badge-error">
+      <header className="mb-1.5 flex items-center justify-between">
+        <h3 className="m-0 text-[13px] font-semibold">{t(locale, 'validation.title')}</h3>
+        <span className="rounded border border-red-100 bg-red-50 px-1.5 py-0.5 text-[11px] font-medium text-red-700">
           {count === 1
             ? t(locale, 'validation.violation', { count })
             : t(locale, 'validation.violations', { count })}
         </span>
       </header>
-      <ul className="kind-list">
+      <ul className="m-0 list-none p-0 [&>li]:mb-1.5">
         {Object.entries(grouped).map(([kind, items]) => (
           <li key={kind}>
             <details open>
-              <summary>
-                <span className={`kind-badge kind-${kind}`}>{kind}</span>
-                <span className="kind-count">{items.length}</span>
+              <summary className="flex cursor-pointer items-center gap-2 rounded border border-slate-100 bg-slate-50 px-1.5 py-1">
+                <span className={`${KIND_BADGE} ${validationKindToneByKind[kind] ?? ''}`}>
+                  {kind}
+                </span>
+                <span className="text-[11px] text-slate-500">{items.length}</span>
               </summary>
-              <ul className="error-list">
+              <ul className="mt-1 mb-0 list-none py-0 pl-2 pr-0">
                 {items.map((err, i) => {
                   const key = `${err.path}-${err.paramKey ?? ''}-${i}`;
                   return (
                     <li key={key}>
                       <button
                         type="button"
-                        className="error-row"
+                        className="mb-[3px] flex w-full cursor-pointer flex-col rounded border border-slate-200 border-l-[3px] border-l-slate-200 bg-white px-2 py-1 text-left font-[inherit] transition-colors hover:border-l-blue-500 hover:bg-slate-50"
                         onClick={() => select(extractContainerPath(err))}
                         title={err.message}
                         data-testid={`error-row-${i}`}
                       >
-                        <code className="error-path">
+                        <code className="font-mono text-[11px] text-slate-600">
                           {err.paramKey !== undefined ? `${err.path} (${err.paramKey})` : err.path}
                         </code>
-                        <span className="error-msg">{err.message}</span>
+                        <span className="text-xs text-red-700">{err.message}</span>
                       </button>
                     </li>
                   );

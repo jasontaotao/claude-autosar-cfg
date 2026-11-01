@@ -38,8 +38,6 @@ import { useArxmlStore } from '../store/useArxmlStore';
 
 import { confirm } from './ConfirmDialog';
 
-import './ImportEntry.css';
-
 interface ImportEntryProps {
   /**
    * Render variant. `inline` renders the button as a row in a
@@ -160,8 +158,12 @@ export function ImportEntry({ variant = 'inline' }: ImportEntryProps): JSX.Eleme
     }
   }, [busy, isDirty, locale, setError, startImport]);
 
-  const className =
-    variant === 'standalone' ? 'import-entry import-entry-standalone' : 'import-entry';
+  // inline = 文件列表里的行内入口；standalone = 顶部主按钮（实心蓝）。
+  const className = `inline-flex cursor-pointer items-center gap-[0.4em] rounded border px-[0.6em] py-[0.25em] text-[0.85em] leading-[1.4] disabled:cursor-progress disabled:opacity-55 ${
+    variant === 'standalone'
+      ? 'border-blue-500 bg-blue-500 px-[0.8em] py-[0.4em] text-[0.95em] text-white hover:enabled:border-blue-500 hover:enabled:bg-blue-500'
+      : 'border-slate-300 bg-white text-slate-900 hover:enabled:border-blue-500 hover:enabled:bg-slate-100'
+  }`;
   return (
     <button
       type="button"
@@ -173,10 +175,10 @@ export function ImportEntry({ variant = 'inline' }: ImportEntryProps): JSX.Eleme
       data-testid="import-entry-button"
       aria-label={t(locale, 'app.import.button')}
     >
-      <span className="import-entry-icon" aria-hidden="true">
+      <span className="text-[1.1em] leading-none" aria-hidden="true">
         ⬇
       </span>
-      <span className="import-entry-label">{t(locale, 'app.import.button')}</span>
+      <span className="whitespace-nowrap">{t(locale, 'app.import.button')}</span>
     </button>
   );
 }

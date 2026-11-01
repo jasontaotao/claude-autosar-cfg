@@ -26,10 +26,9 @@ import { useEffect, useState } from 'react';
 import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore';
+import { errorBannerToneByKind, focusOutline } from '../styles/classes.js';
 
 import { ErrorViewerModal } from './ErrorViewerModal';
-
-import './ErrorBanner.css';
 
 // Internal cap on how tall the inline banner can grow before it
 // scrolls. The exact pixel value is set in CSS — keep this in sync
@@ -116,7 +115,7 @@ export function ErrorBanner(_props: ErrorBannerProps = {}): JSX.Element | null {
   return (
     <>
       <div
-        className={`error-banner error-banner--${kind}`}
+        className={`flex shrink-0 items-stretch border-b border-transparent font-mono text-xs max-h-[200px] min-h-[2rem] ${errorBannerToneByKind[kind]}`}
         role="alert"
         aria-live={ariaLive}
         data-testid="error-banner"
@@ -125,7 +124,7 @@ export function ErrorBanner(_props: ErrorBannerProps = {}): JSX.Element | null {
       >
         <button
           type="button"
-          className="error-banner-message"
+          className={`min-w-0 flex-1 cursor-pointer overflow-y-auto whitespace-pre-wrap break-words border-0 bg-transparent px-3 py-1.5 text-left text-inherit hover:bg-white/[0.1] ${focusOutline}`}
           onClick={() => setViewerOpen(true)}
           data-testid="error-banner-message"
           aria-label={t(locale, 'app.error.viewAria')}
@@ -133,11 +132,11 @@ export function ErrorBanner(_props: ErrorBannerProps = {}): JSX.Element | null {
         >
           {error}
         </button>
-        <div className="error-banner-actions">
+        <div className="flex shrink-0 items-center gap-1 px-2">
           {showViewButton && (
             <button
               type="button"
-              className="error-banner-btn"
+              className={`cursor-pointer whitespace-nowrap rounded-[3px] border border-white/[0.1] bg-white/[0.1] px-2 py-0.5 text-[11px] text-inherit ${focusOutline}`}
               onClick={() => setViewerOpen(true)}
               data-testid="error-banner-view"
             >
@@ -146,7 +145,7 @@ export function ErrorBanner(_props: ErrorBannerProps = {}): JSX.Element | null {
           )}
           <button
             type="button"
-            className="error-banner-btn"
+            className={`cursor-pointer whitespace-nowrap rounded-[3px] border border-white/[0.1] bg-white/[0.1] px-2 py-0.5 text-[11px] text-inherit ${focusOutline}`}
             onClick={onCopy}
             data-testid="error-banner-copy"
             aria-label={t(locale, 'app.error.copyAria')}
@@ -159,7 +158,7 @@ export function ErrorBanner(_props: ErrorBannerProps = {}): JSX.Element | null {
           {action !== undefined && (
             <button
               type="button"
-              className="error-banner-btn error-banner-action"
+              className={`cursor-pointer whitespace-nowrap rounded-[3px] border border-white/[0.1] bg-white/[0.1] px-2 py-0.5 text-[11px] text-inherit ${focusOutline}`}
               onClick={action.onActivate}
               data-testid="error-banner-action"
             >
@@ -168,7 +167,7 @@ export function ErrorBanner(_props: ErrorBannerProps = {}): JSX.Element | null {
           )}
           <button
             type="button"
-            className="error-banner-btn error-banner-dismiss"
+            className={`cursor-pointer whitespace-nowrap rounded-[3px] border border-white/[0.1] bg-white/[0.1] px-1.5 py-0.5 text-sm leading-none text-inherit ${focusOutline}`}
             onClick={() => dismissToast()}
             data-testid="error-banner-dismiss"
             aria-label={t(locale, 'app.error.dismissAria')}

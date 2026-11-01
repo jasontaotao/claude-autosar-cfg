@@ -52,10 +52,10 @@ import type { Page } from '@playwright/test';
 
 /**
  * Path to the renderer store module. Vite serves the renderer tree
- * from `/` (root = `src/renderer`), so the relative path below resolves
- * to `src/renderer/store/useArxmlStore.ts` on the dev server.
+ * from `/` (root = `src/renderer`), so the URL below is
+ * `/store/useArxmlStore.ts` on the dev server.
  */
-const STORE_MODULE_PATH = '/src/renderer/store/useArxmlStore.ts';
+const STORE_MODULE_PATH = '/store/useArxmlStore.ts';
 
 /**
  * Canned incoming ECUC documents returned by the mocked
@@ -296,10 +296,13 @@ test.describe('S14 — ECUC ARXML Import (E2E)', () => {
     const rows = page.getByTestId('module-selection-row');
     await expect(rows).toHaveCount(2);
 
-    // Check the first row (NewModule — no collision with the seeded
-    // 'Can' target, so the commit emits an `add-module` op).
-    const firstCheckbox = page.getByTestId('module-selection-checkbox').first();
-    await firstCheckbox.check();
+    // startImport 默认把所有行都置为 selected（importSlice.ts:96），
+    // 因此这里先取消第二行，只保留第一行（NewModule —— 与 seed 的
+    // 'Can' 不冲突，commit 会走 add-module 分支）。
+    const checkboxes = page.getByTestId('module-selection-checkbox');
+    await expect(checkboxes).toHaveCount(2);
+    await checkboxes.nth(1).uncheck();
+    const firstCheckbox = checkboxes.first();
     await expect(firstCheckbox).toBeChecked();
 
     // Commit is enabled when ≥1 row is checked.

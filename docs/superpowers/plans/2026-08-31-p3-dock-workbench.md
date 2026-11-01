@@ -1,5 +1,7 @@
 # P3 Dock 工作台 Implementation Plan
 
+> **Status (2026-09-07): IMPLEMENTED — all 9 tasks verified (commits c89c36f, a0bdc2f, c69a771, cdc21a9, f050408, e4b437e, 913165a, 19bb7b3). Deviation: Task 3 added WorkspaceContext (c69a771) beyond plan. Superseded in part by P4 (8-panel registry, layout schema v2). Checkboxes closed in the 2026-09-07 doc-closure pass.**
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Replace the react-resizable-panels workspace with dockview, add panel registry, layout persistence, and a View menu for panel restore.
@@ -37,22 +39,22 @@
 
 - Produces: dockview available for import in renderer code
 
-- [ ] **Step 1: Install dockview with exact version**
+- [x] **Step 1: Install dockview with exact version**
 
 Run: pnpm add dockview@8.2.0 --save-exact
 Expected: package.json shows "dockview": "8.2.0"
 
-- [ ] **Step 2: Verify CSS import path exists**
+- [x] **Step 2: Verify CSS import path exists**
 
 Run: Get-ChildItem node_modules/dockview/dist -Name | Select-String "css"
 Expected: dockview.css or similar
 
-- [ ] **Step 3: Verify type declarations**
+- [x] **Step 3: Verify type declarations**
 
 Run: Get-ChildItem node_modules/dockview/dist -Name | Select-String "d.ts"
 Expected: index.d.ts or similar
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add package.json pnpm-lock.yaml
@@ -72,7 +74,7 @@ git commit -m "chore(p3): install dockview@8.2.0 (exact pin)"
 
 - Produces: `PanelDef` interface, `PANEL_REGISTRY` array, `PanelId` type, `DefaultGroup` type, `getPanelDef(id: string): PanelDef | undefined`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 import { describe, it, expect } from 'vitest';
@@ -99,12 +101,12 @@ describe('PanelRegistry', () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: pnpm vitest run src/renderer/panels/**tests**/registry.test.ts
 Expected: FAIL (module not found)
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```ts
 // src/renderer/panels/registry.ts
@@ -168,12 +170,12 @@ export function getPanelDef(id: string): PanelDef | undefined {
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: pnpm vitest run src/renderer/panels/**tests**/registry.test.ts
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/renderer/panels/
@@ -197,7 +199,7 @@ git commit -m "feat(p3): panel registry with 5 stable panel ids"
 - Consumes: existing components LeftPanel, ParamEditor, ScriptPanel, DbcViewer, OdxViewer
 - Produces: wrapper components with zero props (dockview panels read store directly)
 
-- [ ] **Step 1: Create wrapper components**
+- [x] **Step 1: Create wrapper components**
 
 Each wrapper imports the business component and supplies props from store/hooks. The wrappers will be fully wired when integrated in Task 5.
 
@@ -217,12 +219,12 @@ export function LeftPanelWrapper(): JSX.Element {
 
 (Repeat similar pattern for the other 4 wrappers, supplying their required props from store/hooks.)
 
-- [ ] **Step 2: Verify imports resolve**
+- [x] **Step 2: Verify imports resolve**
 
 Run: pnpm tsc --noEmit
 Expected: PASS (or only pre-existing errors)
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add src/renderer/panels/wrappers/
@@ -245,7 +247,7 @@ git commit -m "feat(p3): panel wrapper components"
 - Produces: parseStoredLayout(raw: string): SerializedLayout | null, serializeLayout(layout): { version, layout }, getLayoutStorageKey(): string, saveLayout(layout): void, loadLayout(): SerializedLayout | null, clearLayout(): void
 - Produces: DEFAULT_LAYOUT: { version: number, layout: object }
 
-- [ ] **Step 1: Write failing test for useDockLayout**
+- [x] **Step 1: Write failing test for useDockLayout**
 
 ```ts
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -294,12 +296,12 @@ describe('serializeLayout', () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: pnpm vitest run src/renderer/panels/**tests**/useDockLayout.test.ts
 Expected: FAIL (module not found)
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```ts
 // src/renderer/panels/useDockLayout.ts
@@ -381,12 +383,12 @@ export function clearLayout(): void {
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: pnpm vitest run src/renderer/panels/**tests**/useDockLayout.test.ts
 Expected: PASS
 
-- [ ] **Step 5: Write test for defaultLayout**
+- [x] **Step 5: Write test for defaultLayout**
 
 ```ts
 import { describe, it, expect } from 'vitest';
@@ -407,12 +409,12 @@ describe('DEFAULT_LAYOUT', () => {
 });
 ```
 
-- [ ] **Step 6: Run test**
+- [x] **Step 6: Run test**
 
 Run: pnpm vitest run src/renderer/panels/**tests**/defaultLayout.test.ts
 Expected: PASS
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/renderer/panels/
@@ -433,7 +435,7 @@ git commit -m "feat(p3): layout persistence with schema version and bad-data fal
 - Consumes: PANEL_REGISTRY, useDockLayout persistence functions, wrapper components
 - Produces: App renders DockviewReact instead of Group/Panel; dockApiRef for ViewMenu wiring
 
-- [ ] **Step 1: Import dockview CSS and components in App.tsx**
+- [x] **Step 1: Import dockview CSS and components in App.tsx**
 
 ```tsx
 import { DockviewReact } from 'dockview';
@@ -441,7 +443,7 @@ import type { DockviewApi, DockviewReadyEvent, IDockviewPanelProps } from 'dockv
 import 'dockview/dist/dockview.css';
 ```
 
-- [ ] **Step 2: Create panel components mapping for dockview**
+- [x] **Step 2: Create panel components mapping for dockview**
 
 ```tsx
 const panelComponents: Record<string, React.ComponentType<IDockviewPanelProps>> = {};
@@ -450,7 +452,7 @@ for (const def of PANEL_REGISTRY) {
 }
 ```
 
-- [ ] **Step 3: Replace the Group/Panel/Separator JSX with DockviewReact**
+- [x] **Step 3: Replace the Group/Panel/Separator JSX with DockviewReact**
 
 Replace the <Group> block with:
 
@@ -472,7 +474,7 @@ The handleDockReady callback:
 5. Sets up onDidLayoutChange listener with 500ms debounce -> saveLayout(api.serialize())
 6. Sets up beforeunload -> saveLayout(api.serialize()) immediately
 
-- [ ] **Step 4: Handle script-panel / dbc-viewer / odx-viewer transitions**
+- [x] **Step 4: Handle script-panel / dbc-viewer / odx-viewer transitions**
 
 The existing UI triggers (btn-scripts-toggle, DBC/ODX viewer opens) should now interact with the dockview api:
 
@@ -482,7 +484,7 @@ The existing UI triggers (btn-scripts-toggle, DBC/ODX viewer opens) should now i
 
 This means the old modal/strip rendering code for these 3 panels is removed from App JSX. Their PanelErrorBoundary wrappers are preserved inside the wrapper components.
 
-- [ ] **Step 5: Skip workspace-resize e2e tests**
+- [x] **Step 5: Skip workspace-resize e2e tests**
 
 Modify tests/e2e/workspace-resize.spec.ts: add test.skip() with comment:
 
@@ -491,17 +493,17 @@ Modify tests/e2e/workspace-resize.spec.ts: add test.skip() with comment:
 // Full removal of react-resizable-panels in P4.
 ```
 
-- [ ] **Step 6: Run full unit test suite**
+- [x] **Step 6: Run full unit test suite**
 
 Run: pnpm test
 Expected: PASS
 
-- [ ] **Step 7: Run e2e (excluding workspace-resize)**
+- [x] **Step 7: Run e2e (excluding workspace-resize)**
 
 Run: pnpm test:e2e --grep-invert "workspace-resize"
 Expected: PASS (pre-existing failures accepted per P2 ledger R4)
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add src/renderer/ tests/e2e/workspace-resize.spec.ts
@@ -536,7 +538,7 @@ i18n keys (all three files):
 - panels.dbcViewer
 - panels.odxViewer
 
-- [ ] **Step 1: Add i18n keys to all three files**
+- [x] **Step 1: Add i18n keys to all three files**
 
 app.ts (AppMessages interface):
 
@@ -574,7 +576,7 @@ i18n.zh-CN/app.ts:
 "panels.odxViewer": "ODX 查看器",
 ```
 
-- [ ] **Step 2: Write failing test**
+- [x] **Step 2: Write failing test**
 
 ```tsx
 import { describe, it, expect, vi } from 'vitest';
@@ -616,21 +618,21 @@ describe('ViewMenu', () => {
 });
 ```
 
-- [ ] **Step 3: Run test to verify it fails**
+- [x] **Step 3: Run test to verify it fails**
 
 Run: pnpm vitest run src/renderer/components/AppHeader/**tests**/ViewMenu.test.tsx
 Expected: FAIL
 
-- [ ] **Step 4: Implement ViewMenu.tsx**
+- [x] **Step 4: Implement ViewMenu.tsx**
 
 Follow BrandMenu.tsx pattern: trigger div with testid btn-view-menu, dropdown with app-dropdown class, controlled menuOpen state, click-outside + Escape close. Items iterated from PANEL_REGISTRY. Also add Reset Layout button at bottom with divider.
 
-- [ ] **Step 5: Run test to verify it passes**
+- [x] **Step 5: Run test to verify it passes**
 
 Run: pnpm vitest run src/renderer/components/AppHeader/**tests**/ViewMenu.test.tsx
 Expected: PASS
 
-- [ ] **Step 6: Wire ViewMenu into AppHeader.tsx**
+- [x] **Step 6: Wire ViewMenu into AppHeader.tsx**
 
 Add alongside BrandMenu in AppHeader JSX:
 
@@ -640,7 +642,7 @@ Add alongside BrandMenu in AppHeader JSX:
 
 AppHeader receives these as new optional props, forwarded from App.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/shared/i18n/ src/renderer/components/AppHeader/
@@ -661,7 +663,7 @@ git commit -m "feat(p3): View menu for panel restore and layout reset"
 - Consumes: ViewMenu props, DockviewApi methods, loadLayout, clearLayout, saveLayout, DEFAULT_LAYOUT
 - Produces: handleTogglePanel and handleResetLayout callbacks
 
-- [ ] **Step 1: Implement handleTogglePanel in App**
+- [x] **Step 1: Implement handleTogglePanel in App**
 
 ```tsx
 const handleTogglePanel = useCallback(
@@ -693,7 +695,7 @@ const handleTogglePanel = useCallback(
 );
 ```
 
-- [ ] **Step 2: Implement handleResetLayout**
+- [x] **Step 2: Implement handleResetLayout**
 
 ```tsx
 const handleResetLayout = useCallback((): void => {
@@ -712,13 +714,13 @@ const handleResetLayout = useCallback((): void => {
 }, [locale]);
 ```
 
-- [ ] **Step 3: Wire into AppHeader and ViewMenu props**
+- [x] **Step 3: Wire into AppHeader and ViewMenu props**
 
 ```tsx
 <ViewMenu onTogglePanel={handleTogglePanel} onResetLayout={handleResetLayout} />
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add src/renderer/
@@ -738,7 +740,7 @@ git commit -m "feat(p3): wire ViewMenu toggle/reset to dockview api"
 - Consumes: dockview DOM classes (.dv-\*), ViewMenu testids
 - Produces: e2e verification of default layout, toggle, close+restore, persist, reset
 
-- [ ] **Step 1: Write e2e tests**
+- [x] **Step 1: Write e2e tests**
 
 ```ts
 // tests/e2e/dock-workbench.spec.ts
@@ -806,12 +808,12 @@ test.describe('Dock workbench', () => {
 });
 ```
 
-- [ ] **Step 2: Run e2e tests**
+- [x] **Step 2: Run e2e tests**
 
 Run: pnpm test:e2e dock-workbench
 Expected: PASS
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add tests/e2e/dock-workbench.spec.ts
@@ -824,27 +826,27 @@ git commit -m "test(p3): dock workbench e2e (default, toggle, restore, persist, 
 
 **Files:** (no new files)
 
-- [ ] **Step 1: Run pnpm test**
+- [x] **Step 1: Run pnpm test**
 
 Run: pnpm test
 Expected: PASS
 
-- [ ] **Step 2: Run pnpm test:e2e (excluding workspace-resize)**
+- [x] **Step 2: Run pnpm test:e2e (excluding workspace-resize)**
 
 Run: pnpm test:e2e --grep-invert "workspace-resize"
 Expected: PASS (pre-existing failures accepted)
 
-- [ ] **Step 3: Run codemod check**
+- [x] **Step 3: Run codemod check**
 
 Run: node scripts/codemod/hex-to-tokens.mjs --check
 Expected: PASS
 
-- [ ] **Step 4: Run pnpm verify**
+- [x] **Step 4: Run pnpm verify**
 
 Run: pnpm verify
 Expected: PASS
 
-- [ ] **Step 5: Commit any lint fixes**
+- [x] **Step 5: Commit any lint fixes**
 
 ```bash
 git add -A

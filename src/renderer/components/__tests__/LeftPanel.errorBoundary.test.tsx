@@ -42,6 +42,6 @@ describe('LeftPanel local error boundaries (P2 fault injection)', () => {
     expect(screen.getByTestId('panel-error-validation-panel')).toHaveTextContent(
       'boom: validation fault',
     );
-    expect(document.querySelector('.left-panel-tree')).not.toBeNull();
+    expect(screen.getByTestId('left-panel-tree')).toBeInTheDocument();
   });
 });

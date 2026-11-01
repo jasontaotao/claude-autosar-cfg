@@ -4,6 +4,7 @@
 import type { ParamValue } from '@core/arxml/types';
 
 import { useArxmlStore } from '../../../store/useArxmlStore';
+import { editorInput } from '../../../styles/classes.js';
 
 interface Props {
   readonly paramKey: string;
@@ -22,7 +23,7 @@ export function StringEditor({ paramKey, value, containerPath }: Props): JSX.Ele
       type="text"
       value={value.value}
       aria-label={`${paramKey} value`}
-      className="w-full rounded border border-slate-300 px-2 py-1 text-sm text-slate-900"
+      className={`${editorInput} w-full`}
       onChange={(e) =>
         updateParam(containerPath, paramKey, { type: 'string', value: e.target.value })
       }

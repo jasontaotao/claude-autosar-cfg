@@ -21,8 +21,7 @@ import { createPortal } from 'react-dom';
 import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore';
-
-import './ConfirmDialog.css';
+import { btnIcon, confirmBtn, focusRing, shadow, zIndex } from '../styles/classes.js';
 
 export type ConfirmChoice = 'continue' | 'discard' | 'saveAndProceed';
 
@@ -131,25 +130,29 @@ export function ConfirmRoot(): JSX.Element | null {
 
   return createPortal(
     <div
-      className="confirm-overlay"
+      className={`fixed inset-0 flex items-center justify-center bg-black/50 ${zIndex.confirm}`}
       data-testid="confirm-overlay"
       onClick={handleBackdropClick}
       onKeyDown={handleKeyDown}
     >
       <div
-        className="confirm-dialog"
+        className={`flex min-w-[360px] max-w-[440px] flex-col overflow-hidden rounded-xl border border-slate-300 bg-slate-200 text-slate-900 ${shadow.confirm}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={handleDialogClick}
       >
-        <div className="confirm-dialog-header">
-          <h2 id={titleId} data-testid="confirm-title">
+        <div className="flex items-center justify-between border-b border-slate-300 bg-white px-5 py-3.5">
+          <h2
+            id={titleId}
+            className="m-0 text-base font-semibold text-slate-900"
+            data-testid="confirm-title"
+          >
             {state.options.title}
           </h2>
           <button
             type="button"
-            className="confirm-dialog-close"
+            className={`${btnIcon} ${focusRing}`}
             aria-label="close"
             data-testid="confirm-close"
             onClick={handleContinue}
@@ -157,15 +160,15 @@ export function ConfirmRoot(): JSX.Element | null {
             ✕
           </button>
         </div>
-        <div className="confirm-dialog-body">
-          <div className="confirm-message" data-testid="confirm-message">
+        <div className="flex flex-col gap-3 p-5">
+          <div className="text-sm leading-relaxed text-slate-900" data-testid="confirm-message">
             {state.options.message}
           </div>
         </div>
-        <div className="confirm-dialog-footer">
+        <div className="flex justify-end gap-2 border-t border-slate-300 bg-white px-5 py-3">
           <button
             type="button"
-            className="confirm-btn confirm-btn-cancel"
+            className={`${confirmBtn} border-slate-300 bg-slate-300 font-medium text-slate-900 hover:bg-slate-300`}
             data-testid="confirm-continue"
             onClick={handleContinue}
           >
@@ -173,7 +176,7 @@ export function ConfirmRoot(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="confirm-btn confirm-btn-danger"
+            className={`${confirmBtn} border-rose-500 bg-rose-500 font-semibold text-white hover:border-rose-500 hover:bg-rose-500`}
             data-testid="confirm-discard"
             onClick={handleDiscard}
           >
@@ -181,7 +184,7 @@ export function ConfirmRoot(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="confirm-btn confirm-btn-create"
+            className={`${confirmBtn} border-blue-500 bg-blue-500 font-semibold text-white hover:border-blue-300 hover:bg-blue-300`}
             data-testid="confirm-saveAndProceed"
             onClick={handleSave}
           >

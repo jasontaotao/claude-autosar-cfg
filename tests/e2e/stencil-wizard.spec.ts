@@ -97,7 +97,8 @@ const TEMPLATE_DOC_PATH = '/tmp/e2e-stencil/Com.arxml';
  *   - `getFeatureFlags` returns `stencilWizard: true` so the menu
  *     entry renders and the wizard can be triggered.
  *   - `stencilGenerate` returns the canned Com XML so the modal
- *     closes with success.
+ *     closes with success; `stencilSave` answers with the "saved"
+ *     branch (Task 12 added the native-save leg after generate).
  *   - `getAppVersion` returns a placeholder (AppHeader paints the
  *     version in the toolbar on mount; without a value the header
  *     shows "…" which is fine for the assertion but nicer with a
@@ -132,6 +133,13 @@ async function installApiMock(page: Page): Promise<void> {
             suggestedFilename: `${family.charAt(0).toUpperCase()}${family.slice(1)}.arxml`,
           };
         },
+        // Task 12 起生成成功后还会走 `stencilSave`（原生保存对话框 +
+        // 写盘）；mock 缺这个方法会让 wizard 走进 catch 分支、不关闭。
+        // 这里回一个「已保存」分支（取消也合法，但会少一条成功 toast）。
+        stencilSave: async (): Promise<unknown> => ({
+          ok: true,
+          value: { canceled: false, path: templatePath },
+        }),
         openArxmlMulti: async (): Promise<unknown> => ({
           kind: 'opened',
           results: [{ path: templatePath, content: xml }],
@@ -179,7 +187,10 @@ async function installApiMock(page: Page): Promise<void> {
  * transformed module before we try to import it.
  */
 async function warmupStoreModule(page: Page): Promise<void> {
-  await page.request.get('http://localhost:5173/src/renderer/store/useArxmlStore.ts');
+  // UI v3 Task 19：vite.renderer.config.ts 的 root 是 src/renderer，
+  // 所以 dev server 上的正确 URL 是 `/store/...`；`/src/renderer/store/...`
+  // 是 404（Task 1+2 遗留）。
+  await page.request.get(STORE_MODULE_PATH);
 }
 
 /**
@@ -227,21 +238,15 @@ async function waitForHeader(page: Page): Promise<void> {
 }
 
 /**
- * Open the File menu and click the Stencil Wizard entry. The menu is
- * hover-to-open (per `AppHeader.tsx:onMouseEnter=openMenu`); for an
- * E2E we drive the open via hover on the trigger, which sets
- * `menuOpen=true` and renders the dropdown containing the
- * `btn-stencil-new` row. Clicking the button inside the trigger
- * also toggles the dropdown via its own onClick handler.
+ * Open the File menu and click the Stencil Wizard entry. UI v3 起菜单栏
+ * 是点击展开（WAI-ARIA menubar）：点「文件」触发器 → 点 `btn-stencil-new`。
  */
 async function openStencilWizard(page: Page): Promise<void> {
-  const trigger = page.getByTestId('menu-project-trigger');
+  // UI v3 Task 8 R-12：legacy 的 `menu-project-trigger` 容器不复存在，
+  // 入口改到菜单栏「文件」菜单里 —— 先点触发器，再点菜单项。
+  const trigger = page.getByTestId('btn-menu-toggle');
   await expect(trigger).toBeVisible();
-  // Hover the trigger — AppHeader opens the dropdown on
-  // `onMouseEnter`. The `scheduleClose` on `onMouseLeave` closes it
-  // 150ms after the cursor leaves, so we click the entry while the
-  // cursor is still inside the trigger.
-  await trigger.hover();
+  await trigger.click();
   const stencilBtn = page.getByTestId('btn-stencil-new');
   await expect(stencilBtn).toBeVisible({ timeout: 5_000 });
   await stencilBtn.click();
@@ -290,6 +295,38 @@ test.describe('v1.8.0 K — Stencil Wizard (E2E)', () => {
     await expect(page.getByTestId('stencil-mode-free')).toBeChecked();
     await expect(page.getByTestId('stencil-gate')).not.toBeChecked();
 
+    // 2b. 壳层几何（UI v3 补漏回归）。
+    //     原缺陷：向导是 `createPortal` 到 `document.body` 的裸 div，且
+    //     `stencil-overlay` 这个类名全仓从未有 CSS 定义 —— 它作为**文档流块**
+    //     追加在 100vh 的 `#root` 之后，打开向导就把工作区往下推、整页出滚动条。
+    //     jsdom 不计算布局，所以单测永远看不到这一层，只能在这里量。
+    await expect(page.getByTestId('stencil-overlay')).toHaveCSS('position', 'fixed');
+    const noPageScroll = await page.evaluate(() => ({
+      docOverflow: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+      bodyOverflow: document.body.scrollHeight - document.body.clientHeight,
+    }));
+    expect(noPageScroll.docOverflow).toBeLessThanOrEqual(0);
+    expect(noPageScroll.bodyOverflow).toBeLessThanOrEqual(0);
+
+    // 2c. 对话框真的居中且有白底（不是透明浮层）。
+    const dialogBox = await page.getByRole('dialog').boundingBox();
+    expect(dialogBox).not.toBeNull();
+    const viewport = page.viewportSize();
+    expect(viewport).not.toBeNull();
+    const leftGap = dialogBox!.x;
+    const rightGap = viewport!.width - (dialogBox!.x + dialogBox!.width);
+    // 左右留白必须**都非零**才证明「居中」—— 旧代码下 dialog 是宽度 100% 的
+    // 普通 block，`x=0` 且 `width=viewport.width`，两侧留白都是 0，
+    // 只断言「左右相等」会被 0==0 蒙混过去。
+    expect(leftGap).toBeGreaterThan(0);
+    expect(rightGap).toBeGreaterThan(0);
+    expect(Math.abs(leftGap - rightGap)).toBeLessThanOrEqual(8);
+    // 面板宽度有上限（modalPanelNarrow 的 max-w-[520px]）。
+    // 不能写成 `width < viewport.width - 16` —— 遮罩自带 p-4，满宽面板
+    // 也是 vw-32，那样写抓不到「缺 max-w」。直接钉上限值。
+    expect(dialogBox!.width).toBeLessThanOrEqual(520 + 2); // +2 容边框
+    await expect(page.getByRole('dialog')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+
     // 3. The brief specifies "pick family = Com (default)" — we leave
     //    the picker at its default value and click Generate.
     const generateBtn = page.getByTestId('stencil-generate');
@@ -322,25 +359,14 @@ test.describe('v1.8.0 K — Stencil Wizard (E2E)', () => {
     await warmupStoreModule(page);
     await resetStore(page);
 
-    // Seed via the React tree's module instance. Vite HMR gives the
-    // renderer's import a `?t=<timestamp>` query string, so a plain
-    // `/store/useArxmlStore.ts` import from page.evaluate yields a
-    // SEPARATE module instance (verified by querying `performance`
-    // for both URLs and reading each instance's document count). We
-    // discover the React tree's URL from the performance timeline and
-    // import that exact URL before calling addDocument so the
-    // subscription picks up the change.
+    // Seed via the same module URL App.tsx resolves（vite root =
+    // src/renderer → `/store/useArxmlStore.ts`）。直接 import 这个裸 URL
+    // 与 React 树拿到同一个 ESM 实例，subscription 才能收到 addDocument。
+    // 不再依赖 HMR 的 `?t=` 查询串 —— fresh page load 时它不存在，
+    // 这正是 UI v3 Task 19 修掉的 flaky 来源。
     await page.evaluate(
-      async ({ templatePath }: { templatePath: string }) => {
-        const resources = performance.getEntriesByType('resource').map((e) => e.name);
-        const reactTreeUrl = resources.find(
-          (n) => n.includes('useArxmlStore') && n.includes('?t='),
-        );
-        if (reactTreeUrl === undefined) {
-          throw new Error('Could not find React tree URL for useArxmlStore');
-        }
-        // eslint-disable-next-line no-await-in-loop
-        const mod = await import(/* @vite-ignore */ reactTreeUrl);
+      async ({ templatePath, storePath }: { templatePath: string; storePath: string }) => {
+        const mod = await import(/* @vite-ignore */ storePath);
         const store = (
           mod as unknown as {
             useArxmlStore: {
@@ -372,7 +398,7 @@ test.describe('v1.8.0 K — Stencil Wizard (E2E)', () => {
         };
         store.getState().addDocument(doc, templatePath, { template: true });
       },
-      { templatePath: TEMPLATE_DOC_PATH },
+      { templatePath: TEMPLATE_DOC_PATH, storePath: STORE_MODULE_PATH },
     );
 
     const row = page.getByTestId(`file-list-tab-arxml-${TEMPLATE_DOC_PATH}`);

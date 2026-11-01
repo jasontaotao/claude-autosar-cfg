@@ -18,8 +18,7 @@ import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../../store/useArxmlStore.js';
 import { useSwsValidatorStore } from '../../store/useSwsValidatorStore.js';
-
-import './ValidationPanel.css';
+import { shadow, swsSeverityToneByLevel } from '../../styles/classes.js';
 
 interface Props {
   readonly locale: Locale;
@@ -39,8 +38,8 @@ export function SwsValidationPanel({ locale }: Props): JSX.Element {
 
   if (!enabled) {
     return (
-      <div className="sws-panel sws-panel-disabled" data-testid="sws-panel-disabled">
-        <span className="sws-panel-disabled-label">{t(locale, 'swsValidator.panel.disabled')}</span>
+      <div className="hidden" data-testid="sws-panel-disabled">
+        <span className="hidden">{t(locale, 'swsValidator.panel.disabled')}</span>
       </div>
     );
   }
@@ -49,7 +48,7 @@ export function SwsValidationPanel({ locale }: Props): JSX.Element {
     return (
       <button
         type="button"
-        className="sws-panel-toggle"
+        className="fixed bottom-2 right-4 z-[100] cursor-pointer rounded border-0 bg-blue-500 px-3 py-1 text-xs text-white"
         onClick={togglePanel}
         data-testid="sws-panel-toggle-open"
         aria-label={t(locale, 'swsValidator.panel.toggleAria')}
@@ -69,41 +68,51 @@ export function SwsValidationPanel({ locale }: Props): JSX.Element {
 
   return (
     <aside
-      className="sws-panel"
+      className={`fixed bottom-0 left-0 right-0 z-[100] flex max-h-[40vh] flex-col border-t border-slate-300 bg-white font-[inherit] ${shadow.up}`}
       data-testid="sws-panel"
       role="region"
       aria-label={t(locale, 'swsValidator.panel.title')}
     >
-      <header className="sws-panel-header">
+      <header className="flex items-center gap-3 border-b border-slate-200 px-4 py-2 [&_h3]:m-0 [&_h3]:text-[13px] [&_h3]:font-semibold">
         <h3>{t(locale, 'swsValidator.panel.title')}</h3>
-        <div className="sws-panel-badges">
+        <div className="flex flex-1 gap-1.5">
           {errorCount > 0 && (
-            <span className="sws-badge sws-badge-error" data-testid="sws-badge-error">
+            <span
+              className="inline-block rounded-[3px] bg-red-100 px-2 py-0.5 text-[11px] font-medium text-red-700"
+              data-testid="sws-badge-error"
+            >
               {t(locale, 'swsValidator.panel.errorBadge', { count: errorCount })}
             </span>
           )}
           {warningCount > 0 && (
-            <span className="sws-badge sws-badge-warning" data-testid="sws-badge-warning">
+            <span
+              className="inline-block rounded-[3px] bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-700"
+              data-testid="sws-badge-warning"
+            >
               {t(locale, 'swsValidator.panel.warningBadge', { count: warningCount })}
             </span>
           )}
           {running && (
-            <span className="sws-panel-running">{t(locale, 'swsValidator.panel.running')}</span>
+            <span className="text-[11px] text-slate-500">
+              {t(locale, 'swsValidator.panel.running')}
+            </span>
           )}
           {tour?.kind === 'running' && (
-            <span className="sws-panel-paused" data-testid="sws-panel-paused">
+            <span className="text-[11px] italic text-slate-500" data-testid="sws-panel-paused">
               {t(locale, 'swsValidator.panel.paused')}
             </span>
           )}
         </div>
-        <div className="sws-panel-filter">
+        <div className="flex gap-1">
           {(['all', 'error', 'warning'] as const).map((f) => (
             <button
               type="button"
               key={f}
-              className={
-                severityFilter === f ? 'sws-filter-btn sws-filter-btn-active' : 'sws-filter-btn'
-              }
+              className={`cursor-pointer rounded-[3px] border px-2 py-0.5 text-[11px] ${
+                severityFilter === f
+                  ? 'border-blue-500 bg-blue-500 text-white'
+                  : 'border-slate-300 bg-transparent'
+              }`}
               onClick={() => setSeverityFilter(f)}
               data-testid={`sws-filter-${f}`}
             >
@@ -113,7 +122,7 @@ export function SwsValidationPanel({ locale }: Props): JSX.Element {
         </div>
         <button
           type="button"
-          className="sws-panel-close"
+          className="cursor-pointer border-0 bg-transparent px-2 text-lg leading-none text-slate-500"
           onClick={togglePanel}
           data-testid="sws-panel-toggle-close"
           aria-label={t(locale, 'swsValidator.panel.toggleAria')}
@@ -121,25 +130,35 @@ export function SwsValidationPanel({ locale }: Props): JSX.Element {
           ×
         </button>
       </header>
-      <ul className="sws-panel-list" data-testid="sws-panel-list">
+      <ul className="m-0 flex-1 list-none overflow-y-auto p-0" data-testid="sws-panel-list">
         {visible.length === 0 ? (
-          <li className="sws-panel-empty" data-testid="sws-panel-empty">
+          <li className="p-4 text-center text-xs text-slate-500" data-testid="sws-panel-empty">
             {t(locale, 'swsValidator.panel.empty')}
           </li>
         ) : (
           visible.map((r, i) => (
             <li
               key={`${r.ruleId}-${r.path}-${i}`}
-              className={focused === r ? 'sws-panel-row sws-panel-row-focused' : 'sws-panel-row'}
+              className={`border-b border-slate-100 ${focused === r ? 'bg-blue-50' : ''}`}
               data-testid={`sws-panel-row-${i}`}
             >
-              <button type="button" onClick={() => select(r.path)} className="sws-panel-row-button">
-                <span className={`sws-severity sws-severity-${r.severity}`}>
+              <button
+                type="button"
+                onClick={() => select(r.path)}
+                className="flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-1.5 text-left font-[inherit] text-[11px]"
+              >
+                <span
+                  className={`min-w-[40px] rounded-[3px] px-1.5 py-0.5 text-center text-[10px] font-medium ${swsSeverityToneByLevel[r.severity]}`}
+                >
                   {t(locale, `swsValidator.panel.severity.${r.severity}`)}
                 </span>
-                <code className="sws-rule-id">{r.ruleId}</code>
-                <code className="sws-path">{r.path}</code>
-                <span className="sws-message">
+                <code className="min-w-[180px] font-mono text-[10px] text-slate-500">
+                  {r.ruleId}
+                </code>
+                <code className="max-w-[240px] flex-none overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[10px] text-slate-600">
+                  {r.path}
+                </code>
+                <span className="flex-1 text-[11px] text-slate-900">
                   {t(
                     locale,
                     r.messageKey as Parameters<typeof t>[1],

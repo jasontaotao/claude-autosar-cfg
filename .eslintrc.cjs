@@ -37,6 +37,19 @@ module.exports = {
         alphabetize: { order: 'asc' },
       },
     ],
+    'no-restricted-syntax': [
+      'error',
+      {
+        // 非锚定：既要抓 `'#fff'`，也要抓 Tailwind 任意值里的 `bg-[#ff0000]`、
+        // `text-[#123456]`（锚定写法会漏掉后者，而后者正是最常见的绕过方式）。
+        selector: 'Literal[value=/[#][0-9a-fA-F]{3,8}/]',
+        message: 'P1 §10.3 / UI v3：TSX/TS 里禁止裸 hex，改用 styles/classes.ts 常量',
+      },
+      {
+        selector: 'Literal[value=/rgba?\\(/]',
+        message: 'UI v3：TSX/TS 里禁止裸 rgb/rgba，改用 styles/classes.ts 常量',
+      },
+    ],
   },
   overrides: [
     // CRITICAL: core/ must not depend on react/electron/dom
@@ -104,6 +117,21 @@ module.exports = {
           },
         ],
       },
+    },
+    // UI v3：裸色值门禁的例外源——常量表本身就是色值定义处：
+    //   - 裸 hex：chromeDeep #1a1d23、surfaceMenu #1c2128；
+    //   - rgba()：shadow.lg / modalPanel 的 shadow-[...rgba(...)] 任意值
+    //     （rgb(a) 规则是非锚定的，必然命中）。
+    // Logo.tsx 例外原因不同：内联 SVG 必须直接写 fill hex，没有类名可用。
+    {
+      files: ['src/renderer/styles/classes.ts', 'src/renderer/components/Logo.tsx'],
+      rules: { 'no-restricted-syntax': 'off' },
+    },
+    // 测试文件按定义要断言具体色值（如 Logo.test.tsx 校验 SVG fill），
+    // 门禁只约束生产代码。
+    {
+      files: ['**/__tests__/**/*.{ts,tsx}', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
+      rules: { 'no-restricted-syntax': 'off' },
     },
   ],
   ignorePatterns: ['dist/', 'node_modules/', 'coverage/', 'playwright-report/', 'vendor/'],

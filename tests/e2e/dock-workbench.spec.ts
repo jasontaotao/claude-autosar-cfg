@@ -1,6 +1,9 @@
-// P4+ (spec §6) — Dock workbench e2e (9-panel IA).
-// Covers: default layout (project/files/validation tabs + arxml-tree below + param-editor right),
-// View menu (9 panels + reset), layout persistence, reset.
+// UI v3 Task 19 — shell 双模式 e2e。
+// 默认布局是 fixed 三栏（`layout-left` / `layout-center` + 可拖拽的
+// `.workspace-resize-h`）；「视图 → 工作台模式」切到 dockview，再切回 fixed。
+// 原 P4 dock-workbench 用例（7 non-viewer panels、layout 持久化、reset）
+// 保留，但统一先切到 dock 模式再断言 dockview 专属行为。
+// viewer 组（dbc/odx）已从 registry 移除，菜单里不应再出现。
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
@@ -8,17 +11,47 @@ async function waitForAppReady(page: Page): Promise<void> {
   await expect(page.getByTestId('app-header')).toBeVisible({ timeout: 15000 });
 }
 
-test.describe('Dock workbench (P4)', () => {
-  test('default layout renders dockview workspace', async ({ page }) => {
+/** 通过「视图」菜单切换 fixed ⇄ dock。 */
+async function toggleShellMode(page: Page): Promise<void> {
+  await page.getByTestId('btn-view-menu').click();
+  await page.getByTestId('menu-toggle-dock-mode').click();
+}
+
+async function switchToDock(page: Page): Promise<void> {
+  await toggleShellMode(page);
+  await expect(page.locator('.dv-dockview').first()).toBeVisible({ timeout: 10000 });
+}
+
+test.describe('Workspace shell (UI v3 Task 19 — fixed default + optional dock)', () => {
+  test('default layout is the fixed three-column shell', async ({ page }) => {
     await page.goto('/');
     await waitForAppReady(page);
-    await expect(page.locator('.dv-dockview').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('layout-left')).toBeVisible();
+    await expect(page.getByTestId('layout-center')).toBeVisible();
+    // LeftPanel 的三 tab + tour 锚点必须由 fixed 左栏复用。
+    await expect(page.getByTestId('left-tab-files')).toBeVisible();
+    await expect(page.locator('[data-tour-id="left-panel"]')).toBeVisible();
+    // 拖拽分隔条契约（App.workspace-resize.test.tsx 的 e2e 对应物）。
+    await expect(page.locator('.workspace-resize-h')).toBeVisible();
+    await expect(page.locator('.dv-dockview')).toHaveCount(0);
   });
 
-  test('View menu opens and lists all 9 panels + reset', async ({ page }) => {
+  test('toggling the view menu switches to dock mode and back to fixed', async ({ page }) => {
     await page.goto('/');
     await waitForAppReady(page);
-    await page.click('[data-testid="btn-view-menu"]');
+
+    await switchToDock(page);
+    await expect(page.locator('.dv-shell')).toHaveClass(/dockview-theme-light/);
+
+    await toggleShellMode(page);
+    await expect(page.getByTestId('layout-left')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.dv-dockview')).toHaveCount(0);
+  });
+
+  test('View menu lists the 7 non-viewer panels + reset (no viewer entries)', async ({ page }) => {
+    await page.goto('/');
+    await waitForAppReady(page);
+    await page.getByTestId('btn-view-menu').click();
     for (const id of [
       'project',
       'files',
@@ -26,38 +59,46 @@ test.describe('Dock workbench (P4)', () => {
       'arxml-tree',
       'param-editor',
       'script-panel',
-      'dbc-viewer',
-      'odx-viewer',
       'diagnostics',
     ]) {
       await expect(page.locator(`[data-testid="menu-item-${id}"]`)).toBeVisible();
     }
     await expect(page.locator('[data-testid="btn-reset-layout"]')).toBeVisible();
+    await expect(page.locator('[data-testid="menu-toggle-dock-mode"]')).toBeVisible();
+    // UI v3 Task 19 — viewer 组已从 registry 移除。
+    await expect(page.locator('[data-testid="menu-item-dbc-viewer"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="menu-item-odx-viewer"]')).toHaveCount(0);
   });
 
-  test('View menu opens diagnostics panel', async ({ page }) => {
+  test('View menu opens the diagnostics panel in dock mode', async ({ page }) => {
     await page.goto('/');
     await waitForAppReady(page);
-    await page.click('[data-testid="btn-view-menu"]');
-    await page.click('[data-testid="menu-item-diagnostics"]');
+    await switchToDock(page);
+    await page.getByTestId('btn-view-menu').click();
+    await page.getByTestId('menu-item-diagnostics').click();
     await expect(page.getByTestId('diagnostics-panel')).toBeVisible();
   });
 
-  test('layout persists across reload', async ({ page }) => {
+  test('dock layout and shell mode persist across reload', async ({ page }) => {
     await page.goto('/');
     await waitForAppReady(page);
-    await expect(page.locator('.dv-dockview').first()).toBeVisible();
+    await switchToDock(page);
     await page.waitForTimeout(1000);
     const stored = await page.evaluate(() => localStorage.getItem('autosarcfg.layout.v1'));
     expect(stored).not.toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('autosarcfg.shell.mode'))).toBe('dock');
+
+    await page.reload();
+    await waitForAppReady(page);
+    await expect(page.locator('.dv-dockview').first()).toBeVisible({ timeout: 10000 });
   });
 
-  test('reset layout restores default', async ({ page }) => {
+  test('reset layout restores default in dock mode', async ({ page }) => {
     await page.goto('/');
     await waitForAppReady(page);
-    await expect(page.locator('.dv-dockview').first()).toBeVisible();
-    await page.click('[data-testid="btn-view-menu"]');
-    await page.click('[data-testid="btn-reset-layout"]');
+    await switchToDock(page);
+    await page.getByTestId('btn-view-menu').click();
+    await page.getByTestId('btn-reset-layout').click();
     await expect(page.locator('.dv-dockview').first()).toBeVisible();
     const stored = await page.evaluate(() => localStorage.getItem('autosarcfg.layout.v1'));
     expect(stored).toBeNull();
@@ -67,7 +108,7 @@ test.describe('Dock workbench (P4)', () => {
 test('file template badge remains readable against its chip background', async ({ page }) => {
   await page.goto('/');
   await waitForAppReady(page);
-  await expect(page.locator('.dv-dockview').first()).toBeVisible();
+  await switchToDock(page);
   const path = '/tmp/OpenedTemplate.arxml';
   const storePath = '/store/useArxmlStore.ts';
   await page.evaluate(
@@ -82,8 +123,8 @@ test('file template badge remains readable against its chip background', async (
     },
     { filePath: path, modulePath: storePath },
   );
-  await page.click('[data-testid="btn-view-menu"]');
-  await page.click('[data-testid="menu-item-files"]');
+  await page.getByTestId('btn-view-menu').click();
+  await page.getByTestId('menu-item-files').click();
   const badge = page.getByTestId(`file-list-tab-arxml-badge-template-${path}`);
   await expect(badge).toBeVisible();
   const style = await badge.evaluate((el) => {
@@ -97,11 +138,11 @@ test('file template badge remains readable against its chip background', async (
 
 test('file list text remains readable in dockview', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTestId('app-header')).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('.dv-dockview').first()).toBeVisible();
+  await waitForAppReady(page);
+  await switchToDock(page);
   const path = '/tmp/OpenedTemplate.arxml';
   await page.evaluate(
-    async ({ filePath, modulePath }) => {
+    async ({ filePath, modulePath }: { filePath: string; modulePath: string }) => {
       const mod = await import(/* @vite-ignore */ modulePath);
       mod.useArxmlStore.setState({
         documentPaths: [filePath],
@@ -112,8 +153,8 @@ test('file list text remains readable in dockview', async ({ page }) => {
     },
     { filePath: path, modulePath: '/store/useArxmlStore.ts' },
   );
-  await page.click('[data-testid="btn-view-menu"]');
-  await page.click('[data-testid="menu-item-files"]');
+  await page.getByTestId('btn-view-menu').click();
+  await page.getByTestId('menu-item-files').click();
   await expect(page.locator('.dv-shell')).toHaveClass(/dockview-theme-light/);
   const item = page.getByTestId(`file-list-tab-arxml-${path}`);
   await expect(item).toBeVisible();

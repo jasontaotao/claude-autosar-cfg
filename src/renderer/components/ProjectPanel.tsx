@@ -28,10 +28,17 @@ import { basename, bswmdKeyFor, dirname as sharedDirname, toManifestRelative } f
 import type { ProjectManifest } from '@shared/project';
 
 import { useArxmlStore } from '../store/useArxmlStore';
+import {
+  borderStrong,
+  borderSubtle,
+  focusOutline,
+  surfaceApp,
+  textMuted,
+  textPrimary,
+  textSecondary,
+} from '../styles/classes.js';
 
 import { openContextMenu } from './ContextMenu';
-
-import './ProjectPanel.css';
 
 interface FileListProps {
   readonly title: string;
@@ -98,13 +105,17 @@ function FileList({
   // without subscribing here (FileList is a small leaf component).
   const locale = useArxmlStore.getState().locale;
   return (
-    <div className="project-panel-section">
-      <div className="project-panel-section-title-row">
-        <div className="project-panel-section-title">{title}</div>
+    <div className="mt-1.5">
+      <div className="mb-0.5 flex items-center gap-1.5">
+        <div
+          className={`flex-1 text-[10px] font-semibold uppercase tracking-wider ${textSecondary}`}
+        >
+          {title}
+        </div>
         {onAdd !== undefined && addLabel !== undefined && (
           <button
             type="button"
-            className="project-panel-section-add"
+            className={`shrink-0 rounded-sm border bg-transparent px-1.5 py-px text-[10px] leading-tight hover:bg-slate-200 hover:text-slate-900 ${borderStrong} ${textSecondary} ${focusOutline}`}
             data-testid={`${testIdPrefix}-add`}
             aria-label={addAriaLabel}
             onClick={onAdd}
@@ -119,15 +130,15 @@ function FileList({
         // role="status" pairs with polite live region for non-urgent
         // updates per WCAG 4.1.3. Empty state is informational, not
         // an alert, so role="status" (not role="alert").
-        <div className="project-panel-empty" role="status" aria-live="polite">
+        <div className={`py-0.5 text-[11px] italic ${textMuted}`} role="status" aria-live="polite">
           {emptyHint}
         </div>
       ) : (
-        <ul className="project-panel-list" data-testid={`${testIdPrefix}-list`}>
+        <ul className="m-0 list-none p-0" data-testid={`${testIdPrefix}-list`}>
           {paths.map((p, idx) => (
             <li
               key={p}
-              className="project-panel-list-item"
+              className="flex items-center gap-1 py-px text-[11px]"
               // Sprint 17 P3 T3.1 — row-level right-click handler. We
               // preventDefault so the browser's native context menu
               // does not also appear (same UX pattern as the Tree's
@@ -144,13 +155,13 @@ function FileList({
                     }
               }
             >
-              <span className="project-panel-list-name" title={p}>
+              <span className={`flex-1 truncate ${textPrimary}`} title={p}>
                 {basename(p)}
               </span>
               {onRemove !== undefined && (
                 <button
                   type="button"
-                  className="project-panel-list-remove"
+                  className={`shrink-0 rounded px-0.5 text-[13px] leading-none hover:bg-red-50 hover:text-red-600 ${textMuted} ${focusOutline}`}
                   aria-label={t(locale, 'projectPanel.removeBswmdAria', {
                     name: basename(p),
                   })}
@@ -332,20 +343,23 @@ export function ProjectPanelInfo({
   }, [bswmdKeyToPath]);
 
   return (
-    <div className="project-panel project-panel-open" data-testid="project-panel-open">
-      <header className="project-panel-header">
-        <div className="project-panel-header-text">
-          <div className="project-panel-title" title={manifestPath}>
+    <div
+      className={`flex h-full flex-1 flex-col overflow-y-auto border-b px-3 pb-2.5 pt-2 text-xs ${surfaceApp} ${borderSubtle} ${textPrimary}`}
+      data-testid="project-panel-open"
+    >
+      <header className="mb-2 flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[13px] font-semibold" title={manifestPath}>
             {manifest.name}
           </div>
-          <div className="project-panel-subtitle">
+          <div className={`mt-px font-mono text-[11px] ${textMuted}`}>
             {t(locale, 'projectPanel.subtitle', {
               arxmlCount: manifest.valueArxmlPaths.length,
               bswmdCount: manifest.bswmdPaths.length,
             })}
           </div>
         </div>
-        <div className="project-panel-header-actions">
+        <div className="inline-flex shrink-0 items-center gap-1">
           {/* v1.55.0 — Project Tab Collapse/Expand. Chevron-up
               button collapses the entire project tab body into a
               1-line compact placeholder (see LeftPanel.tsx). The
@@ -361,7 +375,7 @@ export function ProjectPanelInfo({
               the state. */}
           <button
             type="button"
-            className="project-panel-collapse-toggle"
+            className={`inline-flex h-6 w-6 items-center justify-center rounded border-0 bg-transparent hover:bg-slate-200 hover:text-slate-900 ${textMuted} ${focusOutline}`}
             onClick={() => useArxmlStore.getState().setLeftPanelProjectCollapsed(true)}
             aria-label={t(locale, 'leftPanel.projectTab.toggleCollapse')}
             aria-expanded="true"
@@ -370,7 +384,7 @@ export function ProjectPanelInfo({
             data-testid="project-panel-collapse-toggle"
           >
             {/* chevron-up (svg, 14x14, stroke 2) */}
-            <svg viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
               <path
                 d="M3 9 L7 5 L11 9"
                 stroke="currentColor"
@@ -382,7 +396,7 @@ export function ProjectPanelInfo({
           </button>
           <button
             type="button"
-            className="project-panel-close"
+            className={`shrink-0 rounded px-1 text-sm leading-none hover:bg-red-50 hover:text-red-600 ${textMuted} ${focusOutline}`}
             onClick={onClose}
             data-testid="project-panel-close-btn"
             aria-label={t(locale, 'projectPanel.closeAria', { name: manifest.name })}
@@ -397,14 +411,17 @@ export function ProjectPanelInfo({
           manifest shape (manifest has no timestamp) so we fall back
           to an empty string — the path and stats lines are
           load-bearing. */}
-      <div className="project-panel-meta" data-testid="project-meta">
-        <div className="project-panel-meta-line">
+      <div
+        className={`mb-1 flex flex-col gap-px border-b border-dashed pb-1.5 pt-1 ${borderStrong}`}
+        data-testid="project-meta"
+      >
+        <div className={`truncate font-mono text-[10px] ${textSecondary}`}>
           {t(locale, 'project.meta.path', { path: manifestPath })}
         </div>
-        <div className="project-panel-meta-line">
+        <div className={`truncate font-mono text-[10px] ${textSecondary}`}>
           {t(locale, 'project.meta.createdAt', { date: '—' })}
         </div>
-        <div className="project-panel-meta-line">
+        <div className={`truncate font-mono text-[10px] ${textSecondary}`}>
           {t(locale, 'project.meta.stats', {
             arxmlCount: manifest.valueArxmlPaths.length,
             bswmdCount: manifest.bswmdPaths.length,
@@ -483,7 +500,7 @@ export function ProjectPanelInfo({
             <>
               <button
                 type="button"
-                className="project-panel-bswmd-chip"
+                className={`shrink-0 rounded-sm border border-slate-700 bg-slate-700 px-1.5 py-px font-mono text-[10px] leading-none text-white transition-colors hover:border-slate-600 hover:bg-slate-600 ${focusOutline}`}
                 onClick={() => onConfigureModules?.(bswmdPath)}
                 title={t(locale, 'ecuc.fromBswmd.modulesActive', {
                   active: instantiatedCount,
@@ -495,7 +512,7 @@ export function ProjectPanelInfo({
               </button>
               <button
                 type="button"
-                className="project-panel-bswmd-add-ecuc"
+                className={`h-4 shrink-0 rounded-sm border bg-transparent px-1.5 text-xs leading-none hover:border-slate-700 hover:bg-slate-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 ${borderStrong} ${textSecondary} ${focusOutline}`}
                 onClick={() => onAddEcuc?.(bswmdPath)}
                 title={t(locale, 'ecuc.fromBswmd.menu')}
                 data-testid={`project-panel-bswmd-add-ecuc-${idx}`}

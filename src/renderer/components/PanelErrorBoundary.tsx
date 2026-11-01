@@ -4,9 +4,9 @@
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { t, type Locale } from '../../shared/i18n/index.js';
+import { btn, btnPrimary } from '../styles/classes.js';
 
 import { ErrorBoundary } from './ErrorBoundary.js';
-import './PanelErrorBoundary.css';
 
 export type PanelErrorId =
   | 'tree'
@@ -54,21 +54,25 @@ function PanelErrorCard({
       .catch(() => undefined);
   };
   return (
-    <section className="panel-error-card" role="alert" data-testid={`panel-error-${panel}`}>
-      <span className="panel-error-card__icon" aria-hidden="true">
+    <section
+      className="flex h-full min-h-[120px] w-full flex-col items-center justify-center gap-1.5 rounded-md border border-rose-500 bg-red-50 p-3 text-center text-red-700"
+      role="alert"
+      data-testid={`panel-error-${panel}`}
+    >
+      <span className="text-base" aria-hidden="true">
         ⚠
       </span>
-      <h3 className="panel-error-card__title">{t(locale, 'panel.error.title')}</h3>
-      <p className="panel-error-card__message">{error.message}</p>
-      <div className="panel-error-card__actions">
-        <button type="button" className="app-btn" onClick={reset}>
+      <h3 className="m-0 text-sm font-semibold">{t(locale, 'panel.error.title')}</h3>
+      <p className="m-0 max-w-[90%] break-words text-xs text-slate-600">{error.message}</p>
+      <div className="flex gap-1.5">
+        <button type="button" className={btnPrimary} onClick={reset}>
           {t(locale, 'panel.error.retry')}
         </button>
-        <button type="button" className="app-btn" onClick={copyDetails}>
+        <button type="button" className={btn} onClick={copyDetails}>
           {copied ? t(locale, 'panel.error.copied') : t(locale, 'panel.error.copyDetails')}
         </button>
         {onClose !== undefined && (
-          <button type="button" className="app-btn" onClick={onClose}>
+          <button type="button" className={btn} onClick={onClose}>
             {t(locale, 'panel.error.close')}
           </button>
         )}

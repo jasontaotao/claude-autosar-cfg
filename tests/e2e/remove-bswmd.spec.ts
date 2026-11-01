@@ -47,11 +47,11 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 /** Dynamic import path to the renderer store. Vite serves the renderer
- *  source tree from `/` (root = `src/renderer`), so the relative path
- *  below resolves to `src/renderer/store/useArxmlStore.ts` on the dev
- *  server. The `.ts` extension is required — Vite does NOT auto-resolve
- *  `import '.../foo'` to `foo.ts` for dynamic imports served over HTTP. */
-const STORE_MODULE_PATH = '/src/renderer/store/useArxmlStore.ts';
+ *  source tree from `/` (root = `src/renderer`), so the URL below is
+ *  `/store/useArxmlStore.ts` on the dev server. The `.ts` extension is
+ *  required — Vite does NOT auto-resolve `import '.../foo'` to `foo.ts`
+ *  for dynamic imports served over HTTP. */
+const STORE_MODULE_PATH = '/store/useArxmlStore.ts';
 
 /** Wait for the AppHeader to mount. Other flows depend on it. */
 async function waitForHeader(page: Page): Promise<void> {
@@ -127,6 +127,9 @@ async function seedProjectWithDep(page: Page): Promise<void> {
         bswmdPaths: [bswmdPath],
         documents: [
           {
+            // findDependentsOfBswmd 读 ArxmlDocument.path；filePath 是旧
+            // fixture 字段，保留只为不影响其他断言。
+            path: docPath,
             filePath: docPath,
             packages: [
               {

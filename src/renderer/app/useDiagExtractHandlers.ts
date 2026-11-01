@@ -32,9 +32,9 @@ import { useCallback, useState } from 'react';
 import { t } from '@shared/i18n/index.js';
 
 import type { ArxmlDocument } from '../../core/arxml/types.js';
-import { formatParseError } from '../components/AppHeader/helpers.js';
 import { useArxmlStore } from '../store/useArxmlStore';
 
+import { formatParseError } from './fileHelpers.js';
 import type { OdxModalState } from './useFileViewerHandlers';
 
 export type DiagExtractModalState =

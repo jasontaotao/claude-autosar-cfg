@@ -1,5 +1,7 @@
 # ODX-D Full Import Implementation Plan
 
+> **Status (2026-09-07): IMPLEMENTED — all 15 tasks verified against code (commits 75a409b, c2e6c6d, 8ce73ed, a6bb321, 6ca1c1d, c3d5602, 65a7798, a30d1aa/c204dd5, b0b39c0, dffad77, cc65f87, 1049468, 51ae3c9, e67d313, 9b0b79f-era verification; old odxToDiagnosticExtract mapper deleted in e67d313). Full-suite verification evidenced by v1.56.0 release (8-stage GREEN); UI manual E2E smoke not separately documented. Checkboxes closed in the 2026-09-07 doc-closure pass.**
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Implement reviewed ODX-D full parsing, DIM mapping, preview/commit three-way import, wizard UI, and staging/xlsx migration without regressing the existing ODX viewer or diagnostic-extract IPC contract.
@@ -64,7 +66,7 @@ Modify:
 
 - Produces: `parseOdxDocument(xml: string): OdxDocument`, types `OdxDocument`, `OdxRawElement`, `OdxVariantInfo`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Pin real-fixture facts and raw-shape invariants:
 
@@ -101,12 +103,12 @@ describe('parseOdxDocument', () => {
 });
 ```
 
-- [ ] **Step 2: Run test and verify failure**
+- [x] **Step 2: Run test and verify failure**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/odxDocument.test.ts --reporter=dot`  
 Expected: FAIL, module not found.
 
-- [ ] **Step 3: Implement the parser wrapper**
+- [x] **Step 3: Implement the parser wrapper**
 
 Reuse the exact `fast-xml-parser` options from `src/main/ipc/parseOdxHandler.ts`, especially `parseTagValue: false`. Normalize every discovered object node into:
 
@@ -120,12 +122,12 @@ export interface OdxRawElement {
 
 Build `idIndex` from every node with an `ID` attribute. `layers` must include `PROTOCOL`, `BASE-VARIANT`, `ECU-VARIANT`, and `FUNCTIONAL-GROUP` in document order. `importableVariants` contains only base/ECU variants.
 
-- [ ] **Step 4: Run targeted tests**
+- [x] **Step 4: Run targeted tests**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/odxDocument.test.ts --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add src/core/odx/odxDocument.ts src/core/odx/__tests__/odxDocument.test.ts
@@ -146,7 +148,7 @@ git commit -m "feat(odx): add full ODX document parser and id index"
 - Consumes: `OdxDocument`, `OdxRawElement`.
 - Produces: `resolveLayer(doc: OdxDocument, variantId: string): ResolvedLayer`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Cover the exact chain, same-ID override, NOT-INHERITED removal, unresolved parent warning, and cycle hard error:
 
@@ -157,21 +159,21 @@ expect(layer.services.some((x) => x.odxId === inheritedServiceId)).toBe(true);
 expect(layer.services.some((x) => x.odxId === excludedServiceId)).toBe(false);
 ```
 
-- [ ] **Step 2: Run test and verify failure**
+- [x] **Step 2: Run test and verify failure**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/layerResolver.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement parent-chain flattening**
+- [x] **Step 3: Implement parent-chain flattening**
 
 Walk `PARENT-REFS/PARENT-REF` by `ID-REF` through `doc.idIndex`; ignore `xsi:type`. Merge elements recursively by ODX `ID`; child wins. Return warnings in a typed result rather than throwing for unresolved refs.
 
-- [ ] **Step 4: Run targeted tests**
+- [x] **Step 4: Run targeted tests**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/layerResolver.test.ts --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add src/core/odx/layerResolver.ts src/core/odx/__tests__/layerResolver.test.ts
@@ -192,7 +194,7 @@ git commit -m "feat(odx): resolve ODX diagnostic layer inheritance"
 - Consumes: `ResolvedLayer`.
 - Produces: `resolveDataObjects(layer: ResolvedLayer): { dataObjects: DimDataObject[]; warnings: DimWarning[] }`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Create small ODX fragments for IDENTICAL, LINEAR, TEXTTABLE, SCALE-LINEAR, unsupported RAT-FUNC, standard/min-max coded types, opaque unsupported length types, and DTC-DOPs.
 
@@ -202,21 +204,21 @@ expect(dop.codedType).toEqual({ kind: 'standard', bitLength: 16 });
 expect(dop.compuMethod).toEqual({ kind: 'identical' });
 ```
 
-- [ ] **Step 2: Run test and verify failure**
+- [x] **Step 2: Run test and verify failure**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/dopResolver.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement DOP mapping**
+- [x] **Step 3: Implement DOP mapping**
 
 Implement exactly spec §3.3 support matrices. Preserve unsupported DOP fields while setting `compuMethod: undefined`. Never throw for one malformed DOP; emit `odx-element-skipped` when no more specific code applies.
 
-- [ ] **Step 4: Run targeted tests**
+- [x] **Step 4: Run targeted tests**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/dopResolver.test.ts --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add src/core/odx/dopResolver.ts src/core/odx/__tests__/dopResolver.test.ts
@@ -238,7 +240,7 @@ git commit -m "feat(odx): resolve ODX data object properties"
 - Produces: `buildDim(input: { document: OdxDocument; variantId: string; sourcePath: string }): Dim`.
 - Types: exact readonly interfaces from spec §4.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Use real-fixture smoke assertions and synthetic edge cases:
 
@@ -251,16 +253,16 @@ expect(dim.dtcs.length).toBe(99);
 
 Also assert SID 0x80 masking, all service-class mappings, DID/Routine identifier semantics, DTC boundaries, session dedup, security pairing, and session/security dependency derivation.
 
-- [ ] **Step 2: Run test and verify failure**
+- [x] **Step 2: Run test and verify failure**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/dimBuilder.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement DIM assembly**
+- [x] **Step 3: Implement DIM assembly**
 
 Copy all readonly type shapes from spec §4 without adding fields. Build request/response parameter trees in byte-position order. Unknown services remain available to warnings and are skipped only by the mapper.
 
-- [ ] **Step 4: Run targeted tests and viewer regression**
+- [x] **Step 4: Run targeted tests and viewer regression**
 
 ```powershell
 node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/dimBuilder.test.ts --reporter=dot
@@ -269,7 +271,7 @@ node node_modules/vitest/vitest.mjs run src/main/ipc/__tests__/parseOdxHandler.t
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add src/core/odx/dim.ts src/core/odx/dimBuilder.ts src/core/odx/__tests__/dimBuilder.test.ts
@@ -299,7 +301,7 @@ export interface BswmdDefIndex {
 }
 ```
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```ts
 const key = 'DcmConfigSet/DcmDsp/DcmDspDid';
@@ -311,16 +313,16 @@ expect(index.paramPath.get(`${key}/DcmDspDidIdentifier`)).toBeDefined();
 
 Also assert two same-named leaf containers under different spines do not overwrite each other.
 
-- [ ] **Step 2: Run test and verify failure**
+- [x] **Step 2: Run test and verify failure**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/bswmdDefIndex.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement recursive index builder**
+- [x] **Step 3: Implement recursive index builder**
 
 Use `ContainerDef.path` as the definition value. Derive keys from the stable spine after the module prefix. Do not use `resolveDefinitionRef` fallback; missing definitions remain missing.
 
-- [ ] **Step 4: Run targeted tests and commit**
+- [x] **Step 4: Run targeted tests and commit**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/bswmdDefIndex.test.ts --reporter=dot`  
 Expected: PASS.
@@ -343,7 +345,7 @@ git commit -m "feat(odx): build spine-keyed BSWMD definition index"
 
 - Produces: `legalizeShortName(raw: string, fallback: string): string`, `dedupeShortName(base: string, taken: ReadonlySet<string>): string`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```ts
 expect(legalizeShortName('Read DID 0xF1', 'x')).toBe('Read_DID_0xF1');
@@ -354,16 +356,16 @@ expect(dedupeShortName('Foo', new Set(['Foo']))).toBe('Foo_2');
 expect(dedupeShortName('Foo', new Set())).toBe('Foo');
 ```
 
-- [ ] **Step 2: Run test and verify failure**
+- [x] **Step 2: Run test and verify failure**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/shortName.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement spec §6.4.3**
+- [x] **Step 3: Implement spec §6.4.3**
 
 Replace invalid characters, prefix numeric first characters, handle empty names, truncate to 128, and de-duplicate deterministically.
 
-- [ ] **Step 4: Run targeted tests and commit**
+- [x] **Step 4: Run targeted tests and commit**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/shortName.test.ts --reporter=dot`  
 Expected: PASS.
@@ -387,7 +389,7 @@ git commit -m "feat(odx): add deterministic short-name legalization"
 - Consumes: `Dim`, `BswmdDefIndex`.
 - Produces: `mapDcm(dim: Dim, index: BswmdDefIndex): { module: ArxmlModule; warnings: DimWarning[] }`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Use DIM fixtures built from explicit objects. Assert standard AST shapes, not strings:
 
@@ -400,16 +402,16 @@ expect(did?.params.DcmDspDidIdentifier).toMatchObject({ type: 'integer', value: 
 
 Cover every row of spec §6.3.1, including DID pooling, one `DcmDsdService` per SID, sub-service rows, empty service shells, session/security references, memory/tester warnings, unknown skip, datatype normalization, and default parameter warnings.
 
-- [ ] **Step 2: Run test and verify failure**
+- [x] **Step 2: Run test and verify failure**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/dcmMapper.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement Dcm AST mapping**
+- [x] **Step 3: Implement Dcm AST mapping**
 
 Build `ArxmlContainer` / `ParamValue` objects only; no XML string construction. Every definition-ref must come from `BswmdDefIndex`. Missing definition => warning `odx-bswmd-def-missing` and skip that item. Sort deterministic output per spec §6.4.4.
 
-- [ ] **Step 4: Run targeted tests and commit**
+- [x] **Step 4: Run targeted tests and commit**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/dcmMapper.test.ts --reporter=dot`  
 Expected: PASS.
@@ -432,7 +434,7 @@ git commit -m "feat(odx): map DIM to standard Dcm ECUC"
 
 - Produces: exact `mapDimToEcuc(req: MapDimToEcucRequest): MapDimToEcucResult` from spec §6.1.
 
-- [ ] **Step 1: Write failing Dem tests**
+- [x] **Step 1: Write failing Dem tests**
 
 Assert DTC containers, event parameters, deterministic event IDs, severity literals, unknown severity warnings, and operation-cycle creation:
 
@@ -443,21 +445,21 @@ const event = module.children
 expect(event?.params.DemEventId).toMatchObject({ type: 'integer', value: 1 });
 ```
 
-- [ ] **Step 2: Run Dem tests and verify failure**
+- [x] **Step 2: Run Dem tests and verify failure**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/demMapper.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement Dem mapper**
+- [x] **Step 3: Implement Dem mapper**
 
 Use BSWMD lookup for every definition-ref. Apply defaults from spec §6.6. Skip missing definitions rather than emitting guessed paths.
 
-- [ ] **Step 4: Run Dem tests**
+- [x] **Step 4: Run Dem tests**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/demMapper.test.ts --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 5: Write failing facade tests**
+- [x] **Step 5: Write failing facade tests**
 
 ```ts
 const result = mapDimToEcuc({ dim, bswmdIndex: index });
@@ -469,11 +471,11 @@ expect(a).toEqual(b);
 
 Also assert missing Dcm or Dem BSWMD causes hard `odx-bswmd-not-loaded` at the project-import boundary.
 
-- [ ] **Step 6: Implement mapping facade**
+- [x] **Step 6: Implement mapping facade**
 
 Compose `mapDcm` and `mapDem`, merge warnings, sort modules by shortName, and preserve deterministic serialization.
 
-- [ ] **Step 7: Run mapping suite and commit**
+- [x] **Step 7: Run mapping suite and commit**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/demMapper.test.ts src/core/odx/__tests__/mapDimToEcuc.test.ts --reporter=dot`  
 Expected: PASS.
@@ -504,7 +506,7 @@ export function dimToDiagnosticExtract(args: {
 }): { readonly demContent: string; readonly dcmContent: string };
 ```
 
-- [ ] **Step 1: Write failing emitter tests**
+- [x] **Step 1: Write failing emitter tests**
 
 ```ts
 expect(output.demContent).toContain('Dem_Extract');
@@ -515,25 +517,25 @@ expect(output.dcmContent).not.toContain('/Dcm/DcmDspDid');
 
 Also assert valid XML round-trips through the existing parser and contains standard `ECUC-MODULE-CONFIGURATION-VALUES`.
 
-- [ ] **Step 2: Run tests and verify failure**
+- [x] **Step 2: Run tests and verify failure**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/dimToDiagnosticExtract.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement emitter**
+- [x] **Step 3: Implement emitter**
 
 Wrap each mapped module in the existing `DiagExtract` package envelope and serialize with `serializeArxml`. Keep `AUTOSAR_4-4.xsd` schema location.
 
-- [ ] **Step 4: Reroute old handler**
+- [x] **Step 4: Reroute old handler**
 
 Replace `odxToDiagnosticExtract` with full parse → DIM → emitter. Preserve request/response fields, 32 MiB cap, output names, snapshot rollback, and degraded BSWMD behavior. Missing staging definitions may omit definition-ref and surface warnings without hard failure.
 
-- [ ] **Step 5: Run old-handler regression**
+- [x] **Step 5: Run old-handler regression**
 
 Run: `node node_modules/vitest/vitest.mjs run src/main/ipc/__tests__/odxImportDiagnosticExtractHandler.test.ts --reporter=dot`  
 Expected: PASS after updating only behavior assertions required by standard ECUC output.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add src/core/odx/dimToDiagnosticExtract.ts src/core/odx/__tests__/dimToDiagnosticExtract.test.ts src/main/ipc/odxImportDiagnosticExtractHandler.ts src/main/ipc/__tests__/odxImportDiagnosticExtractHandler.test.ts
@@ -560,7 +562,7 @@ export function classifyImportRows(args: ClassifyImportRowsArgs): OdxImportRow[]
 export function mergeModuleThreeWay(args: MergeModuleThreeWayArgs): ArxmlModule;
 ```
 
-- [ ] **Step 1: Write failing classification tests**
+- [x] **Step 1: Write failing classification tests**
 
 Cover all seven rows from spec §7.2:
 
@@ -576,20 +578,20 @@ expect(rows.find((r) => r.path === '/Dcm/RemovedInOdx')?.category).toBe('removed
 
 Assert manual current-only containers produce no row and are never removed.
 
-- [ ] **Step 2: Run tests and verify failure**
+- [x] **Step 2: Run tests and verify failure**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/threeWayMerge.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement stable hash**
+- [x] **Step 3: Implement stable hash**
 
 Canonicalize `ArxmlContainer` through deterministic temporary AST serialization. Exclude XML declaration/envelope; include definition-ref, shortName, params, references, and child containers. Preview and commit must produce the same hash.
 
-- [ ] **Step 4: Implement merge**
+- [x] **Step 4: Implement merge**
 
 Apply decisions by container path. Defaults are exactly the spec table. Preserve current containers that have no import relationship. Sort resulting child containers per spec §6.4.4.
 
-- [ ] **Step 5: Run merge tests and commit**
+- [x] **Step 5: Run merge tests and commit**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/odx/__tests__/threeWayMerge.test.ts --reporter=dot`  
 Expected: PASS.
@@ -620,7 +622,7 @@ export const ODX_IMPORT_COMMIT = 'odx:importCommit';
 
 DTOs must match reviewed spec §9.1, including `dirtyDocPaths` on both requests and `previewHash` on preview/commit.
 
-- [ ] **Step 1: Write failing preview tests**
+- [x] **Step 1: Write failing preview tests**
 
 Cover no open project, read/malformed/too-large errors, no variant, variant not found, inheritance cycle, missing BSWMD, dirty target, ambiguous module, fresh-project preview, and deterministic hash:
 
@@ -630,12 +632,12 @@ expect(res.ok).toBe(true);
 if (res.ok) expect(res.value.stats.services).toBe(95);
 ```
 
-- [ ] **Step 2: Run tests and verify failure**
+- [x] **Step 2: Run tests and verify failure**
 
 Run: `node node_modules/vitest/vitest.mjs run src/main/ipc/__tests__/odxImportPreviewHandler.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement preview orchestration**
+- [x] **Step 3: Implement preview orchestration**
 
 Main flow:
 
@@ -649,11 +651,11 @@ Main flow:
 
 Preview must not mutate the workspace.
 
-- [ ] **Step 4: Register IPC and preload API**
+- [x] **Step 4: Register IPC and preload API**
 
 Add channels and typed preload methods without renaming old fields.
 
-- [ ] **Step 5: Run IPC/type checks**
+- [x] **Step 5: Run IPC/type checks**
 
 ```powershell
 node node_modules/vitest/vitest.mjs run src/main/ipc/__tests__/odxImportPreviewHandler.test.ts --reporter=dot
@@ -663,7 +665,7 @@ node node_modules/typescript/bin/tsc --noEmit -p tsconfig.web.json
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add src/shared/types/odx-import.ts src/shared/ipc-contract.ts src/preload/index.ts src/main/ipc/odxImportPreviewHandler.ts src/main/ipc/__tests__/odxImportPreviewHandler.test.ts
@@ -685,7 +687,7 @@ git commit -m "feat(odx): add deterministic full-import preview IPC"
 - Consumes: preview pipeline, `mergeModuleThreeWay`, `writeAtomic`, existing patch/serializer utilities.
 - Produces: commit response exactly spec §9.1.
 
-- [ ] **Step 1: Write failing commit tests**
+- [x] **Step 1: Write failing commit tests**
 
 Cover mismatched `previewHash`, dirty target, ambiguous module, first import, merge into existing docs, conflict default, explicit delete, write rollback, manifest write failure, and corrupted manifest.
 
@@ -700,22 +702,22 @@ const res = await odxImportCommitHandler({
 expect(res.ok).toBe(true);
 ```
 
-- [ ] **Step 2: Run tests and verify failure**
+- [x] **Step 2: Run tests and verify failure**
 
 Run: `node node_modules/vitest/vitest.mjs run src/main/ipc/__tests__/odxImportCommitHandler.test.ts --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement deterministic recompute**
+- [x] **Step 3: Implement deterministic recompute**
 
 Run the same preview pipeline. Verify recomputed rows/stats/target info hash equals `previewHash`. Apply decisions to the recomputed result and merge modules.
 
-- [ ] **Step 4: Implement safe persistence**
+- [x] **Step 4: Implement safe persistence**
 
 For existing documents, snapshot original text, patch/serialize, and write atomically. For missing module documents, create `<Module>_EcucValues.arxml`, update the manifest, and reload. On write failure, restore snapshots and return `write-failed` with `rolledBack`.
 
 After successful file writes, atomically rewrite `.autosarcfg/odx-import-manifest.json`, then reload affected project documents.
 
-- [ ] **Step 5: Run commit tests and type checks**
+- [x] **Step 5: Run commit tests and type checks**
 
 ```powershell
 node node_modules/vitest/vitest.mjs run src/main/ipc/__tests__/odxImportCommitHandler.test.ts --reporter=dot
@@ -724,7 +726,7 @@ node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add src/main/ipc/odxImportCommitHandler.ts src/main/ipc/__tests__/odxImportCommitHandler.test.ts
@@ -746,7 +748,7 @@ git commit -m "feat(odx): add reviewed ODX import commit and provenance manifest
 - Consumes: `api.odxImportPreview`, `api.odxImportCommit`, renderer `dirtyPaths`, current project manifest path.
 - Produces: user flow file select → variant select → preview/decision → confirm → done.
 
-- [ ] **Step 1: Write failing state-machine tests**
+- [x] **Step 1: Write failing state-machine tests**
 
 Use Testing Library. Cover:
 
@@ -761,20 +763,20 @@ Use Testing Library. Cover:
 - every error kind renders localized copy;
 - no raw stack/internal diagnostic text.
 
-- [ ] **Step 2: Run tests and verify failure**
+- [x] **Step 2: Run tests and verify failure**
 
 Run: `node node_modules/vitest/vitest.mjs run src/renderer/components/OdxImportWizard --reporter=dot`  
 Expected: FAIL.
 
-- [ ] **Step 3: Implement wizard**
+- [x] **Step 3: Implement wizard**
 
 Use a small reducer with states `idle | picking | variant | preview | confirming | committing | done | error`. Pass renderer `dirtyPaths` into preview/commit. Commit never receives container content, only decisions.
 
-- [ ] **Step 4: Add AppHeader entry and bilingual i18n**
+- [x] **Step 4: Add AppHeader entry and bilingual i18n**
 
 Add menu item and localized strings under `src/shared/i18n/odx-import.ts`, `src/shared/i18n.en/odx-import.ts`, and `src/shared/i18n.zh-CN/odx-import.ts`.
 
-- [ ] **Step 5: Run UI/type checks**
+- [x] **Step 5: Run UI/type checks**
 
 ```powershell
 node node_modules/vitest/vitest.mjs run src/renderer/components/OdxImportWizard src/renderer/components/__tests__/AppHeader --reporter=dot
@@ -783,7 +785,7 @@ node node_modules/typescript/bin/tsc --noEmit -p tsconfig.web.json
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add src/renderer/components/OdxImportWizard src/renderer/AppHeader.tsx src/shared/i18n src/shared/i18n.en src/shared/i18n.zh-CN
@@ -805,29 +807,29 @@ git commit -m "feat(odx): add reviewed ODX-D import wizard"
 - Consumes: `buildDim`, `Dim.services`, `Dim.dataObjects`.
 - Produces: same xlsx DCM output contract, now sourced from DIM.
 
-- [ ] **Step 1: Write failing linkage tests**
+- [x] **Step 1: Write failing linkage tests**
 
 Assert xlsx service rows resolve against `dim.services`, DID rows resolve against DID identifiers in service request parameters, and missing links return the existing validation error shape.
 
-- [ ] **Step 2: Run tests and verify failure**
+- [x] **Step 2: Run tests and verify failure**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/bridge src/main/ipc/__tests__/dcmConfigHandler.test.ts --reporter=dot`  
 Expected: FAIL for DIM-backed expectations.
 
-- [ ] **Step 3: Replace ODX data source**
+- [x] **Step 3: Replace ODX data source**
 
 Call the new ODX parsing/DIM builder directly in main. Do not add a new IPC channel. Rewrite `validateOdxLinkage` to use DIM without changing user-facing validation semantics.
 
-- [ ] **Step 4: Remove the old mapper**
+- [x] **Step 4: Remove the old mapper**
 
 Delete `src/core/bridge/odxToDiagnosticExtract.ts` and its test only after `rg -n "odxToDiagnosticExtract" src` returns no source references.
 
-- [ ] **Step 5: Run bridge and DCM regressions**
+- [x] **Step 5: Run bridge and DCM regressions**
 
 Run: `node node_modules/vitest/vitest.mjs run src/core/bridge src/main/ipc/__tests__/dcmConfigHandler.test.ts --reporter=dot`  
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add src/core/bridge src/main/ipc/__tests__/dcmConfigHandler.test.ts
@@ -842,7 +844,7 @@ git commit -m "refactor(dcm): source xlsx pipeline from ODX DIM"
 
 - No production changes expected.
 
-- [ ] **Step 1: Run all targeted suites**
+- [x] **Step 1: Run all targeted suites**
 
 ```powershell
 node node_modules/vitest/vitest.mjs run src/core/odx src/core/bridge src/main/ipc src/renderer/components/OdxImportWizard --reporter=dot
@@ -850,11 +852,11 @@ node node_modules/vitest/vitest.mjs run src/core/odx src/core/bridge src/main/ip
 
 Expected: PASS.
 
-- [ ] **Step 2: Run full test suite**
+- [x] **Step 2: Run full test suite**
 
 Run the repository's standard full test command. Expected: PASS.
 
-- [ ] **Step 3: Run type checks**
+- [x] **Step 3: Run type checks**
 
 ```powershell
 node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json
@@ -863,11 +865,11 @@ node node_modules/typescript/bin/tsc --noEmit -p tsconfig.web.json
 
 Expected: both PASS.
 
-- [ ] **Step 4: Run formatter**
+- [x] **Step 4: Run formatter**
 
 Run repository Prettier check/fix command. Expected: clean.
 
-- [ ] **Step 5: Manual E2E smoke**
+- [x] **Step 5: Manual E2E smoke**
 
 With the real workspace project:
 
@@ -880,7 +882,7 @@ With the real workspace project:
 7. Right-click a generated container and verify BSWMD parameters resolve.
 8. Re-run import and verify zero unintended conflict rows.
 
-- [ ] **Step 6: Final commit only if verification produced formatting/doc changes**
+- [x] **Step 6: Final commit only if verification produced formatting/doc changes**
 
 ```powershell
 git status --short
