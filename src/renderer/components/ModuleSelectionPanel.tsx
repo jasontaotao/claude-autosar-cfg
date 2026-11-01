@@ -59,7 +59,10 @@ function SelectionRow({
     </span>
   ) : null;
   return (
-    <li className="rounded-[3px] bg-slate-50 px-2 py-1 hover:bg-slate-100" data-testid="module-selection-row">
+    <li
+      className="rounded-[3px] bg-slate-50 px-2 py-1 hover:bg-slate-100"
+      data-testid="module-selection-row"
+    >
       <label className="grid cursor-pointer items-center gap-2 [grid-template-columns:auto_1fr_auto_auto]">
         <input
           type="checkbox"
@@ -68,7 +71,9 @@ function SelectionRow({
           onChange={(e) => onToggle(e.currentTarget.checked)}
         />
         <span className="font-medium">{moduleShortName}</span>
-        <span className="overflow-hidden text-ellipsis whitespace-nowrap text-[0.85em] text-slate-600">{sourceFile}</span>
+        <span className="overflow-hidden text-ellipsis whitespace-nowrap text-[0.85em] text-slate-600">
+          {sourceFile}
+        </span>
         {collision}
       </label>
     </li>
@@ -129,7 +134,9 @@ export function ModuleSelectionPanel(): JSX.Element | null {
       aria-label={t(locale, 'app.import.moduleSelection.title')}
     >
       <header className="flex items-center justify-between">
-        <h2 className="m-0 text-[0.95rem] font-semibold">{t(locale, 'app.import.moduleSelection.title')}</h2>
+        <h2 className="m-0 text-[0.95rem] font-semibold">
+          {t(locale, 'app.import.moduleSelection.title')}
+        </h2>
       </header>
       <ul className="m-0 flex max-h-[320px] list-none flex-col gap-1 overflow-y-auto p-0">
         {importSession.selections.map((sel) => {

@@ -37,7 +37,12 @@ vi.mock('react-resizable-panels', async (importOriginal) => {
   const actual = await importOriginal<typeof ReactResizablePanels>();
   return {
     ...actual,
-    Panel: (props: { id?: string; defaultSize?: unknown; minSize?: unknown; children?: ReactNode }) => {
+    Panel: (props: {
+      id?: string;
+      defaultSize?: unknown;
+      minSize?: unknown;
+      children?: ReactNode;
+    }) => {
       capturedPanels.push({
         id: props.id,
         defaultSize: props.defaultSize,

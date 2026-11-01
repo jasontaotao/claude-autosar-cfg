@@ -346,7 +346,10 @@ export function OdxImportWizard({
       data-testid="odx-import-wizard"
       onClick={busy ? undefined : onClose}
     >
-      <div className="flex h-[min(86vh,820px)] w-[min(92vw,1180px)] flex-col overflow-hidden rounded-lg bg-white p-5 text-slate-900" onClick={(event): void => event.stopPropagation()}>
+      <div
+        className="flex h-[min(86vh,820px)] w-[min(92vw,1180px)] flex-col overflow-hidden rounded-lg bg-white p-5 text-slate-900"
+        onClick={(event): void => event.stopPropagation()}
+      >
         <header className="mb-3 flex items-center justify-between gap-2">
           <h2 id="odx-import-title" className="text-base font-semibold">
             {step === 'done' ? t(locale, 'odxImport.done.title') : t(locale, 'odxImport.title')}
@@ -364,13 +367,20 @@ export function OdxImportWizard({
         </header>
 
         {error !== null && (
-          <div className="rounded-md bg-rose-500/[0.14] px-[0.7rem] py-[0.6rem]" role="alert" data-testid="odx-import-error">
+          <div
+            className="rounded-md bg-rose-500/[0.14] px-[0.7rem] py-[0.6rem]"
+            role="alert"
+            data-testid="odx-import-error"
+          >
             {error}
           </div>
         )}
 
         {step === 'idle' && (
-          <section className="flex min-h-0 flex-1 flex-col gap-3" data-testid="odx-import-step-idle">
+          <section
+            className="flex min-h-0 flex-1 flex-col gap-3"
+            data-testid="odx-import-step-idle"
+          >
             {projectManifestPath === null ? (
               <p className="text-slate-600">
                 {t(locale, 'odxImport.error.unexpected', { message: 'No project' })}
@@ -389,7 +399,10 @@ export function OdxImportWizard({
         )}
 
         {step === 'variant-select' && preview !== undefined && (
-          <section className="flex min-h-0 flex-1 flex-col gap-3" data-testid="odx-import-step-variant">
+          <section
+            className="flex min-h-0 flex-1 flex-col gap-3"
+            data-testid="odx-import-step-variant"
+          >
             <h3>{t(locale, 'odxImport.variant.title')}</h3>
             <label className="text-xs text-slate-600" htmlFor="odx-import-variant">
               {t(locale, 'odxImport.variant.select')}
@@ -423,7 +436,10 @@ export function OdxImportWizard({
         )}
 
         {step === 'preview' && preview !== undefined && (
-          <section className="flex min-h-0 flex-1 flex-col gap-3" data-testid="odx-import-step-preview">
+          <section
+            className="flex min-h-0 flex-1 flex-col gap-3"
+            data-testid="odx-import-step-preview"
+          >
             <div className="flex items-center gap-2">
               <span>
                 {t(locale, 'odxImport.preview.stats.services', { count: preview.stats.services })}
@@ -479,7 +495,10 @@ export function OdxImportWizard({
               </details>
             )}
 
-            <div className="min-h-0 flex-1 overflow-auto rounded-md border border-slate-200 bg-white" data-testid="odx-import-rows">
+            <div
+              className="min-h-0 flex-1 overflow-auto rounded-md border border-slate-200 bg-white"
+              data-testid="odx-import-rows"
+            >
               {preview.rows.length === 0 ? (
                 <p className="text-slate-600">{t(locale, 'odxImport.preview.noRows')}</p>
               ) : (
@@ -568,7 +587,10 @@ export function OdxImportWizard({
         )}
 
         {step === 'done' && (
-          <section className="flex min-h-0 flex-1 flex-col gap-3" data-testid="odx-import-step-done">
+          <section
+            className="flex min-h-0 flex-1 flex-col gap-3"
+            data-testid="odx-import-step-done"
+          >
             <p>{t(locale, 'odxImport.done.body', committed)}</p>
             <p className="text-slate-600">
               {t(locale, 'odxImport.done.manifest', { path: committed.manifestPath })}

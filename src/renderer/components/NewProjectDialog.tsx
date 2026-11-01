@@ -442,7 +442,10 @@ export function NewProjectDialog({ onSubmit }: NewProjectDialogProps): JSX.Eleme
               spellCheck={false}
             />
             {showNameError && nameErrorText !== null ? (
-              <div className="flex items-center gap-1 text-xs text-red-600" data-testid="npd-name-error">
+              <div
+                className="flex items-center gap-1 text-xs text-red-600"
+                data-testid="npd-name-error"
+              >
                 {nameErrorText}
               </div>
             ) : (
@@ -527,16 +530,10 @@ export function NewProjectDialog({ onSubmit }: NewProjectDialogProps): JSX.Eleme
           className={`flex justify-center gap-4 border-t ${borderSubtle} px-5 py-2 text-[11px] ${textMuted}`}
         >
           <span>
-            <kbd className={kbd}>
-              Enter
-            </kbd>{' '}
-            {t(locale, 'newProject.create')}
+            <kbd className={kbd}>Enter</kbd> {t(locale, 'newProject.create')}
           </span>
           <span>
-            <kbd className={kbd}>
-              Esc
-            </kbd>{' '}
-            {t(locale, 'newProject.cancel')}
+            <kbd className={kbd}>Esc</kbd> {t(locale, 'newProject.cancel')}
           </span>
         </div>
       </div>

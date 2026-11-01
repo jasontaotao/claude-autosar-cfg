@@ -93,7 +93,9 @@ export function SwsValidationPanel({ locale }: Props): JSX.Element {
             </span>
           )}
           {running && (
-            <span className="text-[11px] text-slate-500">{t(locale, 'swsValidator.panel.running')}</span>
+            <span className="text-[11px] text-slate-500">
+              {t(locale, 'swsValidator.panel.running')}
+            </span>
           )}
           {tour?.kind === 'running' && (
             <span className="text-[11px] italic text-slate-500" data-testid="sws-panel-paused">
@@ -150,7 +152,9 @@ export function SwsValidationPanel({ locale }: Props): JSX.Element {
                 >
                   {t(locale, `swsValidator.panel.severity.${r.severity}`)}
                 </span>
-                <code className="min-w-[180px] font-mono text-[10px] text-slate-500">{r.ruleId}</code>
+                <code className="min-w-[180px] font-mono text-[10px] text-slate-500">
+                  {r.ruleId}
+                </code>
                 <code className="max-w-[240px] flex-none overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[10px] text-slate-600">
                   {r.path}
                 </code>

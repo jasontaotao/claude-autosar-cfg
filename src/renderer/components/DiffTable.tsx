@@ -88,7 +88,10 @@ function DiffRow({
         {RESOLUTION_VALUES.map((value) => {
           const radioId = `${rowTestId(path, side)}-decision-${value}`;
           return (
-            <label key={value} className="mr-2 inline-flex items-center gap-[0.25em] whitespace-nowrap">
+            <label
+              key={value}
+              className="mr-2 inline-flex items-center gap-[0.25em] whitespace-nowrap"
+            >
               <input
                 type="radio"
                 name={`diff-table-${path}`}

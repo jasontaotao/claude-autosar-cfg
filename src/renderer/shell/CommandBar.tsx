@@ -43,7 +43,10 @@ export interface CommandBarProps {
   readonly generateBusy?: boolean;
 }
 
-export function CommandBar({ busy = false, generateBusy = false }: CommandBarProps = {}): JSX.Element {
+export function CommandBar({
+  busy = false,
+  generateBusy = false,
+}: CommandBarProps = {}): JSX.Element {
   const locale = useArxmlStore((s) => s.locale);
   const project = useArxmlStore((s) => s.project);
   const projectPath = useArxmlStore((s) => s.projectPath);

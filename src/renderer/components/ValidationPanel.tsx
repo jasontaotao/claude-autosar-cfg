@@ -85,7 +85,9 @@ export function ValidationPanel({ embedded = false }: { embedded?: boolean }): J
         <span className={`${KIND_BADGE} ${validationKindToneByKind['script-violation']}`}>
           script:*
         </span>
-        <span className="text-[11px] text-slate-500">{scriptRunResult?.violations.length ?? 0}</span>
+        <span className="text-[11px] text-slate-500">
+          {scriptRunResult?.violations.length ?? 0}
+        </span>
         <span>{t(locale, 'script.violation.group')}</span>
       </summary>
       <ul className="mt-1 mb-0 list-none py-0 pl-2 pr-0">

@@ -4,7 +4,11 @@ import type { JSX } from 'react';
 import { t } from '../../shared/i18n/index.js';
 import type { DiagnosticEntry } from '../store/slices/diagnosticsTypes';
 import { useArxmlStore } from '../store/useArxmlStore';
-import { diagnosticItemToneByLevel, diagnosticsControl, diagnosticsControlActive } from '../styles/classes.js';
+import {
+  diagnosticItemToneByLevel,
+  diagnosticsControl,
+  diagnosticsControlActive,
+} from '../styles/classes.js';
 
 type DiagnosticFilter = 'all' | 'error' | 'warn';
 
@@ -132,7 +136,9 @@ export function DiagnosticsPanel(): JSX.Element {
                   <span className="flex-none text-slate-500">{formatTimestamp(entry.ts)}</span>
                   <span className="flex-none uppercase text-slate-500">{entry.level}</span>
                   <span className="flex-none text-slate-500">{entry.source}</span>
-                  <span className="min-w-0 flex-auto whitespace-pre-wrap break-words">{entry.message}</span>
+                  <span className="min-w-0 flex-auto whitespace-pre-wrap break-words">
+                    {entry.message}
+                  </span>
                   {hasDetail && (
                     <button
                       type="button"

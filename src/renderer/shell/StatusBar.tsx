@@ -54,4 +54,3 @@ export function StatusBar({ appVersion }: StatusBarProps = {}): JSX.Element {
     </footer>
   );
 }
-

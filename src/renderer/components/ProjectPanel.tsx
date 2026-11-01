@@ -107,7 +107,9 @@ function FileList({
   return (
     <div className="mt-1.5">
       <div className="mb-0.5 flex items-center gap-1.5">
-        <div className={`flex-1 text-[10px] font-semibold uppercase tracking-wider ${textSecondary}`}>
+        <div
+          className={`flex-1 text-[10px] font-semibold uppercase tracking-wider ${textSecondary}`}
+        >
           {title}
         </div>
         {onAdd !== undefined && addLabel !== undefined && (

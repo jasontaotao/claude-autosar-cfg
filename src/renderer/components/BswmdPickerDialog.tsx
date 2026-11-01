@@ -402,7 +402,10 @@ export function BswmdPickerRoot(): JSX.Element | null {
           >
             {t(locale, titleKey)}
           </h2>
-          <div className="mt-1 break-all font-mono text-xs text-slate-600" data-testid="bspd-parent">
+          <div
+            className="mt-1 break-all font-mono text-xs text-slate-600"
+            data-testid="bspd-parent"
+          >
             {picker.parentPath}
           </div>
         </div>

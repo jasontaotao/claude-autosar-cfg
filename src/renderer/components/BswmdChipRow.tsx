@@ -56,7 +56,9 @@ export function BswmdChipRow({
 
   return (
     <div className="flex flex-col gap-1.5" data-testid="bswmd-chip-row">
-      <div className="text-[13px] font-medium text-slate-600">{t(locale, 'newProject.bswmdLabel')}</div>
+      <div className="text-[13px] font-medium text-slate-600">
+        {t(locale, 'newProject.bswmdLabel')}
+      </div>
       <div className="text-xs text-slate-500">{t(locale, 'newProject.bswmdHint')}</div>
       <div className="mt-0.5 flex flex-wrap gap-1.5">
         {bswmdPaths.map((p) => {

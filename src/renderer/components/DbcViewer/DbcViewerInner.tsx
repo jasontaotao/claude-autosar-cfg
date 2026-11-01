@@ -223,7 +223,10 @@ export function DbcViewerInner({
                       <td className="px-3 py-2 tabular-nums text-slate-900">{m.dlc}</td>
                       <td className="px-3 py-2 tabular-nums text-slate-900">{m.transmitter}</td>
                       <td className="px-3 py-2 tabular-nums text-slate-900">{m.signalCount}</td>
-                      <td className="px-3 py-2 tabular-nums text-slate-900" data-testid={`dbc-message-frame-${m.id}`}>
+                      <td
+                        className="px-3 py-2 tabular-nums text-slate-900"
+                        data-testid={`dbc-message-frame-${m.id}`}
+                      >
                         {m.isExtended
                           ? t(locale, 'dbc.viewer.frame.extended')
                           : t(locale, 'dbc.viewer.frame.standard')}

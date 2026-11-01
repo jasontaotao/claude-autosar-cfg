@@ -114,7 +114,11 @@ export function ConfirmRoot2(): JSX.Element | null {
         onClick={handleDialogClick}
       >
         <div className="mb-3 flex items-center justify-between">
-          <h2 id={titleId} className="m-0 text-base font-semibold" data-testid="confirm-destructive-title">
+          <h2
+            id={titleId}
+            className="m-0 text-base font-semibold"
+            data-testid="confirm-destructive-title"
+          >
             {state.options.title}
           </h2>
           <button

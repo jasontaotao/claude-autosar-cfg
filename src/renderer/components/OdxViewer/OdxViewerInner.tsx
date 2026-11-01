@@ -200,7 +200,10 @@ export function OdxViewerInner({
                 </p>
               ) : (
                 <div className="overflow-x-auto rounded-md border border-slate-300 bg-white">
-                  <table className="w-full border-collapse font-mono text-xs" data-testid="odx-dtc-table">
+                  <table
+                    className="w-full border-collapse font-mono text-xs"
+                    data-testid="odx-dtc-table"
+                  >
                     <thead>
                       <tr>
                         <th className="border-b border-slate-300 bg-white px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-slate-600">
@@ -219,7 +222,11 @@ export function OdxViewerInner({
                     </thead>
                     <tbody>
                       {summary.dtcs.map((d) => (
-                        <tr key={d.id} className="hover:bg-blue-500/[0.12]" data-testid={`odx-dtc-${d.id}`}>
+                        <tr
+                          key={d.id}
+                          className="hover:bg-blue-500/[0.12]"
+                          data-testid={`odx-dtc-${d.id}`}
+                        >
                           <td className="border-b border-slate-200 px-3 py-1.5 align-top text-slate-900 last:border-b-0">
                             {d.id}
                           </td>
@@ -260,7 +267,10 @@ export function OdxViewerInner({
                 </p>
               ) : (
                 <div className="overflow-x-auto rounded-md border border-slate-300 bg-white">
-                  <table className="w-full border-collapse font-mono text-xs" data-testid="odx-did-table">
+                  <table
+                    className="w-full border-collapse font-mono text-xs"
+                    data-testid="odx-did-table"
+                  >
                     <thead>
                       <tr>
                         <th className="border-b border-slate-300 bg-white px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-slate-600">
@@ -273,7 +283,11 @@ export function OdxViewerInner({
                     </thead>
                     <tbody>
                       {summary.dids.map((d) => (
-                        <tr key={d.id} className="hover:bg-blue-500/[0.12]" data-testid={`odx-did-${d.id}`}>
+                        <tr
+                          key={d.id}
+                          className="hover:bg-blue-500/[0.12]"
+                          data-testid={`odx-did-${d.id}`}
+                        >
                           <td className="border-b border-slate-200 px-3 py-1.5 align-top text-slate-900 last:border-b-0">
                             {d.id}
                           </td>
@@ -317,7 +331,11 @@ export function OdxViewerInner({
                     </thead>
                     <tbody>
                       {summary.routines.map((r) => (
-                        <tr key={r.id} className="hover:bg-blue-500/[0.12]" data-testid={`odx-routine-${r.id}`}>
+                        <tr
+                          key={r.id}
+                          className="hover:bg-blue-500/[0.12]"
+                          data-testid={`odx-routine-${r.id}`}
+                        >
                           <td className="border-b border-slate-200 px-3 py-1.5 align-top text-slate-900 last:border-b-0">
                             {r.id}
                           </td>

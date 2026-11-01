@@ -5,7 +5,14 @@ import { type JSX } from 'react';
 import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore.js';
-import { borderSubtle, surfacePanel, textDivider, textMuted, textPrimary, textStrong } from '../styles/classes.js';
+import {
+  borderSubtle,
+  surfacePanel,
+  textDivider,
+  textMuted,
+  textPrimary,
+  textStrong,
+} from '../styles/classes.js';
 
 export function Breadcrumb(): JSX.Element {
   const locale = useArxmlStore((s) => s.locale);

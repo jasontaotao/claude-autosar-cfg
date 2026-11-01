@@ -102,14 +102,20 @@ export function DiagnosticExtractSuccessDialog(
         >
           {t(locale, 'odx.export.diagnosticExtract.success.title')}
         </h2>
-        <p className="m-0 text-[13px] leading-relaxed text-slate-900" data-testid="diag-extract-success-body">
+        <p
+          className="m-0 text-[13px] leading-relaxed text-slate-900"
+          data-testid="diag-extract-success-body"
+        >
           {t(locale, 'odx.export.diagnosticExtract.success.body', {
             dtcCount: stats.dtcCount,
             didCount: stats.didCount,
             routineCount: stats.routineCount,
           })}
         </p>
-        <dl className="m-0 flex flex-col gap-2.5 rounded-md border border-slate-300 bg-white px-3.5 py-3" data-testid="diag-extract-success-paths">
+        <dl
+          className="m-0 flex flex-col gap-2.5 rounded-md border border-slate-300 bg-white px-3.5 py-3"
+          data-testid="diag-extract-success-paths"
+        >
           <div className="flex flex-col gap-0.5 [&_code]:select-text [&_code]:break-all [&_code]:font-mono [&_code]:text-[11px] [&_code]:text-blue-500 [&_dd]:m-0 [&_dt]:m-0 [&_dt]:text-[10px] [&_dt]:font-medium [&_dt]:uppercase [&_dt]:tracking-[0.04em] [&_dt]:text-slate-500">
             <dt>Dem</dt>
             <dd>

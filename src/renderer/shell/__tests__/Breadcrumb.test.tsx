@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useArxmlStore } from '../../store/useArxmlStore.js';
 import { Breadcrumb } from '../Breadcrumb.js';
 
-afterEach(() => { cleanup(); });
+afterEach(() => {
+  cleanup();
+});
 beforeEach(() => {
   useArxmlStore.setState({ activeDocumentPath: null, selectedPath: null });
 });

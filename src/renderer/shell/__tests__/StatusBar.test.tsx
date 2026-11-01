@@ -5,9 +5,16 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useArxmlStore } from '../../store/useArxmlStore.js';
 import { StatusBar } from '../StatusBar.js';
 
-afterEach(() => { cleanup(); });
+afterEach(() => {
+  cleanup();
+});
 beforeEach(() => {
-  useArxmlStore.setState({ documentPaths: [], activeDocumentPath: null, selectedPath: null, locale: 'zh-CN' });
+  useArxmlStore.setState({
+    documentPaths: [],
+    activeDocumentPath: null,
+    selectedPath: null,
+    locale: 'zh-CN',
+  });
 });
 
 describe('StatusBar', () => {

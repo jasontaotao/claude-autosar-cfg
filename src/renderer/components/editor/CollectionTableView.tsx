@@ -83,10 +83,7 @@ const InstanceRow = memo(function InstanceRow({
         if (value === undefined) {
           return (
             <td key={col.key}>
-              <span
-                className="text-slate-500"
-                data-testid={`collection-cell-empty-${col.key}`}
-              >
+              <span className="text-slate-500" data-testid={`collection-cell-empty-${col.key}`}>
                 —
               </span>
             </td>

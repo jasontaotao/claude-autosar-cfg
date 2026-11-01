@@ -50,7 +50,16 @@ class ResizeObserverPolyfill {
     // 这里同步给一次 1024×768 的初始尺寸，与 jsdom 的默认视口一致。
     // target 必须是真实元素：消费方会读 `entry.target.scrollWidth`。
     if (target === undefined) return;
-    const rect = { width: 1024, height: 768, top: 0, left: 0, bottom: 768, right: 1024, x: 0, y: 0 };
+    const rect = {
+      width: 1024,
+      height: 768,
+      top: 0,
+      left: 0,
+      bottom: 768,
+      right: 1024,
+      x: 0,
+      y: 0,
+    };
     for (const cb of this.callbacks) {
       cb(
         [

@@ -140,10 +140,7 @@ export function DcmConfigSuccessDialog(props: DcmConfigSuccessDialogProps): JSX.
               i18n key is `dcmConfig.appliedCount.summary` with
               `{count}` placeholder. data-testid is the E2E hook. */}
           {result.appliedStepCount > 0 && (
-            <p
-              className="mb-0 mt-2 text-slate-600"
-              data-testid="dcm-config-success-applied-count"
-            >
+            <p className="mb-0 mt-2 text-slate-600" data-testid="dcm-config-success-applied-count">
               {t(locale, 'dcmConfig.appliedCount.summary', {
                 count: result.appliedStepCount,
               })}
@@ -179,7 +176,10 @@ export function DcmConfigSuccessDialog(props: DcmConfigSuccessDialogProps): JSX.
             available for Reuse. Pure presentational wiring — the
             child <DcmConfigXlsxImportHistory> owns its own empty /
             row render. No `open` prop = collapsed default. */}
-        <details className="mt-3 [&>summary]:cursor-pointer [&>summary]:font-medium" data-testid="dcm-config-xlsx-history-details">
+        <details
+          className="mt-3 [&>summary]:cursor-pointer [&>summary]:font-medium"
+          data-testid="dcm-config-xlsx-history-details"
+        >
           <summary>
             {t(locale, 'xlsxImportHistory.title')} ({history.length})
           </summary>

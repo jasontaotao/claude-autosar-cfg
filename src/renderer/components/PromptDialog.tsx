@@ -97,9 +97,18 @@ export function PromptRoot(): JSX.Element | null {
   };
 
   return createPortal(
-    <div className={`fixed inset-0 flex items-center justify-center bg-black/50 ${zIndex.newProject}`} data-testid="prompt-overlay">
-      <div className={`min-w-[320px] max-w-[480px] rounded-md border border-slate-300 border-t-2 border-t-blue-500 bg-white px-6 py-5 ${shadow.prompt}`} role="dialog" aria-modal="true">
-        <label className="mb-2 block text-[13px] font-medium text-slate-900">{state.options.message}</label>
+    <div
+      className={`fixed inset-0 flex items-center justify-center bg-black/50 ${zIndex.newProject}`}
+      data-testid="prompt-overlay"
+    >
+      <div
+        className={`min-w-[320px] max-w-[480px] rounded-md border border-slate-300 border-t-2 border-t-blue-500 bg-white px-6 py-5 ${shadow.prompt}`}
+        role="dialog"
+        aria-modal="true"
+      >
+        <label className="mb-2 block text-[13px] font-medium text-slate-900">
+          {state.options.message}
+        </label>
         <input
           ref={inputRef}
           type="text"

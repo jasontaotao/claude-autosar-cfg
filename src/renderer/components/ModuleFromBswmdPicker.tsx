@@ -312,10 +312,10 @@ export function ModuleFromBswmdPicker({
                     className={`group overflow-hidden rounded-md border ${borderStrong}`}
                     open
                   >
-                    <summary
-                      className="flex cursor-pointer list-none select-none items-center gap-1.5 bg-slate-100 px-3 py-2 text-xs font-medium [&::-webkit-details-marker]:hidden"
-                    >
-                      <span className={`text-[10px] transition-transform group-open:rotate-90 ${textSecondary}`}>
+                    <summary className="flex cursor-pointer list-none select-none items-center gap-1.5 bg-slate-100 px-3 py-2 text-xs font-medium [&::-webkit-details-marker]:hidden">
+                      <span
+                        className={`text-[10px] transition-transform group-open:rotate-90 ${textSecondary}`}
+                      >
                         ▶
                       </span>
                       <span className="flex-1 truncate font-mono text-xs">
@@ -342,7 +342,9 @@ export function ModuleFromBswmdPicker({
                                 onChange={(e) => handleToggle(p, e.target.checked)}
                               />
                               <span className="font-mono font-medium">{m.shortName}</span>
-                              <span className={`ml-1 flex-1 truncate font-mono text-[10px] ${textSecondary}`}>
+                              <span
+                                className={`ml-1 flex-1 truncate font-mono text-[10px] ${textSecondary}`}
+                              >
                                 {m.path}
                               </span>
                             </label>
@@ -392,7 +394,8 @@ export function ModuleFromBswmdPicker({
                   ))}
                 </ul>
                 <div className={`font-mono text-[11px] ${textSecondary}`}>
-                  {t(locale, 'ecuc.fromBswmd.targetDir')}: <code className={textPrimary}>{projectDir}/</code>
+                  {t(locale, 'ecuc.fromBswmd.targetDir')}:{' '}
+                  <code className={textPrimary}>{projectDir}/</code>
                 </div>
               </>
             )}

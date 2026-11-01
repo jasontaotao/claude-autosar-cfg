@@ -37,6 +37,7 @@
 **背景**：`vite.renderer.config.ts:7` 的 `root` 是 `src/renderer`，所以 dev server 上 store 模块的正确 URL 是 `/store/useArxmlStore.ts`。6 个 spec 写的是 `/src/renderer/store/useArxmlStore.ts`，实测 404（返回 index.html 兜底），导致 `Failed to fetch dynamically imported module`。这是 HEAD 上 e2e 22 个失败的**主要根因（11 个）**。
 
 **Files:**
+
 - Modify: `tests/e2e/delete-ecuc-module.spec.ts:42`
 - Modify: `tests/e2e/ecuc-from-bswmd.spec.ts:55`
 - Modify: `tests/e2e/import-flow.spec.ts:58`
@@ -45,15 +46,18 @@
 - Modify: `tests/e2e/script-panel.spec.ts:42-45`
 
 **Interfaces:**
+
 - Consumes: 无
 - Produces: 6 个 spec 的 store 模块路径常量，全部为 `/store/*.ts` 形式
 
 - [ ] **Step 1: 确认错误路径存在**
 
 Run:
+
 ```bash
 grep -rn "src/renderer/store" tests/e2e/*.spec.ts
 ```
+
 Expected: 6 个文件命中，共 14 处（`delete-ecuc-module` 2、`ecuc-from-bswmd` 3、`import-flow` 2、`remove-bswmd-from-disk` 2、`remove-bswmd` 2、`script-panel` 3）
 
 - [ ] **Step 2: 逐文件替换路径**
@@ -72,17 +76,21 @@ const STORE_MODULE_PATH = '/store/useArxmlStore.ts';
 - [ ] **Step 3: 确认无残留**
 
 Run:
+
 ```bash
 grep -rn "src/renderer/store" tests/e2e/*.spec.ts || echo "无残留"
 ```
+
 Expected: `无残留`
 
 - [ ] **Step 4: 跑受影响的 3 个 spec 验证**
 
 Run:
+
 ```bash
 pnpm exec playwright test tests/e2e/delete-ecuc-module.spec.ts tests/e2e/remove-bswmd.spec.ts --reporter=line
 ```
+
 Expected: 两个 spec 中不再出现 `Failed to fetch dynamically imported module`。（其余断言失败可能仍存在，属于 Task 2 范围）
 
 - [ ] **Step 5: Commit**
@@ -99,11 +107,13 @@ git commit -m "test(e2e): fix vite module paths to root-relative /store/*"
 **背景**：剩下 11 个失败是历史债务——`hello-window.spec.ts` 断言的代码已不存在；`dock-workbench.spec.ts` 断言 View menu 含 9 个面板，但 `ViewMenu.tsx:101` 已过滤掉 `defaultGroup === 'viewer'`；`visual-regression.spec.ts:65` 等 `left-tab-files`，但 `LeftPanel` 在 dock 默认布局下未挂载。
 
 **Files:**
+
 - Delete: `tests/e2e/hello-window.spec.ts`
 - Modify: `tests/e2e/dock-workbench.spec.ts:22-33`
 - Modify: `tests/e2e/visual-regression.spec.ts:63-66`
 
 **Interfaces:**
+
 - Consumes: 无
 - Produces: 一个在 HEAD 上可全绿的 e2e 基线，后续 Task 19 在此之上重写 dock 断言
 
@@ -112,6 +122,7 @@ git commit -m "test(e2e): fix vite module paths to root-relative /store/*"
 `hello-window.spec.ts` 断言的 `claude-AutosarCfg` 标题、`Hello, BSW world.`、`IPC ping ts:` 在全仓已无对应代码（Sprint 0 遗留）。
 
 Run:
+
 ```bash
 git rm tests/e2e/hello-window.spec.ts
 ```
@@ -147,9 +158,11 @@ async function waitForAppReady(page: Page): Promise<void> {
 - [ ] **Step 4: 跑 e2e 全量确认基线**
 
 Run:
+
 ```bash
 pnpm exec playwright test --reporter=line
 ```
+
 Expected: 12 个 spec 中不再有 `Failed to fetch dynamically imported module`、`left-tab-files` 超时、`hello-window` 失败。剩余失败若存在，记录到本任务 report 并逐条说明原因（不允许留未解释的红）。
 
 - [ ] **Step 5: Commit**
@@ -166,11 +179,13 @@ git commit -m "test(e2e): repair baseline failures (dead spec, viewer filter, re
 **背景**：`classes.ts` 是全仓唯一视觉常量表。rev 1 假设「12 个常量覆盖 94 个组件」，实测 734 个规则块中 12 个只能覆盖 20-25%，因此本计划采用五层结构。
 
 **Files:**
+
 - Create: `src/renderer/styles/classes.ts`
 - Modify: `.eslintrc.cjs`（新增 `no-restricted-syntax` 规则）
 - Test: `src/renderer/styles/__tests__/classes.test.ts`
 
 **Interfaces:**
+
 - Consumes: 无
 - Produces: 导出以下命名常量（后续所有任务只允许消费这些）：
   - 基础控件层：`input` / `btn` / `btnPrimary` / `btnGhost` / `btnDanger` / `sectionTitle` / `menuPanel` / `menuItem` / `groupDivider` / `rowSelected` / `focusRing` / `focusOutline`
@@ -237,9 +252,11 @@ describe('classes.ts — 单主题与门禁约束', () => {
 - [ ] **Step 2: 运行测试确认失败**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/styles/__tests__/classes.test.ts
 ```
+
 Expected: FAIL，报 `Cannot find module '../classes.js'`
 
 - [ ] **Step 3: 写 `classes.ts`**
@@ -258,7 +275,8 @@ export const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-0';
 
 /** box-shadow 环会被 overflow:hidden 裁剪；对话框等裁剪容器内用它。 */
-export const focusOutline = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500';
+export const focusOutline =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500';
 
 // ── 基础控件 ─────────────────────────────────────────────────────
 export const input =
@@ -292,10 +310,13 @@ export const rowSelected = 'bg-blue-500/[0.06] border-l-[3px] border-blue-500 fo
 
 // ── 组件壳（16 overlay / 12 dialog 共用）─────────────────────────
 export const modalOverlay = 'fixed inset-0 z-[9999] flex items-center justify-center bg-black/50';
-export const modalPanel = 'flex max-h-[90vh] w-full max-w-[640px] flex-col overflow-hidden rounded-xl border border-slate-300 bg-white shadow-[0_12px_40px_rgba(0,0,0,0.5)]';
-export const modalHeader = 'flex items-center justify-between border-b border-slate-300 bg-white px-5 py-3.5';
+export const modalPanel =
+  'flex max-h-[90vh] w-full max-w-[640px] flex-col overflow-hidden rounded-xl border border-slate-300 bg-white shadow-[0_12px_40px_rgba(0,0,0,0.5)]';
+export const modalHeader =
+  'flex items-center justify-between border-b border-slate-300 bg-white px-5 py-3.5';
 export const modalBody = 'min-h-0 flex-1 overflow-auto px-5 py-4';
-export const modalFooter = 'flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-3';
+export const modalFooter =
+  'flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-3';
 export const tableShell = '[&_th]:sticky [&_th]:top-0 [&_th]:bg-slate-100';
 export const badge = 'inline-flex items-center rounded px-1.5 text-[10px] font-medium';
 export const tab = 'inline-flex h-7 items-center px-2 text-xs text-slate-600 hover:bg-slate-100';
@@ -385,9 +406,11 @@ export const fontSize = {
 - [ ] **Step 4: 运行测试确认通过**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/styles/__tests__/classes.test.ts
 ```
+
 Expected: PASS（4 个用例）
 
 - [ ] **Step 5: 加 ESLint 裸色值门禁**
@@ -422,17 +445,21 @@ Expected: PASS（4 个用例）
 临时在 `src/renderer/components/EmptyState.tsx`（任意组件）加一行 `const probe = '#fff';`，然后：
 
 Run:
+
 ```bash
 pnpm exec eslint src/renderer/components/EmptyState.tsx
 ```
+
 Expected: 报 `no-restricted-syntax` 错误。**验证后立即删掉这行 probe**。
 
 - [ ] **Step 7: 确认全仓现有代码不因新规则爆红**
 
 Run:
+
 ```bash
 pnpm exec eslint src/renderer --ext .ts,.tsx --max-warnings 0
 ```
+
 Expected: 除 Logo.tsx（已豁免）外无裸 hex 报错。若 `ColorPicker` 之类有动态色值，逐个加入豁免清单并记录原因。
 
 - [ ] **Step 8: Commit**
@@ -449,17 +476,20 @@ git commit -m "feat(styles): add five-layer classes.ts and bare-color ESLint gat
 **背景**：8 处 skip 需逐条定性；51 行 BEM className 断言 + 6 处 class 查询 + 3 个读 CSS 的测试必须在删 CSS 前逐条标注处置方式，否则 T2 永远无法「全绿」。
 
 **Files:**
+
 - Create: `docs/superpowers/plans/ui-v3-assertion-inventory.md`
 - Modify: `src/renderer/__tests__/App.workspace-resize.test.tsx`（仅加注释，不 unskip）
 - Modify: `src/renderer/__tests__/App.test.tsx`（仅加注释）
 
 **Interfaces:**
+
 - Consumes: 无
 - Produces: 一份逐条标注的清单，后续 T2 各任务按它处置断言
 
 - [ ] **Step 1: 枚举全部 class 断言**
 
 Run:
+
 ```bash
 grep -rn "className)" src --include=*.test.tsx --include=*.test.ts | grep -E "toContain|toMatch|toBe|not\.toContain" > /tmp/class-assertions.txt
 grep -rn "querySelector\('\.\|querySelector\(\"\." src --include=*.test.tsx >> /tmp/class-assertions.txt
@@ -473,15 +503,15 @@ wc -l /tmp/class-assertions.txt
 ```markdown
 # UI v3 断言处置清单
 
-| 文件:行 | 断言 | 类名/文件 | 处置 | 归属 Task |
-|---|---|---|---|---|
-| `ScriptLibrary.test.tsx:162` | `toContain('is-selected')` | `is-selected` | 改写为 `aria-selected` 断言 | T2-ScriptPanel |
-| `Tree.test.tsx:222` | `toContain('tree-item-row')` | `tree-item-row` | **保留类名**（结构契约，行与子组分离的回归守卫） | T2-Tree |
-| `Tree.test.tsx:320` | `toContain('kind-dot')` | `kind-dot` | **保留类名**（kind 指示器契约） | T2-Tree |
-| `AppHeader.test.tsx:142` | `toContain('app-header')` | `app-header` | 删除（改为 `data-testid` 已覆盖） | T3 |
-| `tokens.test.ts` 全部 | 读 `tokens.css` 51 例 | `tokens.css` | **整文件删除** | T7 |
-| `DbcImportWizard.test.tsx:620` | 读 CSS 断言 `flex-shrink:0` | `DbcImportWizard.css` | 改写为 jsdom 可测断言或标注已知缺口 | T2-DbcWizard |
-| `hex-to-tokens.test.ts:230` | `findCssFiles()===38` | 全部 CSS | **整文件删除**（codemod 成死代码） | T7 |
+| 文件:行                        | 断言                         | 类名/文件             | 处置                                             | 归属 Task      |
+| ------------------------------ | ---------------------------- | --------------------- | ------------------------------------------------ | -------------- |
+| `ScriptLibrary.test.tsx:162`   | `toContain('is-selected')`   | `is-selected`         | 改写为 `aria-selected` 断言                      | T2-ScriptPanel |
+| `Tree.test.tsx:222`            | `toContain('tree-item-row')` | `tree-item-row`       | **保留类名**（结构契约，行与子组分离的回归守卫） | T2-Tree        |
+| `Tree.test.tsx:320`            | `toContain('kind-dot')`      | `kind-dot`            | **保留类名**（kind 指示器契约）                  | T2-Tree        |
+| `AppHeader.test.tsx:142`       | `toContain('app-header')`    | `app-header`          | 删除（改为 `data-testid` 已覆盖）                | T3             |
+| `tokens.test.ts` 全部          | 读 `tokens.css` 51 例        | `tokens.css`          | **整文件删除**                                   | T7             |
+| `DbcImportWizard.test.tsx:620` | 读 CSS 断言 `flex-shrink:0`  | `DbcImportWizard.css` | 改写为 jsdom 可测断言或标注已知缺口              | T2-DbcWizard   |
+| `hex-to-tokens.test.ts:230`    | `findCssFiles()===38`        | 全部 CSS              | **整文件删除**（codemod 成死代码）               | T7             |
 ```
 
 **处置必须二选一**：`保留类名` 或 `改写/删除断言`。不允许写「待定」。
@@ -493,13 +523,13 @@ wc -l /tmp/class-assertions.txt
 ```markdown
 ## skip 归类（8 处）
 
-| 位置 | 类型 | 定性 | 处置 |
-|---|---|---|---|
-| `App.workspace-resize.test.tsx:163` | `describe.skip` | 遗留（P3 上 dockview 时跳过） | Task 19 unskip 并适配 |
-| `App.test.tsx:243` | `describe.skip` | 遗留（LeftPanel 接线时代） | Task 19 评估：fixed 模式复用 LeftPanel 后 unskip |
-| `ecuc.snapshot.capture.test.ts:71` | `describe.skipIf(!RUN_CAPTURE)` | 环境门控 | 保留 |
-| `isPathInsideReal.test.ts:56/74/91/109` | `it.skipIf(IS_WINDOWS)` | 环境门控 | 保留 |
-| `dcmConfigRegistration.test.ts:32` | `it.skip` | 遗留（IPC 注册待做） | 保留并在注释标明原因 |
+| 位置                                    | 类型                            | 定性                          | 处置                                             |
+| --------------------------------------- | ------------------------------- | ----------------------------- | ------------------------------------------------ |
+| `App.workspace-resize.test.tsx:163`     | `describe.skip`                 | 遗留（P3 上 dockview 时跳过） | Task 19 unskip 并适配                            |
+| `App.test.tsx:243`                      | `describe.skip`                 | 遗留（LeftPanel 接线时代）    | Task 19 评估：fixed 模式复用 LeftPanel 后 unskip |
+| `ecuc.snapshot.capture.test.ts:71`      | `describe.skipIf(!RUN_CAPTURE)` | 环境门控                      | 保留                                             |
+| `isPathInsideReal.test.ts:56/74/91/109` | `it.skipIf(IS_WINDOWS)`         | 环境门控                      | 保留                                             |
+| `dcmConfigRegistration.test.ts:32`      | `it.skip`                       | 遗留（IPC 注册待做）          | 保留并在注释标明原因                             |
 ```
 
 - [ ] **Step 4: 在 skip 处加注释指向清单**
@@ -514,9 +544,11 @@ wc -l /tmp/class-assertions.txt
 - [ ] **Step 5: 验证清单完整**
 
 Run:
+
 ```bash
 grep -c "^| \`" docs/superpowers/plans/ui-v3-assertion-inventory.md
 ```
+
 Expected: ≥ 51（BEM 断言行数）。若少于 51，回到 Step 1 补全。
 
 - [ ] **Step 6: Commit**
@@ -533,6 +565,7 @@ git commit -m "docs(ui-v3): add assertion inventory and skip classification"
 **背景**：现有顶栏是 `AppHeader` 的按钮簇 + `BrandMenu`/`ViewMenu` 两个下拉。本任务建独立的菜单栏，承担低频命令。**本任务不删除 AppHeader**，两者暂时并存（Task 8 才拆）。
 
 **Files:**
+
 - Create: `src/renderer/shell/events.ts`（事件名常量——**先建，Task 5/6 都要用**）
 - Create: `src/renderer/shell/AppMenuBar.tsx`
 - Create: `src/renderer/shell/__tests__/AppMenuBar.test.tsx`
@@ -541,6 +574,7 @@ git commit -m "docs(ui-v3): add assertion inventory and skip classification"
 - Modify: `src/shared/i18n.en/app.ts`
 
 **Interfaces:**
+
 - Consumes: `classes.ts` 的 `menuItem` / `menuPanel` / `sectionTitle` / `focusRing`；`t(locale, key)`；`useArxmlStore` 的 `locale` / `project` / `setNewProjectDialogOpen`（**已核实 `uiSlice.ts:122`**）
 - Produces: `<AppMenuBar />` 无 props；导出 `MenuDef` / `MenuItemDef` 类型；`shell/events.ts` 导出 `SHELL_EVENTS`（见 Step 3）
 
@@ -599,9 +633,11 @@ describe('AppMenuBar', () => {
 - [ ] **Step 2: 运行测试确认失败**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/shell/__tests__/AppMenuBar.test.tsx
 ```
+
 Expected: FAIL，`Cannot find module '../AppMenuBar.js'`
 
 - [ ] **Step 3: 先建事件名常量**
@@ -709,19 +745,66 @@ export function AppMenuBar(): JSX.Element {
       labelKey: 'menuBar.file',
       testId: 'menu-file-trigger',
       items: [
-        { labelKey: 'menuBar.newProject', testId: 'menu-new-project', onSelect: () => { setNewProjectDialogOpen(true); } },
-        { labelKey: 'menuBar.openProject', testId: 'menu-open-project', onSelect: () => { document.dispatchEvent(new CustomEvent(SHELL_EVENTS.openProject)); } },
-        { labelKey: 'menuBar.save', testId: 'menu-save', shortcut: 'Ctrl+S', onSelect: () => { document.dispatchEvent(new CustomEvent('ui-v3:save')); } },
-        { labelKey: 'menuBar.closeProject', testId: 'menu-close-project', disabled: project === null, onSelect: () => { document.dispatchEvent(new CustomEvent('ui-v3:close-project')); } },
-        { labelKey: 'menuBar.importExport', testId: 'menu-import-export', separatorBefore: true, onSelect: () => { document.dispatchEvent(new CustomEvent('ui-v3:import-export')); } },
+        {
+          labelKey: 'menuBar.newProject',
+          testId: 'menu-new-project',
+          onSelect: () => {
+            setNewProjectDialogOpen(true);
+          },
+        },
+        {
+          labelKey: 'menuBar.openProject',
+          testId: 'menu-open-project',
+          onSelect: () => {
+            document.dispatchEvent(new CustomEvent(SHELL_EVENTS.openProject));
+          },
+        },
+        {
+          labelKey: 'menuBar.save',
+          testId: 'menu-save',
+          shortcut: 'Ctrl+S',
+          onSelect: () => {
+            document.dispatchEvent(new CustomEvent('ui-v3:save'));
+          },
+        },
+        {
+          labelKey: 'menuBar.closeProject',
+          testId: 'menu-close-project',
+          disabled: project === null,
+          onSelect: () => {
+            document.dispatchEvent(new CustomEvent('ui-v3:close-project'));
+          },
+        },
+        {
+          labelKey: 'menuBar.importExport',
+          testId: 'menu-import-export',
+          separatorBefore: true,
+          onSelect: () => {
+            document.dispatchEvent(new CustomEvent('ui-v3:import-export'));
+          },
+        },
       ],
     },
     {
       labelKey: 'menuBar.edit',
       testId: 'menu-edit-trigger',
       items: [
-        { labelKey: 'menuBar.undo', testId: 'menu-undo', shortcut: 'Ctrl+Z', onSelect: () => { document.dispatchEvent(new CustomEvent('ui-v3:undo')); } },
-        { labelKey: 'menuBar.redo', testId: 'menu-redo', shortcut: 'Ctrl+Shift+Z', onSelect: () => { document.dispatchEvent(new CustomEvent('ui-v3:redo')); } },
+        {
+          labelKey: 'menuBar.undo',
+          testId: 'menu-undo',
+          shortcut: 'Ctrl+Z',
+          onSelect: () => {
+            document.dispatchEvent(new CustomEvent('ui-v3:undo'));
+          },
+        },
+        {
+          labelKey: 'menuBar.redo',
+          testId: 'menu-redo',
+          shortcut: 'Ctrl+Shift+Z',
+          onSelect: () => {
+            document.dispatchEvent(new CustomEvent('ui-v3:redo'));
+          },
+        },
       ],
     },
     {
@@ -730,15 +813,33 @@ export function AppMenuBar(): JSX.Element {
       items: [
         // shellMode / resetDockLayout 在 Task 19 才存在；此处只发事件，
         // 由 App 侧在 Task 19 接线。Task 5 阶段这两项点了无反应是预期的。
-        { labelKey: 'menuBar.toggleDockMode', testId: 'menu-toggle-dock-mode', onSelect: () => { document.dispatchEvent(new CustomEvent(SHELL_EVENTS.toggleShellMode)); } },
-        { labelKey: 'menuBar.resetLayout', testId: 'btn-reset-layout', onSelect: () => { document.dispatchEvent(new CustomEvent(SHELL_EVENTS.resetLayout)); } },
+        {
+          labelKey: 'menuBar.toggleDockMode',
+          testId: 'menu-toggle-dock-mode',
+          onSelect: () => {
+            document.dispatchEvent(new CustomEvent(SHELL_EVENTS.toggleShellMode));
+          },
+        },
+        {
+          labelKey: 'menuBar.resetLayout',
+          testId: 'btn-reset-layout',
+          onSelect: () => {
+            document.dispatchEvent(new CustomEvent(SHELL_EVENTS.resetLayout));
+          },
+        },
       ],
     },
     {
       labelKey: 'menuBar.help',
       testId: 'menu-help-trigger',
       items: [
-        { labelKey: 'menuBar.about', testId: 'menu-about', onSelect: () => { document.dispatchEvent(new CustomEvent('ui-v3:about')); } },
+        {
+          labelKey: 'menuBar.about',
+          testId: 'menu-about',
+          onSelect: () => {
+            document.dispatchEvent(new CustomEvent('ui-v3:about'));
+          },
+        },
       ],
     },
   ];
@@ -751,11 +852,16 @@ export function AppMenuBar(): JSX.Element {
       if (e.key === 'Escape') setOpenIndex(null);
     };
     document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('keydown', onKey); };
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
   }, [openIndex]);
 
   return (
-    <nav className="relative flex h-8 shrink-0 items-center gap-0.5 border-b border-slate-200 bg-white px-2" data-testid="app-menubar">
+    <nav
+      className="relative flex h-8 shrink-0 items-center gap-0.5 border-b border-slate-200 bg-white px-2"
+      data-testid="app-menubar"
+    >
       {menus.map((menu, i) => (
         <div key={menu.testId} className="relative">
           <button
@@ -764,13 +870,19 @@ export function AppMenuBar(): JSX.Element {
             aria-haspopup="menu"
             aria-expanded={openIndex === i}
             data-testid={menu.testId}
-            onClick={() => { setOpenIndex(openIndex === i ? null : i); }}
+            onClick={() => {
+              setOpenIndex(openIndex === i ? null : i);
+            }}
             className={`h-7 rounded px-2 text-xs text-slate-700 hover:bg-slate-100 ${focusRing}`}
           >
             {t(locale, menu.labelKey)}
           </button>
           {openIndex === i && (
-            <div ref={panelRef} role="menu" className={`absolute left-0 top-full z-[9990] mt-1 min-w-[12rem] ${menuPanel}`}>
+            <div
+              ref={panelRef}
+              role="menu"
+              className={`absolute left-0 top-full z-[9990] mt-1 min-w-[12rem] ${menuPanel}`}
+            >
               {menu.items.map((item) => (
                 <React.Fragment key={item.testId}>
                   {item.separatorBefore === true && <div className="my-1 h-px bg-slate-200" />}
@@ -779,11 +891,16 @@ export function AppMenuBar(): JSX.Element {
                     role="menuitem"
                     data-testid={item.testId}
                     disabled={item.disabled === true}
-                    onClick={() => { setOpenIndex(null); item.onSelect(); }}
+                    onClick={() => {
+                      setOpenIndex(null);
+                      item.onSelect();
+                    }}
                     className={menuItem}
                   >
                     <span className="flex-1">{t(locale, item.labelKey)}</span>
-                    {item.shortcut !== undefined && <span className="text-slate-400">{item.shortcut}</span>}
+                    {item.shortcut !== undefined && (
+                      <span className="text-slate-400">{item.shortcut}</span>
+                    )}
                   </button>
                 </React.Fragment>
               ))}
@@ -801,9 +918,11 @@ export function AppMenuBar(): JSX.Element {
 - [ ] **Step 5: 运行测试确认通过**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/shell/__tests__/AppMenuBar.test.tsx
 ```
+
 Expected: PASS（4 个用例）
 
 - [ ] **Step 6: Commit**
@@ -820,10 +939,12 @@ git commit -m "feat(shell): add self-drawn AppMenuBar with focus-into-menu"
 **背景**：高频命令（新建模块/容器/参数/引用、保存、生成）从 AppHeader 迁到独立命令条。本任务只建组件与渲染，**不改 AppHeader**（Task 8 才接线）。
 
 **Files:**
+
 - Create: `src/renderer/shell/CommandBar.tsx`
 - Create: `src/renderer/shell/__tests__/CommandBar.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `classes.ts` 的 `btn` / `btnPrimary` / `btnGhost` / `sectionTitle` / `groupDivider`；`AppMenuBar` 的 `MenuItemDef` 模式
 - Produces: `<CommandBar />` 无 props；`CommandBarProps` 若需回调则以 `onXxx` 命名传入
 
@@ -836,7 +957,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { CommandBar } from '../CommandBar.js';
 
-afterEach(() => { cleanup(); });
+afterEach(() => {
+  cleanup();
+});
 
 describe('CommandBar', () => {
   it('renders four command groups with section titles', () => {
@@ -857,9 +980,11 @@ describe('CommandBar', () => {
 - [ ] **Step 2: 运行确认失败**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/shell/__tests__/CommandBar.test.tsx
 ```
+
 Expected: FAIL，`Cannot find module '../CommandBar.js'`
 
 - [ ] **Step 3: 实现**
@@ -908,27 +1033,54 @@ export function CommandBar(): JSX.Element {
       </Group>
       <span className={groupDivider} />
       <Group title={t(locale, 'cmdGroup.definition')}>
-        <button type="button" className={btnGhost} data-testid="cmd-new-module" disabled={!canEdit} title={t(locale, 'cmd.newModuleHint')}>
+        <button
+          type="button"
+          className={btnGhost}
+          data-testid="cmd-new-module"
+          disabled={!canEdit}
+          title={t(locale, 'cmd.newModuleHint')}
+        >
           {t(locale, 'cmd.newModule')}
         </button>
-        <button type="button" className={btnGhost} data-testid="cmd-new-container" disabled={!canEdit} title={t(locale, 'cmd.newContainerHint')}>
+        <button
+          type="button"
+          className={btnGhost}
+          data-testid="cmd-new-container"
+          disabled={!canEdit}
+          title={t(locale, 'cmd.newContainerHint')}
+        >
           {t(locale, 'cmd.newContainer')}
         </button>
-        <button type="button" className={btnGhost} data-testid="cmd-new-parameter" disabled={!canEdit} title={t(locale, 'cmd.newParameterHint')}>
+        <button
+          type="button"
+          className={btnGhost}
+          data-testid="cmd-new-parameter"
+          disabled={!canEdit}
+          title={t(locale, 'cmd.newParameterHint')}
+        >
           {t(locale, 'cmd.newParameter')}
         </button>
       </Group>
       <span className={groupDivider} />
       <Group title={t(locale, 'cmdGroup.value')}>
-        <button type="button" className={btnGhost} data-testid="cmd-undo" disabled={busy}>{t(locale, 'menuBar.undo')}</button>
-        <button type="button" className={btnGhost} data-testid="cmd-redo" disabled={busy}>{t(locale, 'menuBar.redo')}</button>
+        <button type="button" className={btnGhost} data-testid="cmd-undo" disabled={busy}>
+          {t(locale, 'menuBar.undo')}
+        </button>
+        <button type="button" className={btnGhost} data-testid="cmd-redo" disabled={busy}>
+          {t(locale, 'menuBar.redo')}
+        </button>
       </Group>
       <span className={groupDivider} />
       <Group title={t(locale, 'cmdGroup.generate')}>
         <button type="button" className={btn} data-testid="btn-save" disabled={!dirty}>
           {t(locale, 'menuBar.save')}
         </button>
-        <button type="button" className={btnPrimary} data-testid="btn-generate" disabled={!canGenerate}>
+        <button
+          type="button"
+          className={btnPrimary}
+          data-testid="btn-generate"
+          disabled={!canGenerate}
+        >
           {t(locale, 'cmd.generate')}
         </button>
       </Group>
@@ -945,9 +1097,11 @@ export function CommandBar(): JSX.Element {
 - [ ] **Step 5: 运行确认通过**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/shell/__tests__/CommandBar.test.tsx
 ```
+
 Expected: PASS
 
 - [ ] **Step 6: Commit**
@@ -962,12 +1116,14 @@ git commit -m "feat(shell): add grouped CommandBar"
 ## Task 7: 建 `Breadcrumb` 与 `StatusBar`
 
 **Files:**
+
 - Create: `src/renderer/shell/Breadcrumb.tsx`
 - Create: `src/renderer/shell/StatusBar.tsx`
 - Create: `src/renderer/shell/__tests__/Breadcrumb.test.tsx`
 - Create: `src/renderer/shell/__tests__/StatusBar.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `classes.ts`；`useArxmlStore` 的 `activeDocumentPath` / `selectedPath` / `documentPaths` / `locale`
 - Produces: `<Breadcrumb />` / `<StatusBar />` 无 props
 
@@ -981,7 +1137,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useArxmlStore } from '../../store/useArxmlStore.js';
 import { Breadcrumb } from '../Breadcrumb.js';
 
-afterEach(() => { cleanup(); });
+afterEach(() => {
+  cleanup();
+});
 beforeEach(() => {
   useArxmlStore.setState({ activeDocumentPath: null, selectedPath: null });
 });
@@ -1007,9 +1165,11 @@ describe('Breadcrumb', () => {
 - [ ] **Step 2: 运行确认失败**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/shell/__tests__/Breadcrumb.test.tsx
 ```
+
 Expected: FAIL，`Cannot find module '../Breadcrumb.js'`
 
 - [ ] **Step 3: 实现 Breadcrumb**
@@ -1026,7 +1186,7 @@ export function Breadcrumb(): JSX.Element {
   const docPath = useArxmlStore((s) => s.activeDocumentPath);
   const selectedPath = useArxmlStore((s) => s.selectedPath);
 
-  const docName = docPath === null ? null : docPath.split(/[/\\]/).pop() ?? docPath;
+  const docName = docPath === null ? null : (docPath.split(/[/\\]/).pop() ?? docPath);
   // 路径段：/EAS/EcuC/EcuCGeneral → ['EAS','EcuC','EcuCGeneral']
   const segments = selectedPath === null ? [] : selectedPath.split('/').filter((s) => s !== '');
 
@@ -1063,7 +1223,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useArxmlStore } from '../../store/useArxmlStore.js';
 import { StatusBar } from '../StatusBar.js';
 
-afterEach(() => { cleanup(); });
+afterEach(() => {
+  cleanup();
+});
 beforeEach(() => {
   useArxmlStore.setState({ documentPaths: [], activeDocumentPath: null, selectedPath: null });
 });
@@ -1091,9 +1253,11 @@ describe('StatusBar', () => {
 - [ ] **Step 5: 运行确认失败，然后实现**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/shell/__tests__/StatusBar.test.tsx
 ```
+
 Expected: FAIL
 
 ```tsx
@@ -1129,9 +1293,11 @@ export function StatusBar(): JSX.Element {
 - [ ] **Step 6: 运行两个测试确认通过**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/shell/__tests__/Breadcrumb.test.tsx src/renderer/shell/__tests__/StatusBar.test.tsx
 ```
+
 Expected: PASS
 
 - [ ] **Step 7: 补 i18n key 并 Commit**
@@ -1150,6 +1316,7 @@ git commit -m "feat(shell): add Breadcrumb and StatusBar"
 **背景**：这是 L2 的核心。`AppHeader.tsx` 403 行 + 7 个子组件；`components/AppHeader.tsx` 里有 13 个菜单项 testid，`AppHeader/` 子目录里有 15 个。**10 个 e2e 依赖这些 testid，必须原样平移。**
 
 **Files:**
+
 - Create: `src/renderer/shell/Shell.tsx`
 - Modify: `src/renderer/App.tsx`（替换 `<AppHeader>` 为 `<Shell>`）
 - Delete: `src/renderer/components/AppHeader.tsx`
@@ -1157,16 +1324,19 @@ git commit -m "feat(shell): add Breadcrumb and StatusBar"
 - Modify: `src/renderer/styles.css`（删除 `.app-header*` 段，约 440 行中的 AppHeader 部分）
 
 **Interfaces:**
+
 - Consumes: Task 5/6/7 的 `AppMenuBar` / `CommandBar` / `Breadcrumb` / `StatusBar`
 - Produces: `<Shell>` 组件，内部容器带 `data-testid="app-header"` 与 `data-tour-id="app-header"`；13 个菜单项 testid 全部平移
 
 - [ ] **Step 1: 先记录现有 testid 清单（防遗漏）**
 
 Run:
+
 ```bash
 grep -o 'data-testid="[a-z0-9-]*"' src/renderer/components/AppHeader.tsx src/renderer/components/AppHeader/*.tsx | sort -u > /tmp/appheader-testids.txt
 wc -l /tmp/appheader-testids.txt
 ```
+
 Expected: ≥ 28 个不同 testid。这份清单是 Task 8 的验收依据。
 
 - [ ] **Step 2: 写 Shell 失败测试**
@@ -1178,7 +1348,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { Shell } from '../Shell.js';
 
-afterEach(() => { cleanup(); });
+afterEach(() => {
+  cleanup();
+});
 
 describe('Shell — 契约保全（spec §4.3）', () => {
   it('keeps data-testid="app-header" on the top bar', () => {
@@ -1219,9 +1391,11 @@ describe('Shell — 契约保全（spec §4.3）', () => {
 - [ ] **Step 3: 运行确认失败**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/shell/__tests__/Shell.test.tsx
 ```
+
 Expected: FAIL，`Cannot find module '../Shell.js'`
 
 - [ ] **Step 4: 实现 Shell**
@@ -1237,11 +1411,7 @@ import { CommandBar } from './CommandBar.js';
 
 export function Shell(): JSX.Element {
   return (
-    <header
-      className="flex shrink-0 flex-col"
-      data-testid="app-header"
-      data-tour-id="app-header"
-    >
+    <header className="flex shrink-0 flex-col" data-testid="app-header" data-tour-id="app-header">
       <AppMenuBar />
       <CommandBar />
       <Breadcrumb />
@@ -1271,17 +1441,21 @@ export function Shell(): JSX.Element {
 - [ ] **Step 6: 运行 Shell 测试**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/shell/__tests__/Shell.test.tsx
 ```
+
 Expected: PASS
 
 - [ ] **Step 7: 类型检查**
 
 Run:
+
 ```bash
 pnpm type-check
 ```
+
 Expected: 通过。若有 `AppHeader` 残留 import 报错，逐个清理。
 
 - [ ] **Step 8: Commit**
@@ -1298,6 +1472,7 @@ git commit -m "feat(shell): replace AppHeader with Shell (menubar + commandbar +
 **背景**：`styles.css` 中 `.app-header*` / `.app-*` 约 440 行是 AppHeader 的唯一样式来源。删除组件后这些规则必须同步删掉，否则成为死代码并干扰后续 Tailwind 覆盖（`styles.css` 的 import 顺序在 utilities 之后，会压过内联 class）。
 
 **Files:**
+
 - Delete: `src/renderer/components/AppHeader.tsx`
 - Delete: `src/renderer/components/AppHeader/*.tsx`（保留 `__tests__` 到 Task 10 处理）
 - Modify: `src/renderer/styles.css:59-527`（删除 header / status-footer / workspace 段中已无消费者的部分）
@@ -1305,15 +1480,18 @@ git commit -m "feat(shell): replace AppHeader with Shell (menubar + commandbar +
 - Delete: `src/renderer/components/AppHeader/__tests__/`
 
 **Interfaces:**
+
 - Consumes: Task 8 的 `Shell`
 - Produces: 无 AppHeader 残留；`styles.css` 减少约 400 行
 
 - [ ] **Step 1: 确认无生产代码引用 AppHeader**
 
 Run:
+
 ```bash
 grep -rn "AppHeader" src/renderer --include=*.tsx --include=*.ts | grep -v "__tests__"
 ```
+
 Expected: 只剩注释。若有 import，先清理。
 
 - [ ] **Step 2: 删除组件与测试**
@@ -1338,11 +1516,13 @@ git rm src/renderer/components/__tests__/AppHeader.test.tsx \
 先列出 `.app-header*` 规则范围：
 
 Run:
+
 ```bash
 grep -n "^\.app-\|^\.app-header\|^\.status-footer" src/renderer/styles.css | head -40
 ```
 
 逐条确认其类名已无 TSX 消费（`grep -rn "className=\"app-header" src/renderer --include=*.tsx` 应为空），然后删除对应规则块。**保留**：
+
 - `.app-shell`（App.tsx 仍在用）
 - `.workspace`（Task 19 前仍被 dock 用）
 - `.sr-only`（无障碍工具类）
@@ -1351,17 +1531,21 @@ grep -n "^\.app-\|^\.app-header\|^\.status-footer" src/renderer/styles.css | hea
 - [ ] **Step 4: 跑受影响测试**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/__tests__/App.test.tsx src/renderer/__tests__/App.panelErrorBoundary.test.tsx
 ```
+
 Expected: 通过。`App.panelErrorBoundary.test.tsx:48,56` 断言 `app-header` testid——Shell 保留了它，应仍绿。
 
 - [ ] **Step 5: 类型检查 + lint**
 
 Run:
+
 ```bash
 pnpm type-check && pnpm lint
 ```
+
 Expected: 通过
 
 - [ ] **Step 6: Commit**
@@ -1378,11 +1562,13 @@ git commit -m "refactor(shell): remove AppHeader and its dead CSS"
 **背景**：Task 8 只是把组件换掉了，`onOpenDbc` / `onOpenOdx` / `onGenerate` / `onToggleScriptPanel` 等 18 个回调还没有出口。本任务用 CustomEvent + store 把它们接上。
 
 **Files:**
+
 - Modify: `src/renderer/App.tsx`（新增 `useEffect` 监听 `ui-v3:*` 事件）
 - Modify: `src/renderer/shell/CommandBar.tsx`（触发事件而非直接调 store）
 - Test: `src/renderer/__tests__/App.shellEvents.test.tsx`
 
 **Interfaces:**
+
 - Consumes: Task 6 的 `CommandBar`；Task 5 的 `AppMenuBar`
 - Produces: 事件契约（组件 dispatch，App 监听）：
   - `ui-v3:save` → `onSave`
@@ -1423,9 +1609,11 @@ describe('App shell event bridge', () => {
 `src/renderer/shell/events.ts` 在 **Task 5 Step 3** 已创建（含 `openProject` / `toggleShellMode` / `resetLayout`）。本任务只补 App 侧监听，不重复定义。
 
 Run:
+
 ```bash
 grep -c "as const" src/renderer/shell/events.ts
 ```
+
 Expected: ≥ 1
 
 - [ ] **Step 3: App 侧监听**
@@ -1437,22 +1625,68 @@ Expected: ≥ 1
 // 避免菜单栏/命令条各写一遍。
 useEffect(() => {
   const h: Array<[string, () => void]> = [
-    [SHELL_EVENTS.save, () => { void handleSaveAll(); }],
+    [
+      SHELL_EVENTS.save,
+      () => {
+        void handleSaveAll();
+      },
+    ],
     [SHELL_EVENTS.closeProject, onCloseProjectClick],
-    [SHELL_EVENTS.undo, () => { document.dispatchEvent(new CustomEvent('ui-v3:noop')); }],
-    [SHELL_EVENTS.redo, () => { document.dispatchEvent(new CustomEvent('ui-v3:noop')); }],
-    [SHELL_EVENTS.openDbc, () => { openDbcViewer(); }],
-    [SHELL_EVENTS.openOdx, () => { openOdxViewer(); }],
+    [
+      SHELL_EVENTS.undo,
+      () => {
+        document.dispatchEvent(new CustomEvent('ui-v3:noop'));
+      },
+    ],
+    [
+      SHELL_EVENTS.redo,
+      () => {
+        document.dispatchEvent(new CustomEvent('ui-v3:noop'));
+      },
+    ],
+    [
+      SHELL_EVENTS.openDbc,
+      () => {
+        openDbcViewer();
+      },
+    ],
+    [
+      SHELL_EVENTS.openOdx,
+      () => {
+        openOdxViewer();
+      },
+    ],
     [SHELL_EVENTS.openDbcImport, openDbcImportWizard],
     [SHELL_EVENTS.openXlsxBatch, openXlsxBatchWizard],
     [SHELL_EVENTS.openDcmConfig, handleOpenDcmConfig],
-    [SHELL_EVENTS.openOdxImport, () => { setOdxImportWizardOpen(true); }],
-    [SHELL_EVENTS.openStencil, () => { setStencilOpen(true); }],
+    [
+      SHELL_EVENTS.openOdxImport,
+      () => {
+        setOdxImportWizardOpen(true);
+      },
+    ],
+    [
+      SHELL_EVENTS.openStencil,
+      () => {
+        setStencilOpen(true);
+      },
+    ],
     [SHELL_EVENTS.ecucFromBswmd, handleMenuSelectEcucModule],
   ];
   for (const [name, fn] of h) document.addEventListener(name, fn);
-  return () => { for (const [name, fn] of h) document.removeEventListener(name, fn); };
-}, [handleSaveAll, onCloseProjectClick, openDbcViewer, openOdxViewer, openDbcImportWizard, openXlsxBatchWizard, handleOpenDcmConfig, handleMenuSelectEcucModule]);
+  return () => {
+    for (const [name, fn] of h) document.removeEventListener(name, fn);
+  };
+}, [
+  handleSaveAll,
+  onCloseProjectClick,
+  openDbcViewer,
+  openOdxViewer,
+  openDbcImportWizard,
+  openXlsxBatchWizard,
+  handleOpenDcmConfig,
+  handleMenuSelectEcucModule,
+]);
 ```
 
 > 具体函数名以 `App.tsx` 现有的 handler 为准（`useAppMainHandlers` / `useWizardHandlers` 导出）。执行时按实际名称对应。
@@ -1462,17 +1696,21 @@ useEffect(() => {
 Task 5/6 的实现已直接引用 `SHELL_EVENTS`（不是字面量）。本步只做校验：
 
 Run:
+
 ```bash
 grep -rn "ui-v3:" src/renderer/shell/*.tsx || echo "无字面量残留"
 ```
+
 Expected: `无字面量残留`
 
 - [ ] **Step 5: 跑 e2e 验证接线**
 
 Run:
+
 ```bash
 pnpm exec playwright test tests/e2e/new-project-dialog.spec.ts tests/e2e/dock-workbench.spec.ts --reporter=line
 ```
+
 Expected: 通过（这两个 spec 依赖 `btn-project-new` / `btn-view-menu`；若失败说明 testid 未平移，回到 Task 8）
 
 - [ ] **Step 6: Commit**
@@ -1489,15 +1727,17 @@ git commit -m "feat(shell): wire shell events to app handlers"
 **背景**：`TreeNode.tsx:101-167` 已有 ↑↓←→ + Enter/Space。本期新增 Home/End、首字母跳转、F2、Delete、祖先自动展开。
 
 **Files:**
+
 - Modify: `src/renderer/components/tree/TreeNode.tsx`（`handleKeyDown` 加分支）
 - Modify: `src/renderer/components/tree/Tree.tsx`（`expanded` 加祖先补全）
 - Test: `src/renderer/components/tree/__tests__/Tree.keyboard.test.tsx`（新建）
 
 **Interfaces:**
+
 - Consumes: **真实签名（已核实 `Tree.tsx:90-103`）**：
   ```ts
   interface TreeProps {
-    store: ArxmlStoreApi;                 // 必传，不是可选
+    store: ArxmlStoreApi; // 必传，不是可选
     onContextMenu?: (path: string, kind: TreeKind, e: ReactMouseEvent) => void;
   }
   ```
@@ -1514,7 +1754,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Tree } from '../Tree.js';
 
-afterEach(() => { cleanup(); });
+afterEach(() => {
+  cleanup();
+});
 
 // 复用 Tree.test.tsx:1-60 的 renderTree 辅助（执行时从那里复制过来）：
 //   function renderTree(overrides = {}) { return render(<Tree store={fakeStore} ... />); }
@@ -1566,9 +1808,11 @@ describe('Tree keyboard — UI v3 additions', () => {
 - [ ] **Step 2: 运行确认失败**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/components/tree/__tests__/Tree.keyboard.test.tsx
 ```
+
 Expected: FAIL（Home/End/F2/Delete 无反应）
 
 - [ ] **Step 3: 扩展 `handleKeyDown`**
@@ -1632,7 +1876,11 @@ useEffect(() => {
   setExpanded((prev) => {
     const next = new Set(prev);
     let changed = false;
-    for (const a of ancestors) if (!next.has(a)) { next.add(a); changed = true; }
+    for (const a of ancestors)
+      if (!next.has(a)) {
+        next.add(a);
+        changed = true;
+      }
     return changed ? next : prev;
   });
 }, [selectedPath]);
@@ -1641,9 +1889,11 @@ useEffect(() => {
 - [ ] **Step 5: 运行测试**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/components/tree/__tests__/
 ```
+
 Expected: 新测试通过，且现有 `Tree.test.tsx` 的方向键 4 条仍绿。
 
 - [ ] **Step 6: Commit**
@@ -1660,10 +1910,12 @@ git commit -m "feat(tree): add Home/End/F2/Delete/first-letter nav and ancestor 
 **背景**：bswmd-tool 的做法是 `aria-hidden="true"` + `tabIndex={-1}`，理由「右键、F2、Delete 已覆盖」。但审核发现它的右键菜单**只有鼠标**，没有 Shift+F10——照抄会制造读屏缺口。**本任务先补 Shift+F10，再隐藏按钮。**
 
 **Files:**
+
 - Modify: `src/renderer/components/tree/TreeNode.tsx`（行内按钮 + Shift+F10 分支）
 - Modify: `src/renderer/components/ContextMenu.tsx`（若需键盘入口）
 
 **Interfaces:**
+
 - Consumes: Task 11 的 `onRenameRequest` / `onDeleteRequest`；现有 `onContextMenu`
 - Produces: 行内按钮 testid `tree-add:<path>` / `tree-menu:<path>`
 
@@ -1692,9 +1944,11 @@ it('inline buttons are hidden from screen readers only after keyboard entry exis
 - [ ] **Step 2: 运行确认失败**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/components/tree/__tests__/Tree.keyboard.test.tsx
 ```
+
 Expected: 第一条 FAIL（Shift+F10 无反应）
 
 - [ ] **Step 3: 加 Shift+F10 分支**
@@ -1724,8 +1978,10 @@ if (e.key === 'F10' && e.shiftKey) {
 在 `TreeNode` 的 row 内、内容之后：
 
 ```tsx
-{/* 行内快捷入口：鼠标用户不必先右键。动作与右键菜单完全同源。
-    Shift+F10 已提供键盘入口，因此这里对读屏隐藏是安全的。 */}
+{
+  /* 行内快捷入口：鼠标用户不必先右键。动作与右键菜单完全同源。
+    Shift+F10 已提供键盘入口，因此这里对读屏隐藏是安全的。 */
+}
 <div
   className="ml-auto flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100"
   aria-hidden="true"
@@ -1762,7 +2018,7 @@ if (e.key === 'F10' && e.shiftKey) {
   >
     …
   </button>
-</div>
+</div>;
 ```
 
 > `h-6 w-6`（24px）满足 SC 2.5.8；`canCreate` / `onOpenMenu` 按现有 `Tree.tsx` 的右键逻辑命名对应。
@@ -1770,9 +2026,11 @@ if (e.key === 'F10' && e.shiftKey) {
 - [ ] **Step 5: 运行测试**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/components/tree/__tests__/
 ```
+
 Expected: PASS
 
 - [ ] **Step 6: Commit**
@@ -1792,19 +2050,20 @@ git commit -m "feat(tree): add Shift+F10 menu entry and inline hover buttons"
 
 `.tree [role='treeitem'] button` 的选择器特异性是 **0,2,1**，会压过所有 Tailwind 工具类（0,1,0 / 带 hover 0,2,0）。Task 12 新加的行内 `+` / `…` 按钮（`TreeNode.tsx` 行内 hover 按钮容器）当前**实际被以下属性覆盖**：
 
-| 被覆盖的 utility | 覆盖规则（0,2,1） | 实际表现 | 删除 Tree 段后的期望 |
-|---|---|---|---|
-| `text-slate-500`（0,1,0） | `color: inherit` | 图标颜色继承行文字色 | 恢复 slate-500 |
-| `hover:bg-slate-200`（0,2,0） | `background: transparent` | 悬停无底色 | 恢复浅灰悬停底色 |
-| `text-xs`（0,1,0） | `font: inherit` | 字号继承 13px 而非 12px | 恢复 12px |
-| `p-*` / `px-*`（若新增） | `padding: 0` | 内边距恒为 0 | 工具类生效 |
-| `border*`（若新增） | `border: 0` | 边框恒无 | 工具类生效 |
+| 被覆盖的 utility              | 覆盖规则（0,2,1）         | 实际表现                | 删除 Tree 段后的期望 |
+| ----------------------------- | ------------------------- | ----------------------- | -------------------- |
+| `text-slate-500`（0,1,0）     | `color: inherit`          | 图标颜色继承行文字色    | 恢复 slate-500       |
+| `hover:bg-slate-200`（0,2,0） | `background: transparent` | 悬停无底色              | 恢复浅灰悬停底色     |
+| `text-xs`（0,1,0）            | `font: inherit`           | 字号继承 13px 而非 12px | 恢复 12px            |
+| `p-*` / `px-*`（若新增）      | `padding: 0`              | 内边距恒为 0            | 工具类生效           |
+| `border*`（若新增）           | `border: 0`               | 边框恒无                | 工具类生效           |
 
 另外 `.tree [role='treeitem'] { outline: none }`（0,2,1）会压过任何 `focus-visible:ring-*` 工具类；树焦点可见性必须继续由 Step 1 表中的 `:focus-visible > .tree-item-row` inset 描边承担，迁移时不要只给 treeitem 加 `focusRing` 就以为完事。
 
 **验收点**：Step 4 删除后，在真实 UI 里 hover 行内 `+` / `…` 按钮应看到 `slate-200` 底色与 12px 字形；若仍无底色，说明还有未列出的高特异性规则残留，需补进上表再删。
 
 **Files:**
+
 - Modify: `src/renderer/styles.css`（删除 `.tree*` 段）
 - Modify: `src/renderer/components/tree/TreeNode.tsx`（按状态算 className）
 - Modify: `src/renderer/components/tree/Tree.tsx`
@@ -1813,6 +2072,7 @@ git commit -m "feat(tree): add Shift+F10 menu entry and inline hover buttons"
 - Test: 现有 `Tree.test.tsx` 的 class 断言（见清单）
 
 **Interfaces:**
+
 - Consumes: `classes.ts` 的 `rowSelected` / `textPrimary` / `textMuted` / `surfaceApp` / `focusRing`
 - Produces: Tree 组件内联 Tailwind；`styles.css` 减少 287 行
 
@@ -1820,16 +2080,16 @@ git commit -m "feat(tree): add Shift+F10 menu entry and inline hover buttons"
 
 逐条列出 `styles.css:578-865` 中每个 `var(--x)`，写进本任务 report：
 
-| 规则 | token | class |
-|---|---|---|
-| `.tree` background | `--surface-app` | `bg-slate-50` |
-| `.tree` color | `--text-primary` | `text-slate-900` |
-| `.tree.empty` color | `--text-muted` | `text-slate-500`（**注意不是 slate-400**，见 spec §3.5） |
-| `.tree-item-row:hover` background | `--border-subtle` | `hover:bg-slate-200` |
-| `[aria-selected='true'] > .tree-item-row` background | `--brand-alpha-soft` | `bg-blue-500/[0.06]` |
-| `[aria-selected='true']` border-left | `--brand-500` | `border-l-[3px] border-blue-500` |
-| `[aria-selected='true']` color | `--chrome-border` | `text-slate-700` |
-| `:focus-visible > .tree-item-row` box-shadow | `--brand-500` | `focus-visible:shadow-[inset_0_0_0_1px_#3b82f6]` |
+| 规则                                                 | token                | class                                                    |
+| ---------------------------------------------------- | -------------------- | -------------------------------------------------------- |
+| `.tree` background                                   | `--surface-app`      | `bg-slate-50`                                            |
+| `.tree` color                                        | `--text-primary`     | `text-slate-900`                                         |
+| `.tree.empty` color                                  | `--text-muted`       | `text-slate-500`（**注意不是 slate-400**，见 spec §3.5） |
+| `.tree-item-row:hover` background                    | `--border-subtle`    | `hover:bg-slate-200`                                     |
+| `[aria-selected='true'] > .tree-item-row` background | `--brand-alpha-soft` | `bg-blue-500/[0.06]`                                     |
+| `[aria-selected='true']` border-left                 | `--brand-500`        | `border-l-[3px] border-blue-500`                         |
+| `[aria-selected='true']` color                       | `--chrome-border`    | `text-slate-700`                                         |
+| `:focus-visible > .tree-item-row` box-shadow         | `--brand-500`        | `focus-visible:shadow-[inset_0_0_0_1px_#3b82f6]`         |
 
 > 最后一条 `:focus-visible` 是树**唯一**的焦点可见性来源（spec §3.5），迁移后必须单独验收：键盘 Tab 到树行时能看到 1px 蓝色内描边。
 
@@ -1850,6 +2110,7 @@ git commit -m "feat(tree): add Shift+F10 menu entry and inline hover buttons"
 ```
 
 **保留类名**（`Tree.test.tsx:222,320,347` 断言它们，见清单标注「保留类名」）：
+
 - `tree-item-row`（行与子组分离的结构契约）
 - `tree-children`
 - `kind-dot` / `kind-module` / `kind-container`
@@ -1859,9 +2120,11 @@ git commit -m "feat(tree): add Shift+F10 menu entry and inline hover buttons"
 - [ ] **Step 3: 跑树测试**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/components/tree/__tests__/
 ```
+
 Expected: 全绿（含 `Tree.test.tsx` 的 4 条 class 断言——它们断言的是保留类名）
 
 - [ ] **Step 4: 删除 styles.css 的 tree 段**
@@ -1871,10 +2134,12 @@ Expected: 全绿（含 `Tree.test.tsx` 的 4 条 class 断言——它们断言�
 - [ ] **Step 5: 跑受影响测试 + 类型检查**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/components/tree/ src/renderer/components/LeftPanel* src/renderer/components/ValidationPanel*
 pnpm type-check
 ```
+
 Expected: 通过
 
 - [ ] **Step 6: Commit**
@@ -1891,6 +2156,7 @@ git commit -m "refactor(tree): migrate tree styles to inline Tailwind classes"
 **背景**：`ScriptPanel.css` 601 行，被 5 个组件跨文件消费（`ScriptLibrary.tsx` / `ScriptOutput.tsx` / `ScriptEditor.tsx` / `ScriptKindBadge.tsx` + `ScriptPanel.tsx`）。**删除单位是家族，不是文件。**
 
 **Files:**
+
 - Delete: `src/renderer/components/ScriptPanel/ScriptPanel.css`
 - Modify: `src/renderer/components/ScriptPanel/ScriptPanel.tsx`
 - Modify: `src/renderer/components/ScriptPanel/ScriptLibrary.tsx`
@@ -1900,16 +2166,19 @@ git commit -m "refactor(tree): migrate tree styles to inline Tailwind classes"
 - Test: `src/renderer/components/ScriptPanel/__tests__/*.test.tsx`（按清单处置）
 
 **Interfaces:**
+
 - Consumes: `classes.ts` 全部五层
 - Produces: 无 CSS 依赖的 ScriptPanel 家族
 
 - [ ] **Step 1: 枚举消费方与断言**
 
 Run:
+
 ```bash
 grep -rn "script-library\|script-output\|script-editor\|script-kind-\|is-selected\|script-panel-" src/renderer --include=*.tsx | grep -v "__tests__"
 grep -rn "is-selected\|script-kind-validator\|script-library\|script-editor-host\|script-output" src/renderer/components/ScriptPanel/__tests__/
 ```
+
 把输出写进本任务 report，逐条对应清单里的处置。
 
 - [ ] **Step 2: 按清单处置断言**
@@ -1945,20 +2214,25 @@ export const kindBadgeByKind: Record<string, string> = {
 ```bash
 git rm src/renderer/components/ScriptPanel/ScriptPanel.css
 ```
+
 删除 `ScriptPanel.tsx` 里的 `import './ScriptPanel.css';`。
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/components/ScriptPanel/__tests__/
 ```
+
 Expected: 全绿
 
 - [ ] **Step 5: 视觉冒烟**
 
 Run:
+
 ```bash
 pnpm dev
 ```
+
 手工打开脚本面板，确认：列表选中态有左边条、kind 徽标颜色正确、输出区可滚动、按钮高度一致（28px）。
 
 - [ ] **Step 6: Commit**
@@ -1975,12 +2249,14 @@ git commit -m "refactor(script-panel): migrate 601-line CSS family to classes.ts
 **背景**：`DbcImportWizard.css` 被 4 个 steps 文件跨文件消费。且 `DbcImportWizard.test.tsx:620` 直接读 CSS 断言 `flex-shrink: 0`——jsdom 无法测 flex 布局，这条断言需要改写或标注缺口。
 
 **Files:**
+
 - Delete: `src/renderer/components/DbcImportWizard/DbcImportWizard.css`
 - Modify: `src/renderer/components/DbcImportWizard/DbcImportWizard.tsx`
 - Modify: `src/renderer/components/DbcImportWizard/steps/*.tsx`（4 个）
 - Modify: `src/renderer/components/DbcImportWizard/__tests__/DbcImportWizard.test.tsx:615-625`
 
 **Interfaces:**
+
 - Consumes: `classes.ts` 的 `modalOverlay` / `modalPanel` / `modalBody` / `tableShell` / `badge`
 - Produces: 无 CSS 依赖
 
@@ -2005,9 +2281,11 @@ it('does not shrink module groups inside the scroll containers (PduR stays reach
 - [ ] **Step 3: 删除 CSS 并跑测试**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/components/DbcImportWizard/__tests__/
 ```
+
 Expected: 全绿
 
 - [ ] **Step 4: Commit**
@@ -2024,6 +2302,7 @@ git commit -m "refactor(dbc-wizard): migrate 486-line CSS family to classes.ts"
 **背景**：这三个是 300+ 行的重灾区，且跨文件消费严重（`TemplatePreview.tsx` / `TemplateCardRow.tsx` 用 `NewProjectDialog.css` 的 11 个类）。
 
 **Files:**
+
 - Delete: `src/renderer/components/ModuleFromBswmdPicker.css`
 - Delete: `src/renderer/components/NewProjectDialog.css`
 - Delete: `src/renderer/components/ProjectPanel.css`
@@ -2036,12 +2315,14 @@ git commit -m "refactor(dbc-wizard): migrate 486-line CSS family to classes.ts"
 - Test: 对应 `__tests__`（按清单处置）
 
 **Interfaces:**
+
 - Consumes: `classes.ts` 的 `modalOverlay` / `modalPanel` / `modalHeader` / `modalBody` / `modalFooter` / `field` / `btn` / `btnPrimary`
 - Produces: 无 CSS 依赖
 
 - [ ] **Step 1: 逐家族枚举消费方**
 
 Run:
+
 ```bash
 for f in ModuleFromBswmdPicker NewProjectDialog ProjectPanel; do
   echo "=== $f ==="
@@ -2064,9 +2345,11 @@ done
 - [ ] **Step 4: 删除 CSS 并跑测试**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/components/__tests__/NewProjectDialog.test.tsx src/renderer/components/__tests__/TemplateCard.test.tsx src/renderer/components/__tests__/BswmdPickerDialog.test.tsx src/renderer/components/__tests__/ProjectPanel.test.tsx
 ```
+
 Expected: 全绿
 
 - [ ] **Step 5: Commit**
@@ -2086,15 +2369,18 @@ git commit -m "refactor(dialogs): migrate ModuleFromBswmdPicker/NewProjectDialog
 `BswmdChip.css` / `BswmdPickerDialog.css` / `CascadeConfirmDialog.css` / `ConfirmDialog.css` / `ConfirmDialog2.css` / `ContextMenu.css` / `DiagnosticExtractSuccessDialog.css` / `DiagnosticsPanel.css` / `DiffTable.css` / `ErrorBanner.css` / `ErrorBoundary.css` / `FileListTab.css` / `ImportEntry.css` / `LeftPanel.css` / `ModuleSelectionPanel.css` / `OdxImportWizard/OdxImportWizard.css` / `OdxViewer/OdxViewer.css` / `PanelErrorBoundary.css` / `PromptDialog.css` / `RemoveModuleConfirmDialog.css` / `TemplateCard.css` / `ValidationPanel/ValidationPanel.css` / `ValidationPanel.css` / `XlsxBatchWizard/XlsxBatchWizard.css` / `dcmConfig/DcmConfigErrorToast.css` / `dcmConfig/DcmConfigSuccessDialog.css` / `editor/CollectionTableView.css` / `editor/modes/BooleanEditor.css` / `editor/modes/EnumEditor.css` / `editor/ParamEditorEmptyState.css`
 
 **Interfaces:**
+
 - Consumes: `classes.ts`
 - Produces: 全仓组件 CSS 清零（除 `keyboard.css` 与 `styles.css`）
 
 - [ ] **Step 1: 按「文件 + 消费方」成组迁移**
 
 每次取一个 CSS 文件，先：
+
 ```bash
 grep -rn "<该文件的类名前缀>" src/renderer --include=*.tsx | grep -v "__tests__"
 ```
+
 确认消费方完整，再改组件、再删文件、再跑该组件测试。
 
 **特别注意 `ErrorBanner.css`**：它含 9 个 `error-viewer-*` 类，被 `ErrorViewerModal.tsx` 消费且后者**不 import** 它。删除前必须先改 `ErrorViewerModal.tsx`。
@@ -2108,9 +2394,11 @@ grep -rn "<该文件的类名前缀>" src/renderer --include=*.tsx | grep -v "__
 - [ ] **Step 3: 最终确认无组件 CSS 残留**
 
 Run:
+
 ```bash
 find src/renderer -name "*.css" | grep -v "styles.css" | grep -v "keyboard.css" | grep -v "styles/tokens.css"
 ```
+
 Expected: 空输出（`tokens.css` 在 Task 20 才删）
 
 - [ ] **Step 4: Commit（分批）**
@@ -2124,17 +2412,20 @@ Expected: 空输出（`tokens.css` 在 Task 20 才删）
 **背景**：`keyboard.css` 197 行、22 处 `var()`、依赖 6 个 token（`--overlay-scrim` / `--surface-panel` / `--text-muted` / `--border-subtle` / `--brand-tint-soft` / `--overlay-scrim-soft`）。spec §3.4 说「保留」，但没说它依赖 token——删 tokens 前必须处理。
 
 **Files:**
+
 - Modify: `src/renderer/keyboard/keyboard.css`
 - Modify: `src/renderer/keyboard/CommandPalette.tsx`
 - Modify: `src/renderer/keyboard/CheatSheet.tsx`
 
 **Interfaces:**
+
 - Consumes: `classes.ts`
 - Produces: `keyboard.css` 删除或零 `var()`
 
 - [ ] **Step 1: 枚举 22 处 var()**
 
 Run:
+
 ```bash
 grep -n "var(--" src/renderer/keyboard/keyboard.css
 ```
@@ -2146,17 +2437,21 @@ grep -n "var(--" src/renderer/keyboard/keyboard.css
 - [ ] **Step 3: 删除 keyboard.css 或清空 var()**
 
 Run:
+
 ```bash
 grep -c "var(--" src/renderer/keyboard/keyboard.css
 ```
+
 Expected: `0`
 
 - [ ] **Step 4: 跑 keyboard 测试**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/keyboard/__tests__/
 ```
+
 Expected: 全绿
 
 - [ ] **Step 5: Commit**
@@ -2173,6 +2468,7 @@ git commit -m "refactor(keyboard): remove token dependency from keyboard.css"
 **背景**：`WorkspaceContext.Provider` 只在 dock 路径（`App.tsx:587`）；dbc/odx wrapper 是模态；script-panel 双挂载。这些是审核发现的隐藏耦合，必须先补再切默认。
 
 **Files:**
+
 - Create: `src/renderer/shell/Layout.tsx`
 - Create: `src/renderer/shell/dock-overrides.css`
 - Modify: `src/renderer/App.tsx`（双模式分支 + Provider 提到外层）
@@ -2181,6 +2477,7 @@ git commit -m "refactor(keyboard): remove token dependency from keyboard.css"
 - Test: `src/renderer/shell/__tests__/Layout.test.tsx`
 
 **Interfaces:**
+
 - Consumes: Task 8 的 `Shell`；现有 `LeftPanel` / `ParamEditor` / `ScriptPanel` / `WorkspaceContext`
 - Produces: `<Layout mode={'fixed'|'dock'}>`；store 的 `shellMode` 字段；`dock-overrides.css`
 
@@ -2197,7 +2494,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { Layout } from '../Layout.js';
 
-afterEach(() => { cleanup(); });
+afterEach(() => {
+  cleanup();
+});
 
 describe('Layout (fixed mode)', () => {
   it('renders left, center, bottom columns', () => {
@@ -2237,7 +2536,11 @@ export function Layout({ mode }: { mode: 'fixed' | 'dock' }): JSX.Element {
   }
   return (
     <div className="flex h-full min-h-0">
-      <aside className="min-w-0 shrink-0 overflow-auto border-r border-slate-200 bg-white" style={{ width: '30%' }} data-testid="layout-left">
+      <aside
+        className="min-w-0 shrink-0 overflow-auto border-r border-slate-200 bg-white"
+        style={{ width: '30%' }}
+        data-testid="layout-left"
+      >
         <LeftPanel
           onAddEcucFromBswmd={ctx?.handleAddEcucFromBswmd}
           onContextMenu={ctx?.handleContextMenu}
@@ -2313,10 +2616,12 @@ setShellMode: (mode: 'fixed' | 'dock') => void;
 - [ ] **Step 10: 跑测试**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/shell/__tests__/Layout.test.tsx src/renderer/__tests__/App.workspace-resize.test.tsx
 pnpm exec playwright test tests/e2e/dock-workbench.spec.ts --reporter=line
 ```
+
 Expected: 全绿
 
 - [ ] **Step 11: Commit**
@@ -2333,6 +2638,7 @@ git commit -m "feat(layout): add fixed-mode default with optional dock workbench
 **背景**：这是**最后一步**。删之前必须确认全仓已无 `var(--`。
 
 **Files:**
+
 - Delete: `src/renderer/styles/tokens.css`
 - Delete: `src/renderer/__tests__/tokens.test.ts`
 - Delete: `tests/codemod/__tests__/hex-to-tokens.test.ts` + `scripts/codemod/hex-to-tokens.mjs`
@@ -2341,15 +2647,18 @@ git commit -m "feat(layout): add fixed-mode default with optional dock workbench
 - Modify: `.github/workflows/ci.yml:33`（评估是否保留 `pnpm stylelint` stage）
 
 **Interfaces:**
+
 - Consumes: Task 17/18 完成的零 CSS 状态
 - Produces: 全仓无 `var(--`、无 token 层
 
 - [ ] **Step 1: 确认全仓无 var()**
 
 Run:
+
 ```bash
 grep -rn "var(--" src/renderer --include=*.css --include=*.tsx --include=*.ts | grep -v "tokens.css"
 ```
+
 Expected: 空输出。**若有残留，停止本任务，回到对应任务修完。**
 
 - [ ] **Step 2: 删除文件**
@@ -2374,18 +2683,22 @@ git rm scripts/codemod/hex-to-tokens.mjs
 - [ ] **Step 5: 验证门禁交接**
 
 Run:
+
 ```bash
 pnpm stylelint
 pnpm exec eslint src/renderer --ext .ts,.tsx --max-warnings 0
 ```
+
 Expected: stylelint 通过（检查面已很小）；ESLint 通过（裸色值由它承接）
 
 - [ ] **Step 6: 跑核心测试**
 
 Run:
+
 ```bash
 pnpm exec vitest run src/renderer/__tests__/p1-single-theme.test.ts src/renderer/shell/ src/renderer/components/tree/
 ```
+
 Expected: 全绿。`p1-single-theme.test.ts` 的「遍历全部 `.css`」在 CSS 删光后应仍通过（空集合不报错）。
 
 - [ ] **Step 7: Commit**
@@ -2402,24 +2715,29 @@ git commit -m "refactor(styles): delete tokens.css and retire stylelint hex gate
 **背景**：surface-01 拍的就是 dock 默认布局，默认改 fixed 后必变。6 张全部重拍 + 新增 2-3 张。
 
 **Files:**
+
 - Modify: `tests/visual/baseline/visual-regression.spec.ts/*.png`（6 张）
 - Modify: `tests/e2e/visual-regression.spec.ts`（新增 surface）
 
 **Interfaces:**
+
 - Consumes: Task 19 的 fixed 布局
 - Produces: 新基线
 
 - [ ] **Step 1: 确认 harness 可跑**
 
 Run:
+
 ```bash
 pnpm exec playwright test tests/e2e/visual-regression.spec.ts --reporter=line
 ```
+
 Expected: 6 个用例都跑到截图阶段（不应再卡在 `waitForAppReady`）
 
 - [ ] **Step 2: 重拍 6 张**
 
 Run:
+
 ```bash
 pnpm exec playwright test tests/e2e/visual-regression.spec.ts --update-snapshots
 ```
@@ -2427,6 +2745,7 @@ pnpm exec playwright test tests/e2e/visual-regression.spec.ts --update-snapshots
 - [ ] **Step 3: 逐张人工批准**
 
 逐张打开 `tests/visual/baseline/visual-regression.spec.ts/` 下的 PNG，对照检查：
+
 - surface-01：三栏布局正确、菜单栏/命令条/面包屑齐全、无重叠
 - surface-02/03/04/05/06：对话框改为统一的 `modalPanel` 外观、按钮高度一致
 - **每张都检查焦点环可见、字号提升后无文字截断**
@@ -2436,6 +2755,7 @@ pnpm exec playwright test tests/e2e/visual-regression.spec.ts --update-snapshots
 - [ ] **Step 4: 新增 2-3 张**
 
 在 `visual-regression.spec.ts` 加：
+
 - `surface-07-menubar-open`：展开「文件」菜单
 - `surface-08-command-bar`：命令条在禁用态/启用态的对比
 
@@ -2446,6 +2766,7 @@ pnpm exec playwright test tests/e2e/visual-regression.spec.ts --update-snapshots
 ```bash
 pnpm exec playwright test tests/e2e/visual-regression.spec.ts --update-snapshots
 ```
+
 逐张批准。
 
 - [ ] **Step 6: Commit**
@@ -2460,21 +2781,25 @@ git commit -m "test(visual): rebuild baselines for UI v3 and add menubar surface
 ## Task 22: 版本 bump 与合入
 
 **Files:**
+
 - Modify: `package.json`（`version`: `1.56.0` → `2.0.0`）
 - Create: `docs/release-notes/release-notes-v2.0.0.md`
 - Modify: `CHANGELOG.md`
 
 **Interfaces:**
+
 - Consumes: 全部前置任务
 - Produces: v2.0.0
 
 - [ ] **Step 1: 最终门禁**
 
 Run:
+
 ```bash
 pnpm type-check && pnpm lint && pnpm stylelint && pnpm test
 pnpm exec playwright test --reporter=line
 ```
+
 Expected: 全绿。**这是唯一允许跑全量测试的时刻**（发版前）。
 
 - [ ] **Step 2: bump 版本**
@@ -2502,52 +2827,52 @@ git commit -m "chore(release): bump v1.56.0 -> v2.0.0 (UI v3 bswmd-style)"
 
 **Spec 覆盖检查**：
 
-| spec 章节 | 对应 Task |
-|---|---|
-| §3.1 色值映射 | Task 3（classes.ts）、Task 17 |
-| §3.2 metrics 裁决 | Task 3（classes.ts 的 fontSize/radius/shadow） |
-| §3.3 五层结构 | Task 3 |
-| §3.4 迁移纪律 | Task 13-17 各自的「先枚举消费方」步骤 |
-| §3.5 a11y 修正 | Task 3（textMuted/focusOutline）、Task 17（ErrorBanner outline:0）、Task 13（树焦点环） |
-| §3.6 跨文件消费 | Task 14/15/16/17 的消费方枚举 |
-| §4.1 外壳层级 | Task 5/6/7/8 |
-| §4.2 命令归位 | Task 5/6 |
-| §4.3 契约保全 | Task 8（testid/tour-id）、Task 10（事件） |
-| §5.1 键盘 | Task 11 |
-| §5.2 行内按钮 | Task 12 |
-| §5.3 选中一致性 | Task 11（祖先展开） |
-| §6.1 双模式 | Task 19 |
-| §6.2 fixed 组成 | Task 19 |
-| §6.3 四处耦合 | Task 19 |
-| §6.4 dock 覆盖 | Task 19 |
-| §7.2 T-1 e2e 修复 | Task 1/2 |
-| §7.3 验收门 | Task 3（门禁）、Task 4（断言清单）、Task 20（tokens.test）、Task 21（基线） |
-| §9 T0-T9 | 全部映射 |
+| spec 章节         | 对应 Task                                                                               |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| §3.1 色值映射     | Task 3（classes.ts）、Task 17                                                           |
+| §3.2 metrics 裁决 | Task 3（classes.ts 的 fontSize/radius/shadow）                                          |
+| §3.3 五层结构     | Task 3                                                                                  |
+| §3.4 迁移纪律     | Task 13-17 各自的「先枚举消费方」步骤                                                   |
+| §3.5 a11y 修正    | Task 3（textMuted/focusOutline）、Task 17（ErrorBanner outline:0）、Task 13（树焦点环） |
+| §3.6 跨文件消费   | Task 14/15/16/17 的消费方枚举                                                           |
+| §4.1 外壳层级     | Task 5/6/7/8                                                                            |
+| §4.2 命令归位     | Task 5/6                                                                                |
+| §4.3 契约保全     | Task 8（testid/tour-id）、Task 10（事件）                                               |
+| §5.1 键盘         | Task 11                                                                                 |
+| §5.2 行内按钮     | Task 12                                                                                 |
+| §5.3 选中一致性   | Task 11（祖先展开）                                                                     |
+| §6.1 双模式       | Task 19                                                                                 |
+| §6.2 fixed 组成   | Task 19                                                                                 |
+| §6.3 四处耦合     | Task 19                                                                                 |
+| §6.4 dock 覆盖    | Task 19                                                                                 |
+| §7.2 T-1 e2e 修复 | Task 1/2                                                                                |
+| §7.3 验收门       | Task 3（门禁）、Task 4（断言清单）、Task 20（tokens.test）、Task 21（基线）             |
+| §9 T0-T9          | 全部映射                                                                                |
 
 **Review Focus 与测试对应**：
 
-| Review Focus | 钉住的测试 |
-|---|---|
-| 1. Windows 深色模式翻转 | `classes.test.ts` 的「任何常量都不含 dark:」+ 现有 `p1-single-theme.test.ts` |
-| 2. 对话框焦点环被裁剪 | `classes.test.ts` 的「focusRing 与 focusOutline 都存在」；Task 21 视觉基线人工检查 |
-| 3. alpha 写错静默透明 | `classes.test.ts` 的「alpha 一律用任意值语法」 |
-| 4. 删 CSS 后跨文件消费方失去样式 | Task 14/15/16/17 的「消费方枚举」步骤 + 各组件测试 |
-| 5. 字号 +1~2px 溢出 | Task 21 视觉基线人工检查（逐张） |
+| Review Focus                     | 钉住的测试                                                                         |
+| -------------------------------- | ---------------------------------------------------------------------------------- |
+| 1. Windows 深色模式翻转          | `classes.test.ts` 的「任何常量都不含 dark:」+ 现有 `p1-single-theme.test.ts`       |
+| 2. 对话框焦点环被裁剪            | `classes.test.ts` 的「focusRing 与 focusOutline 都存在」；Task 21 视觉基线人工检查 |
+| 3. alpha 写错静默透明            | `classes.test.ts` 的「alpha 一律用任意值语法」                                     |
+| 4. 删 CSS 后跨文件消费方失去样式 | Task 14/15/16/17 的「消费方枚举」步骤 + 各组件测试                                 |
+| 5. 字号 +1~2px 溢出              | Task 21 视觉基线人工检查（逐张）                                                   |
 
 **占位符扫描**：无 TBD/TODO；每个代码步骤都有完整代码；每个测试步骤都有可运行的命令与期望输出。
 
 **类型一致性（已逐条核实真实签名）**：
 
-| 符号 | 定义处 | 消费处 | 核实依据 |
-|---|---|---|---|
-| `MenuItemDef` / `MenuDef` | Task 5 | Task 5 / 10 | — |
-| `SHELL_EVENTS` | **Task 5 Step 3** | Task 5 / 6 / 10 / 19 | 提前定义，避免 Task 5 引用未定义符号 |
-| `TreeProps`（含 `store` 必传） | 现有 `Tree.tsx:90-103` | Task 11 / 12 | 已核实 |
-| `onContextMenu(path, kind, e)` 三参 | 现有 `Tree.tsx:99` | Task 12 | 已核实；计划原写 `(x,y,path)` 是错的，已修正 |
-| `TreeNodeProps` | 现有 `TreeNode.tsx:38-58` | Task 11 / 12 / 13 | 已核实 |
-| `LeftPanel({onAddEcucFromBswmd?, onContextMenu?})` | 现有 `LeftPanel.tsx:76` | Task 19 | 已核实；计划原写无 props 是错的，已修正 |
-| `ParamEditor({onOpenProject?, onNewProject?})` | 现有 `ParamEditor.tsx:32-39` | Task 19 | 已核实 |
-| `setNewProjectDialogOpen` | 现有 `uiSlice.ts:122` | Task 5 | 已核实；计划原写 `setDialogRequest` 不存在，已修正 |
-| `shellMode` / `setShellMode` | **Task 19 新建** | Task 19 | Task 5/6 只发事件，不直接调（已在 Task 5 注释说明） |
+| 符号                                               | 定义处                       | 消费处               | 核实依据                                            |
+| -------------------------------------------------- | ---------------------------- | -------------------- | --------------------------------------------------- |
+| `MenuItemDef` / `MenuDef`                          | Task 5                       | Task 5 / 10          | —                                                   |
+| `SHELL_EVENTS`                                     | **Task 5 Step 3**            | Task 5 / 6 / 10 / 19 | 提前定义，避免 Task 5 引用未定义符号                |
+| `TreeProps`（含 `store` 必传）                     | 现有 `Tree.tsx:90-103`       | Task 11 / 12         | 已核实                                              |
+| `onContextMenu(path, kind, e)` 三参                | 现有 `Tree.tsx:99`           | Task 12              | 已核实；计划原写 `(x,y,path)` 是错的，已修正        |
+| `TreeNodeProps`                                    | 现有 `TreeNode.tsx:38-58`    | Task 11 / 12 / 13    | 已核实                                              |
+| `LeftPanel({onAddEcucFromBswmd?, onContextMenu?})` | 现有 `LeftPanel.tsx:76`      | Task 19              | 已核实；计划原写无 props 是错的，已修正             |
+| `ParamEditor({onOpenProject?, onNewProject?})`     | 现有 `ParamEditor.tsx:32-39` | Task 19              | 已核实                                              |
+| `setNewProjectDialogOpen`                          | 现有 `uiSlice.ts:122`        | Task 5               | 已核实；计划原写 `setDialogRequest` 不存在，已修正  |
+| `shellMode` / `setShellMode`                       | **Task 19 新建**             | Task 19              | Task 5/6 只发事件，不直接调（已在 Task 5 注释说明） |
 
 **修正记录（自检发现）**：初稿有 5 处引用了不存在的 API（`setDialogRequest` / `setShellMode` / `resetDockLayout` / 无 props 的 `<Tree>` / 二参 `onContextMenu`）。已全部按仓库实际签名改正，并标注核实依据。

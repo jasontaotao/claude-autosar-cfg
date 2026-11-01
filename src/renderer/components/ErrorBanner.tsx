@@ -30,7 +30,6 @@ import { errorBannerToneByKind, focusOutline } from '../styles/classes.js';
 
 import { ErrorViewerModal } from './ErrorViewerModal';
 
-
 // Internal cap on how tall the inline banner can grow before it
 // scrolls. The exact pixel value is set in CSS — keep this in sync
 // with the value in styles.css under `.error-banner-message`.
