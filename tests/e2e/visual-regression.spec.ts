@@ -382,9 +382,9 @@ async function untilSettled(page: Page, reset: () => Promise<void>): Promise<voi
     await reset();
     try {
       const trigger = page.getByTestId('btn-menu-toggle');
-      await expect(trigger).toContainText('Project', { timeout: 2_000 });
+      await expect(trigger).toContainText('File', { timeout: 2_000 });
       await page.waitForTimeout(400);
-      await expect(trigger).toContainText('Project', { timeout: 2_000 });
+      await expect(trigger).toContainText('File', { timeout: 2_000 });
       return;
     } catch {
       if (attempt >= 3) throw new Error('store reset kept reverting (locale/leftTab)');
@@ -442,7 +442,9 @@ test.describe('P1 visual baselines', () => {
     // （run-3 实测；Task 4 参考帧为 1.11.2-e2e）。
     await untilSettled(page, () => resetStores(page));
 
-    // Click the Scripts toggle to mount the panel（原样复制 openScriptPanel）.
+    // Open the 视图 menu, then click the Scripts toggle to mount the
+    // panel（UI v3 Task 8 R-12：toggle 已移入菜单）.
+    await page.getByTestId('btn-view-menu').click();
     await page.getByTestId('btn-scripts-toggle').click();
     await expect(page.getByTestId('script-panel')).toBeVisible({ timeout: 5_000 });
 

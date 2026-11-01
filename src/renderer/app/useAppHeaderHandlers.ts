@@ -44,11 +44,18 @@ import type { ArxmlDocument } from '../../core/arxml/types.js';
 import { basename } from '../../shared/path.js';
 import type { ProjectManifest } from '../../shared/types/project-manifest.js';
 import type { ParseArxmlResponse } from '../../shared/types.js';
-import { formatParseError, saveAllDirty } from '../components/AppHeader/helpers.js';
-import { INITIAL, type AppHeaderState } from '../components/AppHeader/types.js';
 import { confirm } from '../components/ConfirmDialog.js';
 import { useProjectActions } from '../hooks/useProjectActions';
 import { useArxmlStore } from '../store/useArxmlStore';
+
+import { formatParseError, saveAllDirty } from './fileHelpers.js';
+
+/** AppHeader 动作簇的 busy 槽（拆掉 AppHeader 后只剩 App 侧一个消费者）。 */
+export type AppHeaderState = {
+  readonly busy: boolean;
+};
+
+export const INITIAL: AppHeaderState = { busy: false };
 
 export type AppHeaderHandlers = {
   // 6 async handlers (`const` pattern, not useCallback — per v1.42.1

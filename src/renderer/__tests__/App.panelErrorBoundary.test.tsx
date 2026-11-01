@@ -3,7 +3,9 @@
 // ParamEditor / ScriptPanel degrades to its in-panel error card while
 // the rest of the shell keeps working.
 // Reality note (ledger R1): scriptPanelOpen is useAppMainHandlers-local
-// state, so the ScriptPanel case opens via the header toggle button.
+// state, so the ScriptPanel case opens via the shell's view menu
+// (UI v3 Task 8 — the toggle moved into the 视图 menu; its dispatch
+// reaches the same handler through the SHELL_EVENTS bridge).
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -50,6 +52,8 @@ describe('App local error boundaries (P2 fault injection)', () => {
 
   it('throwing ScriptPanel degrades to panel-error-script-panel inside its host', () => {
     render(<App />);
+    // UI v3 R-12：toggle 在「视图」菜单内，需先开菜单。
+    fireEvent.click(screen.getByTestId('btn-view-menu'));
     fireEvent.click(screen.getByTestId('btn-scripts-toggle'));
     const host = screen.getByTestId('app-script-panel-host');
     expect(host.querySelector('[data-testid="panel-error-script-panel"]')).not.toBeNull();

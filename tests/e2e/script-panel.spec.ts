@@ -93,10 +93,11 @@ async function resetStores(page: Page): Promise<void> {
 }
 
 /**
- * Open the ScriptPanel by clicking the AppHeader Scripts toggle and
- * waiting for the panel to mount.
+ * Open the ScriptPanel via the shell's 视图 menu（UI v3 Task 8 R-12：
+ * toggle 从常驻按钮移入视图菜单，需先开菜单再点项）。
  */
 async function openScriptPanel(page: Page): Promise<void> {
+  await page.getByTestId('btn-view-menu').click();
   await page.getByTestId('btn-scripts-toggle').click();
   await expect(page.getByTestId('script-panel')).toBeVisible({ timeout: 5_000 });
 }

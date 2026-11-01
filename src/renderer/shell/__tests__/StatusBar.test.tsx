@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { useArxmlStore } from '../../store/useArxmlStore.js';
@@ -34,5 +34,25 @@ describe('StatusBar', () => {
     const path = screen.getByTestId('status-path');
     expect(path).toHaveTextContent('No file open');
     expect(path).not.toHaveTextContent('status.noFile');
+  });
+
+  // Task 8 迁移：legacy AppHeader 右端的语言切换与版本号，拆组件后由
+  // 状态栏承接（否则这两项彻底没有入口）。
+  it('flips the store locale from the locale toggle', () => {
+    useArxmlStore.setState({ locale: 'zh-CN' });
+    render(<StatusBar />);
+    fireEvent.click(screen.getByTestId('btn-locale-toggle'));
+    expect(useArxmlStore.getState().locale).toBe('en');
+  });
+
+  it('renders the app version when the host provides one', () => {
+    useArxmlStore.setState({ locale: 'en' });
+    render(<StatusBar appVersion="0.9.5" />);
+    expect(screen.getByTestId('app-version')).toHaveTextContent('v0.9.5');
+  });
+
+  it('omits the version label when the host does not provide one', () => {
+    render(<StatusBar />);
+    expect(screen.queryByTestId('app-version')).toBeNull();
   });
 });

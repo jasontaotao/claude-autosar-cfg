@@ -243,10 +243,9 @@ test.describe('S14 — ECUC module selection (E2E)', () => {
     // Sanity: project panel renders the BSWMD chip with count 1/1.
     await expect(page.getByTestId('project-panel-bswmd-chip-0')).toContainText('1/1');
 
-    // Open the project menu via the inner button (the wrapper has only
-    // mouseEnter handlers — the inner `<button>` toggles on click,
-    // matching the React-testing-library pattern in AppHeader.test.tsx).
-    await page.getByTestId('menu-project-trigger').locator('button').click();
+    // Open the 文件 menu（UI v3 Task 8 R-12：legacy 的
+    // `menu-project-trigger` 容器已移除，触发器就是 `btn-menu-toggle`）。
+    await page.getByTestId('btn-menu-toggle').click();
     await expect(page.getByTestId('btn-ecuc-from-bswmd')).toBeVisible();
 
     // Click the ECUC-from-BSWMD menu item.
@@ -348,7 +347,7 @@ test.describe('S14 — ECUC module selection (E2E)', () => {
       dependents: [],
     });
 
-    await page.getByTestId('menu-project-trigger').locator('button').click();
+    await page.getByTestId('btn-menu-toggle').click();
     await page.getByTestId('btn-ecuc-from-bswmd').click();
     await waitForPicker(page);
 
@@ -439,7 +438,7 @@ test.describe('S14 — ECUC module selection (E2E)', () => {
     });
 
     // Open the picker via the project menu.
-    await page.getByTestId('menu-project-trigger').locator('button').click();
+    await page.getByTestId('btn-menu-toggle').click();
     await page.getByTestId('btn-ecuc-from-bswmd').click();
     await waitForPicker(page);
 

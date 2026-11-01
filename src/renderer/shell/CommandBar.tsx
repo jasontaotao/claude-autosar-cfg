@@ -7,9 +7,9 @@
 //     脏时输出 data-dirty="true"；「全部保存」btn-save-all 归菜单栏，
 //     本组件不得重复（否则 testid 冲突）。
 //   - 命令只 dispatch SHELL_EVENTS，不直接调业务 action；App 侧统一监听。
-//     新建模块的实际入口是 Stencil 向导（btn-stencil-new），本按钮只占位；
-//     新建容器/参数与生成尚无对应 shell 事件（Task 8 接线时补），
-//     本阶段只渲染按钮与可点性。
+//     新建模块的实际入口是 Stencil 向导（btn-stencil-new）；新建模块/容器/参数
+//     与 undo/redo 本期未实现（D10），按钮一律 disabled + 「本期未实现」title，
+//     不留点了没反应的活按钮（复审 I-1）。
 import { type JSX, type ReactNode } from 'react';
 
 import { t } from '@shared/i18n/index.js';
@@ -36,24 +36,32 @@ function Group({ title, children }: { title: string; children: ReactNode }): JSX
   );
 }
 
-export function CommandBar(): JSX.Element {
+export interface CommandBarProps {
+  /** AppHeader 的 async 动作（保存 / 项目操作）是否在飞行中。 */
+  readonly busy?: boolean;
+  /** `useGenerateCode().state === 'running'` 时为 true。 */
+  readonly generateBusy?: boolean;
+}
+
+export function CommandBar({ busy = false, generateBusy = false }: CommandBarProps = {}): JSX.Element {
   const locale = useArxmlStore((s) => s.locale);
   const project = useArxmlStore((s) => s.project);
   const projectPath = useArxmlStore((s) => s.projectPath);
   const activeDocumentPath = useArxmlStore((s) => s.activeDocumentPath);
   const dirtyPaths = useArxmlStore((s) => s.dirtyPaths);
-  const hasSelection = useArxmlStore((s) => s.selectedPath !== null);
   // 「当前文档脏」= 有活动文档且该文档在 dirtyPaths 集合里（ecucSlice 契约）。
   // 注意不是 documentPaths.length > 0 —— 那表示「打开了文档」，与脏无关。
   const dirty = activeDocumentPath !== null && dirtyPaths.has(activeDocumentPath);
-  // TODO(Task 8): 接真实 busy（useAppHeaderHandlers.ts:91 的局部 state）
-  const busy = false;
 
-  // 「新建模块」走 Stencil 向导（btn-stencil-new），不依赖树选中，只要求项目已打开；
-  // 「新建容器/参数」确实需要父节点，因此保留 hasSelection。
-  const canCreateModule = project !== null && projectPath !== null;
-  const canEdit = project !== null && projectPath !== null && hasSelection;
+  const setNewProjectDialogOpen = useArxmlStore((s) => s.setNewProjectDialogOpen);
   const canGenerate = project !== null && projectPath !== null;
+
+  // I-1（复审）：以下命令本期没有实现，统一 disabled + title 说明，
+  // 不留「点得动但什么都不发生」的活按钮。
+  //   - 新建模块/容器/参数：D10 同批裁决，新建模块的真正入口是
+  //     Stencil 向导（btn-stencil-new）；三者尚无 shell 事件。
+  //   - undo / redo：D10 明确不在本期（store 无历史栈）。
+  const notImplementedTitle = t(locale, 'shell.notImplementedHint');
 
   return (
     <div
@@ -61,7 +69,15 @@ export function CommandBar(): JSX.Element {
       data-testid="command-bar"
     >
       <Group title={t(locale, 'cmdGroup.project')}>
-        <button type="button" className={btn} data-testid="cmd-new-project" disabled={busy}>
+        <button
+          type="button"
+          className={btn}
+          data-testid="cmd-new-project"
+          disabled={busy}
+          onClick={() => {
+            setNewProjectDialogOpen(true);
+          }}
+        >
           {t(locale, 'menuBar.newProject')}
         </button>
         <button
@@ -82,8 +98,8 @@ export function CommandBar(): JSX.Element {
           type="button"
           className={btnGhost}
           data-testid="cmd-new-module"
-          disabled={!canCreateModule}
-          title={t(locale, 'cmd.newModuleHint')}
+          disabled
+          title={notImplementedTitle}
         >
           {t(locale, 'cmd.newModule')}
         </button>
@@ -91,8 +107,8 @@ export function CommandBar(): JSX.Element {
           type="button"
           className={btnGhost}
           data-testid="cmd-new-container"
-          disabled={!canEdit}
-          title={t(locale, 'cmd.newContainerHint')}
+          disabled
+          title={notImplementedTitle}
         >
           {t(locale, 'cmd.newContainer')}
         </button>
@@ -100,8 +116,8 @@ export function CommandBar(): JSX.Element {
           type="button"
           className={btnGhost}
           data-testid="cmd-new-parameter"
-          disabled={!canEdit}
-          title={t(locale, 'cmd.newParameterHint')}
+          disabled
+          title={notImplementedTitle}
         >
           {t(locale, 'cmd.newParameter')}
         </button>
@@ -112,10 +128,8 @@ export function CommandBar(): JSX.Element {
           type="button"
           className={btnGhost}
           data-testid="cmd-undo"
-          disabled={busy}
-          onClick={() => {
-            emit(SHELL_EVENTS.undo);
-          }}
+          disabled
+          title={notImplementedTitle}
         >
           {t(locale, 'menuBar.undo')}
         </button>
@@ -123,10 +137,8 @@ export function CommandBar(): JSX.Element {
           type="button"
           className={btnGhost}
           data-testid="cmd-redo"
-          disabled={busy}
-          onClick={() => {
-            emit(SHELL_EVENTS.redo);
-          }}
+          disabled
+          title={notImplementedTitle}
         >
           {t(locale, 'menuBar.redo')}
         </button>
@@ -137,7 +149,8 @@ export function CommandBar(): JSX.Element {
           type="button"
           className={btn}
           data-testid="btn-save"
-          disabled={!dirty}
+          data-tour-id="app-save"
+          disabled={!dirty || busy}
           data-dirty={dirty ? 'true' : undefined}
           title={dirty ? t(locale, 'app.saveDirty') : t(locale, 'app.save')}
           onClick={() => {
@@ -150,7 +163,11 @@ export function CommandBar(): JSX.Element {
           type="button"
           className={btnPrimary}
           data-testid="btn-generate"
-          disabled={!canGenerate}
+          disabled={!canGenerate || generateBusy}
+          data-busy={generateBusy ? 'true' : undefined}
+          onClick={() => {
+            emit(SHELL_EVENTS.generate);
+          }}
         >
           {t(locale, 'cmd.generate')}
         </button>

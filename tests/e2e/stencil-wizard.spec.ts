@@ -97,7 +97,8 @@ const TEMPLATE_DOC_PATH = '/tmp/e2e-stencil/Com.arxml';
  *   - `getFeatureFlags` returns `stencilWizard: true` so the menu
  *     entry renders and the wizard can be triggered.
  *   - `stencilGenerate` returns the canned Com XML so the modal
- *     closes with success.
+ *     closes with success; `stencilSave` answers with the "saved"
+ *     branch (Task 12 added the native-save leg after generate).
  *   - `getAppVersion` returns a placeholder (AppHeader paints the
  *     version in the toolbar on mount; without a value the header
  *     shows "…" which is fine for the assertion but nicer with a
@@ -132,6 +133,13 @@ async function installApiMock(page: Page): Promise<void> {
             suggestedFilename: `${family.charAt(0).toUpperCase()}${family.slice(1)}.arxml`,
           };
         },
+        // Task 12 起生成成功后还会走 `stencilSave`（原生保存对话框 +
+        // 写盘）；mock 缺这个方法会让 wizard 走进 catch 分支、不关闭。
+        // 这里回一个「已保存」分支（取消也合法，但会少一条成功 toast）。
+        stencilSave: async (): Promise<unknown> => ({
+          ok: true,
+          value: { canceled: false, path: templatePath },
+        }),
         openArxmlMulti: async (): Promise<unknown> => ({
           kind: 'opened',
           results: [{ path: templatePath, content: xml }],
@@ -227,21 +235,15 @@ async function waitForHeader(page: Page): Promise<void> {
 }
 
 /**
- * Open the File menu and click the Stencil Wizard entry. The menu is
- * hover-to-open (per `AppHeader.tsx:onMouseEnter=openMenu`); for an
- * E2E we drive the open via hover on the trigger, which sets
- * `menuOpen=true` and renders the dropdown containing the
- * `btn-stencil-new` row. Clicking the button inside the trigger
- * also toggles the dropdown via its own onClick handler.
+ * Open the File menu and click the Stencil Wizard entry. UI v3 起菜单栏
+ * 是点击展开（WAI-ARIA menubar）：点「文件」触发器 → 点 `btn-stencil-new`。
  */
 async function openStencilWizard(page: Page): Promise<void> {
-  const trigger = page.getByTestId('menu-project-trigger');
+  // UI v3 Task 8 R-12：legacy 的 `menu-project-trigger` 容器不复存在，
+  // 入口改到菜单栏「文件」菜单里 —— 先点触发器，再点菜单项。
+  const trigger = page.getByTestId('btn-menu-toggle');
   await expect(trigger).toBeVisible();
-  // Hover the trigger — AppHeader opens the dropdown on
-  // `onMouseEnter`. The `scheduleClose` on `onMouseLeave` closes it
-  // 150ms after the cursor leaves, so we click the entry while the
-  // cursor is still inside the trigger.
-  await trigger.hover();
+  await trigger.click();
   const stencilBtn = page.getByTestId('btn-stencil-new');
   await expect(stencilBtn).toBeVisible({ timeout: 5_000 });
   await stencilBtn.click();

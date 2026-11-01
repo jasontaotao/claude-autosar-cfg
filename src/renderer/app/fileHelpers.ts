@@ -1,17 +1,20 @@
-// v1.18.6 PATCH — extracted from AppHeader.tsx (lines 84-151).
+// src/renderer/app/fileHelpers.ts
+// 文件级 / 解析级共享助手。原位于 `components/AppHeader/helpers.ts`，
+// Task 8 拆掉 AppHeader 时平移到 app/（3 个消费者都在 app/ 与 hooks/ 下，
+// 与已删除的 UI 组件无耦合）。
 //
-// Module-level helpers used by the `AppHeader` component. Co-located in
-// the subdir so the main component file can stay focused on the JSX body.
-// C13 Option B split 2/2.
+// 导出：
+//   - formatParseError: ParseError → 本地化文案（onOpen 错误 toast 用）
+//   - saveAllDirty:     静默保存全部脏文档（全部保存 / 关闭项目保存用）
 
-import { t, type Locale } from '../../../shared/i18n/index.js';
-import { basename } from '../../../shared/path.js';
-import type { ParseError } from '../../../shared/types.js';
-import { useArxmlStore } from '../../store/useArxmlStore.js';
+import { t, type Locale } from '../../shared/i18n/index.js';
+import { basename } from '../../shared/path.js';
+import type { ParseError } from '../../shared/types.js';
+import { useArxmlStore } from '../store/useArxmlStore.js';
 
 // Sprint 13+ Stage 4 M8 — route ParseError rendering through the shared
 // i18n helper. Caller passes the current `locale` so the user sees the
-// same language in the error toast they see in the rest of the header.
+// same language in the error toast they see in the rest of the shell.
 export function formatParseError(e: ParseError, locale: Locale): string {
   switch (e.kind) {
     case 'xml-malformed':
@@ -34,16 +37,10 @@ export function formatParseError(e: ParseError, locale: Locale): string {
 // own UX (toast vs. close-on-success). Busy state and the leading
 // `setStoreError(null)` live here so both callers stay tiny.
 //
-// Module-level (not a hook or exported util) because it has no React
-// state of its own — both callers (`onSaveAll`,
-// `onCloseProjectClick.saveAndProceed`) pass a `setBusy` adapter to
-// route into their `setState({ busy })` slot.
-//
 // Fresh-snapshot semantics: the helper reads `useArxmlStore.getState()`
 // at entry, after any caller-side `await` (notably the confirm dialog
-// in the close-project path). Strict improvement over the pre-D2 code,
-// which captured the dirty set before the dialog resolved — a doc
-// marked dirty during the modal would have been silently dropped.
+// in the close-project path). A doc marked dirty during the modal is
+// still included in the save loop.
 export async function saveAllDirty(
   setStoreError: (msg: string | null) => void,
   setBusy: (busy: boolean) => void,

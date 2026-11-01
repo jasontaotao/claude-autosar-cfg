@@ -22,6 +22,9 @@ export const SHELL_EVENTS = {
   toggleShellMode: 'ui-v3:toggle-shell-mode',
   resetLayout: 'ui-v3:reset-layout',
   toggleScriptPanel: 'ui-v3:toggle-script-panel',
+  // 面板恢复/激活（detail = PanelId）。菜单项 testid 沿用 legacy
+  // `menu-item-${id}`，dock-workbench e2e 直接依赖。
+  togglePanel: 'ui-v3:toggle-panel',
   // 帮助
   about: 'ui-v3:about',
   // 各向导 / 查看器
@@ -34,6 +37,9 @@ export const SHELL_EVENTS = {
   importOdxExtract: 'ui-v3:import-odx-extract',
   openStencil: 'ui-v3:open-stencil',
   ecucFromBswmd: 'ui-v3:ecuc-from-bswmd',
+  // 生成 BSW 代码（legacy AppHeader 的 btn-generate 语义）。Task 6 建
+  // CommandBar 时该命令只占位，Task 8 接线时补上事件。
+  generate: 'ui-v3:generate',
 } as const;
 
 export type ShellEvent = (typeof SHELL_EVENTS)[keyof typeof SHELL_EVENTS];
@@ -41,7 +47,10 @@ export type ShellEvent = (typeof SHELL_EVENTS)[keyof typeof SHELL_EVENTS];
 /**
  * 把 shell 事件名作为 CustomEvent 派发到 document（App 侧统一监听）。
  * AppMenuBar 与 CommandBar 共用，避免两处各写一份 dispatch。
+ * `detail` 只给需要载荷的事件（目前只有 `togglePanel` 的 PanelId）。
  */
-export function emit(type: ShellEvent): void {
-  document.dispatchEvent(new CustomEvent(type));
+export function emit(type: ShellEvent, detail?: unknown): void {
+  document.dispatchEvent(
+    detail === undefined ? new CustomEvent(type) : new CustomEvent(type, { detail }),
+  );
 }

@@ -39,18 +39,19 @@
 import { themeLight } from 'dockview';
 import { DockviewReact } from 'dockview-react';
 import type { DockviewApi, DockviewReadyEvent, IDockviewPanelProps } from 'dockview-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import 'dockview/dist/styles/dockview.css';
 
 import { AUTOSAR_R22_CAN_PROFILE_ID } from '@core/dbc/profile.js';
 import { t } from '@shared/i18n/index.js';
 import { dirname, toManifestRelative } from '@shared/path';
 
+import { useAppHeaderHandlers } from './app/useAppHeaderHandlers';
+import { useAppHeaderShell } from './app/useAppHeaderShell';
 import { useAppMainHandlers } from './app/useAppMainHandlers';
 import { useDiagExtractHandlers } from './app/useDiagExtractHandlers';
 import { useFileViewerHandlers } from './app/useFileViewerHandlers';
 import { useWizardHandlers } from './app/useWizardHandlers';
-import { AppHeader } from './components/AppHeader';
 import { ArxmlPanel } from './components/ArxmlPanel';
 import { DbcImportWizard } from './components/DbcImportWizard';
 import { DbcViewer } from './components/DbcViewer';
@@ -63,6 +64,7 @@ import { OdxImportWizard } from './components/OdxImportWizard';
 import { OdxViewer } from './components/OdxViewer';
 import { PanelErrorBoundary } from './components/PanelErrorBoundary';
 import { ScriptPanel } from './components/ScriptPanel';
+import { StencilWizard } from './components/StencilWizard/StencilWizard';
 import { XlsxBatchWizard } from './components/XlsxBatchWizard';
 import { ParamEditor } from './components/editor/ParamEditor';
 import { AppShell } from './hooks/useAppShell';
@@ -77,6 +79,10 @@ import { WorkspaceContext } from './panels/WorkspaceContext.js';
 import { PANEL_REGISTRY, getPanelDef } from './panels/registry.js';
 import type { PanelId } from './panels/registry.js';
 import { loadLayout, saveLayout, clearLayout } from './panels/useDockLayout.js';
+import { Shell } from './shell/Shell.js';
+import { StatusBar } from './shell/StatusBar.js';
+import { SHELL_EVENTS } from './shell/events.js';
+import type { ShellEvent } from './shell/events.js';
 import { useArxmlStore } from './store/useArxmlStore';
 import { attachXlsxHistoryBootstrap } from './store/xlsxImportHistoryBootstrap.js';
 import { attachXlsxImportListener } from './store/xlsxImportListener.js';
@@ -234,19 +240,17 @@ export function App(): JSX.Element {
     closeOdxViewer,
     dbcModal,
     odxModal,
-    dbcInFlight,
-    odxInFlight,
   } = useFileViewerHandlers();
   const odxPath = odxModal.kind === 'open' ? odxModal.path : '';
   const dcmLauncher = useDcmConfigLauncher();
-  const odxLoaded = /\.(?:odx|odx-d)$/i.test(odxPath);
   // v1.32.0 MINOR T8 — read the project's parse-based Dcm gate via
   // the new `useBswmdHasDcm` selector. Replaces the v1.31.x filename
   // regex (`isDcmBswmdPath`); the helper at `dcmConfig/regex.ts` is
   // deleted as part of this MINOR.
   const bswmdHasDcm = useBswmdHasDcm();
-  const hasDcmBswmd = bswmdHasDcm.hasDcm;
-  const canOpenDcmConfig = odxLoaded && hasDcmBswmd;
+  // UI v3 Task 8 — `canOpenDcmConfig` 曾只喂给 AppHeader 的菜单项禁用态；
+  // 新外壳的菜单项不再接收该前置条件（见 task-8-report 的功能缺口表）。
+  // `odxLoaded` 随该 prop 一起移除。
 
   // `setStoreError` is consumed by Flows 2/3/4 (DBC viewer, ODX viewer,
   // diag extract, DBC import wizard, XLSX batch wizard) — stays in
@@ -287,8 +291,6 @@ export function App(): JSX.Element {
     ecucPickerOpen,
     preSelectedBswmdPath,
     scriptPanelOpen,
-    // 1 derived value
-    canSelectEcucModule,
   } = useAppMainHandlers({ dcmLauncher, odxPath });
 
   // v1.21.0 MINOR T1 — BSW code generator GUI bridge. App owns the
@@ -302,16 +304,15 @@ export function App(): JSX.Element {
 
   // Store subscriptions owned by App.tsx shell (not in the hook):
   // `viewMode` → drives `isImportMerged` (used by JSX line ~967);
-  // `project` + `projectPath` → drive `canGenerate` (used by
-  // AppHeader prop line ~635); `locale` → passed to the wizard/Tour
-  // JSX props; `setInfo` → used by Flow 4 inline callbacks (stay in
-  // shell). The DBC full-import preview/commit orchestration now lives
-  // in useWizardHandlers (`dbcFullImportPreview` / `dbcFullImportCommit`),
-  // which reads `locale` / `projectPath` via `useArxmlStore.getState()`
-  // inside the callback bodies (read-once at call time).
+  // `projectPath` → the ODX import wizard's manifest path; `locale` →
+  // passed to the wizard/Tour JSX props; `setInfo` → used by Flow 4
+  // inline callbacks (stay in shell). The DBC full-import
+  // preview/commit orchestration now lives in useWizardHandlers
+  // (`dbcFullImportPreview` / `dbcFullImportCommit`), which reads
+  // `locale` / `projectPath` via `useArxmlStore.getState()` inside the
+  // callback bodies (read-once at call time).
   const viewMode = useArxmlStore((s) => s.viewMode);
   const isImportMerged = viewMode === 'import-merged';
-  const projectForGenerate = useArxmlStore((s) => s.project);
   const projectPathForGenerate = useArxmlStore((s) => s.projectPath);
   const locale = useArxmlStore((s) => s.locale);
   const setInfo = useArxmlStore((s) => s.setInfo);
@@ -369,6 +370,9 @@ export function App(): JSX.Element {
     ],
   );
 
+  // UI v3 Task 8 — legacy ViewMenu 的「面板恢复」条目平移到新外壳的
+  // 「视图」菜单（testid `menu-item-${id}` 原样保留）。事件带 PanelId
+  // 载荷，App 侧在事件桥里转调这里。
   const handleTogglePanel = useCallback(
     (panelId: PanelId): void => {
       const api = dockApiRef.current;
@@ -496,9 +500,6 @@ export function App(): JSX.Element {
     // 2 read-only state slots
     dbcImportWizardOpen,
     xlsxBatchWizardOpen,
-    // 2 in-flight refs
-    dbcImportInFlight,
-    xlsxBatchInFlight,
   } = useWizardHandlers();
 
   // tour state + locale subscribed in shell (consumed by TourProvider
@@ -506,11 +507,121 @@ export function App(): JSX.Element {
   const tourState = useArxmlStore((s) => s.tour);
   const tourLocale = useArxmlStore((s) => s.locale);
   const [odxImportWizardOpen, setOdxImportWizardOpen] = useState(false);
-  const [odxImportBusy, setOdxImportBusy] = useState(false);
-  const handleOdxImportBusyChange = useCallback((busy: boolean): void => {
-    setOdxImportBusy(busy);
-  }, []);
   const odxImportDirtyPaths = useArxmlStore((s) => [...s.dirtyPaths]);
+
+  // UI v3 Task 8/10 — legacy AppHeader 的 handler 簇。组件拆掉后这些
+  // 动作没有 prop 出口，改由 shell 事件桥调用（见下方 useEffect）。
+  // `state.busy` 透传给 CommandBar 做 save 的飞行中守卫。
+  const {
+    onOpen: onOpenArxml,
+    onSave,
+    onSaveAll,
+    onProjectOpen,
+    onProjectSave,
+    onCloseProjectClick,
+    state: headerState,
+  } = useAppHeaderHandlers();
+
+  // legacy AppHeader 的外壳状态：版本号 + StencilWizard 开关 +
+  // `experimental.stencilWizard` 特性开关。拆组件后由 App 持有，
+  // StencilWizard 也改在 App 根部挂载（portal 到 body，位置无关）。
+  const { appVersion, stencilOpen, stencilFlagOn, closeStencil } = useAppHeaderShell();
+
+  // UI v3 — 外壳事件桥。菜单栏 / 命令条只 dispatch `ui-v3:*`，
+  // 业务动作全部在这里映射，避免两处各写一份。
+  //
+  // 用 ref 持有最新 handler 映射 + 空依赖订阅一次：handler 大多是每次
+  // 渲染重建的普通函数（useAppHeaderHandlers 的 `const` 模式），若写进
+  // 依赖数组会每帧解绑重绑监听器。
+  //
+  // 复审建议：ref 赋值从 render 体挪进 `useLayoutEffect`（每次提交后跑，
+  // 并发渲染下不会把未提交那次渲染的 handler 暴露给已挂载的监听器）。
+  // layout effect 先于下方订阅用的 passive effect 执行，首帧顺序不变。
+  const shellHandlersRef = useRef<Partial<Record<ShellEvent, () => void>>>({});
+  // 带载荷的事件（目前只有 toggle-panel）单独走 ref，避免类型收窄混进
+  // 无载荷映射表。
+  const panelToggleRef = useRef(handleTogglePanel);
+
+  useLayoutEffect(() => {
+    shellHandlersRef.current = {
+      [SHELL_EVENTS.openProject]: (): void => {
+        void onProjectOpen();
+      },
+      [SHELL_EVENTS.save]: (): void => {
+        void onSave();
+      },
+      [SHELL_EVENTS.saveAll]: (): void => {
+        void onSaveAll();
+      },
+      [SHELL_EVENTS.saveProject]: (): void => {
+        void onProjectSave();
+      },
+      [SHELL_EVENTS.closeProject]: (): void => {
+        void onCloseProjectClick();
+      },
+      [SHELL_EVENTS.openArxml]: (): void => {
+        void onOpenArxml();
+      },
+      [SHELL_EVENTS.openDbc]: (): void => {
+        void openDbcViewer();
+      },
+      [SHELL_EVENTS.openOdx]: (): void => {
+        void openOdxViewer();
+      },
+      [SHELL_EVENTS.openDbcImport]: (): void => {
+        void openDbcImportWizard();
+      },
+      [SHELL_EVENTS.importOdxExtract]: (): void => {
+        void handleImportOdxDiagnosticExtract();
+      },
+      [SHELL_EVENTS.openOdxImport]: (): void => {
+        setOdxImportWizardOpen(true);
+      },
+      [SHELL_EVENTS.openXlsxBatch]: (): void => {
+        void openXlsxBatchWizard();
+      },
+      [SHELL_EVENTS.openDcmConfig]: (): void => {
+        handleOpenDcmConfig();
+      },
+      [SHELL_EVENTS.ecucFromBswmd]: (): void => {
+        handleMenuSelectEcucModule();
+      },
+      // 走 legacy `stencil:open` CustomEvent，由 useAppHeaderShell 的
+      // 监听器翻 `stencilOpen`——与 Cmd-K 命令面板同一条路径。
+      [SHELL_EVENTS.openStencil]: (): void => {
+        window.dispatchEvent(new CustomEvent('stencil:open'));
+      },
+      [SHELL_EVENTS.toggleScriptPanel]: (): void => {
+        toggleScriptPanel();
+      },
+      [SHELL_EVENTS.resetLayout]: (): void => {
+        handleResetLayout();
+      },
+      [SHELL_EVENTS.generate]: (): void => {
+        void handleGenerateClick();
+      },
+      // 本期未实现（撤销/重做 D10、关于、导入导出、工作台模式 Task 19）：
+      // 对应按钮在 AppMenuBar / CommandBar 里已 disabled + title 说明，
+      // 不会派发事件；映射表保持空缺是显式契约，不是遗漏。
+    };
+    panelToggleRef.current = handleTogglePanel;
+  });
+
+  useEffect(() => {
+    const names = Object.values(SHELL_EVENTS);
+    const listener = (event: Event): void => {
+      if (event.type === SHELL_EVENTS.togglePanel) {
+        const panelId = (event as CustomEvent<PanelId>).detail;
+        if (panelId !== undefined) panelToggleRef.current(panelId);
+        return;
+      }
+      shellHandlersRef.current[event.type as ShellEvent]?.();
+    };
+    for (const name of names) document.addEventListener(name, listener);
+    return () => {
+      for (const name of names) document.removeEventListener(name, listener);
+    };
+  }, []);
 
   return (
     <TourProvider
@@ -522,32 +633,10 @@ export function App(): JSX.Element {
       onFinish={onTourFinish}
     >
       <div className="app-shell">
-        <AppHeader
-          onEcucModuleSelect={handleMenuSelectEcucModule}
-          canSelectEcucModule={canSelectEcucModule}
-          scriptPanelOpen={scriptPanelOpen}
-          onToggleScriptPanel={toggleScriptPanel}
-          onGenerate={handleGenerateClick}
-          canGenerate={projectForGenerate !== null && projectPathForGenerate !== null}
+        <Shell
+          busy={headerState.busy}
           generateBusy={generate.state === 'running'}
-          onOpenDbc={openDbcViewer}
-          dbcBusy={dbcInFlight.current}
-          onOpenOdx={openOdxViewer}
-          odxBusy={odxInFlight.current}
-          onImportOdxExtract={handleImportOdxDiagnosticExtract}
-          odxExtractBusy={diagExtractExporting || odxInFlight.current}
-          onOpenDbcImport={openDbcImportWizard}
-          dbcImportBusy={dbcImportInFlight.current}
-          onOpenXlsxBatch={openXlsxBatchWizard}
-          xlsxBatchBusy={xlsxBatchInFlight.current}
-          onOpenDcmConfig={handleOpenDcmConfig}
-          canOpenDcmConfig={canOpenDcmConfig}
-          dcmConfigBusy={dcmLauncher.state.mode === 'pending'}
-          onImportOdx={(): void => setOdxImportWizardOpen(true)}
-          odxImportBusy={odxImportBusy}
-          canImportOdx={projectPathForGenerate !== null}
-          onTogglePanel={handleTogglePanel}
-          onResetLayout={handleResetLayout}
+          stencilFlagOn={stencilFlagOn}
         />
         {/* Sprint 13+ — full-width error strip below the header. Reads
           store.error; AppHeader no longer renders the inline corner
@@ -595,11 +684,15 @@ export function App(): JSX.Element {
             </WorkspaceContext.Provider>
           )}
         </main>
+        {/* UI v3 Task 8 — 状态栏固定在窗口底部（含 legacy 的语言切换 +
+            版本号，拆掉 AppHeader 后的唯一入口）。 */}
+        <StatusBar appVersion={appVersion} />
         {scriptPanelOpen && (
           // Sprint 14 / Phase C (T14) — ScriptPanel sits below the
           // resizable workspace as a fixed-height strip; lazy-rendered
           // so CodeMirror is only loaded when the user explicitly opens
-          // the panel (the panel toggle is in AppHeader).
+          // the panel (the panel toggle is in Shell — view menu →
+          // btn-scripts-toggle, routed via ui-v3:toggle-script-panel).
           <div className="app-script-panel-host" data-testid="app-script-panel-host">
             <PanelErrorBoundary panel="script-panel" locale={locale}>
               <ScriptPanel />
@@ -607,6 +700,11 @@ export function App(): JSX.Element {
           </div>
         )}
         <ArxmlPanel />
+
+        {/* v1.8.0 K — Stencil Wizard. legacy AppHeader 挂载；拆组件后
+            由 App 根部持有，`shell:open-stencil` / Cmd-K 的 `stencil:open`
+            事件都翻 `useAppHeaderShell` 的 stencilOpen 开关。 */}
+        {stencilOpen && <StencilWizard onClose={closeStencil} />}
 
         {/* v1.21.0 Bug #5 — DBC viewer. Mounted at the root so the
             backdrop + modal sit above every workspace layer (same
@@ -701,7 +799,6 @@ export function App(): JSX.Element {
             locale={locale}
             projectManifestPath={projectPathForGenerate}
             dirtyDocPaths={odxImportDirtyPaths}
-            onBusyChange={handleOdxImportBusyChange}
           />
         )}
 

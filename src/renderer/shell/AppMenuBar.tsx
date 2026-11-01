@@ -12,13 +12,14 @@
 //     菜单，再点项」。Task 8 接线 AppHeader → AppMenuBar 时必须同步改 e2e。
 //   - 菜单项只 dispatch `SHELL_EVENTS`，不直接调用业务 action；
 //     唯一的例外是「新建项目」——它只翻 dialog 开关，无需业务编排。
-//   - 「工作台模式」「重置布局」依赖 Task 19 的 shellMode / resetDockLayout，
-//     本任务只发事件，接线在 App 侧。
-import { Fragment, useCallback, useEffect, useRef, useState, type JSX } from 'react';
+//   - 「重置布局」接 App 侧 handler；「工作台模式」依赖 Task 19 的
+//     shellMode，本期 disabled + title（复审 I-1，不留活按钮）。
+import { Fragment, useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { t } from '@shared/i18n/index.js';
 import type { MessageKey } from '@shared/i18n/index.js';
 
+import { PANEL_REGISTRY } from '../panels/registry.js';
 import { useArxmlStore } from '../store/useArxmlStore.js';
 import { focusRing, menuItem, menuPanel, textMuted, zIndex } from '../styles/classes.js';
 
@@ -29,6 +30,8 @@ export interface MenuItemDef {
   readonly testId: string;
   readonly shortcut?: string;
   readonly disabled?: boolean;
+  /** 禁用原因（hover title）。本期未实现的命令用它说明为什么点不动。 */
+  readonly titleKey?: MessageKey;
   readonly onSelect: () => void;
   readonly separatorBefore?: boolean;
 }
@@ -39,7 +42,24 @@ export interface MenuDef {
   readonly items: readonly MenuItemDef[];
 }
 
-export function AppMenuBar(): JSX.Element {
+export interface AppMenuBarProps {
+  /**
+   * `experimental.stencilWizard` 特性开关。关闭时隐藏「新建自模板」
+   * 入口（legacy AppHeader 的 flag-gate 行为）。默认 true 以便单独渲染
+   * 菜单栏时入口可见；App 侧传入真实开关值。
+   */
+  readonly stencilFlagOn?: boolean;
+  /**
+   * 菜单栏右端的只读状态槽（spec §4.2「顶栏右侧：项目 chip …」）。
+   * Shell 传入 `<ProjectChip />`；单行菜单栏 + 右侧状态的观感。
+   */
+  readonly rightSlot?: ReactNode;
+}
+
+export function AppMenuBar({
+  stencilFlagOn = true,
+  rightSlot,
+}: AppMenuBarProps = {}): JSX.Element {
   const locale = useArxmlStore((s) => s.locale);
   const project = useArxmlStore((s) => s.project);
   const dirtyPathsCount = useArxmlStore((s) => s.dirtyPaths.size);
@@ -172,6 +192,9 @@ export function AppMenuBar(): JSX.Element {
           labelKey: 'menuBar.importExport',
           testId: 'menu-import-export',
           separatorBefore: true,
+          // I-1：无独立导入导出面板，本期禁用（不留活按钮）。
+          disabled: true,
+          titleKey: 'shell.notImplementedHint',
           onSelect: () => {
             emit(SHELL_EVENTS.importExport);
           },
@@ -186,6 +209,9 @@ export function AppMenuBar(): JSX.Element {
           labelKey: 'menuBar.undo',
           testId: 'menu-undo',
           shortcut: 'Ctrl+Z',
+          // D10：通用 undo/redo 不在本期（store 无历史栈）。
+          disabled: true,
+          titleKey: 'shell.notImplementedHint',
           onSelect: () => {
             emit(SHELL_EVENTS.undo);
           },
@@ -194,6 +220,8 @@ export function AppMenuBar(): JSX.Element {
           labelKey: 'menuBar.redo',
           testId: 'menu-redo',
           shortcut: 'Ctrl+Shift+Z',
+          disabled: true,
+          titleKey: 'shell.notImplementedHint',
           onSelect: () => {
             emit(SHELL_EVENTS.redo);
           },
@@ -204,11 +232,25 @@ export function AppMenuBar(): JSX.Element {
       labelKey: 'menuBar.view',
       testId: 'btn-view-menu',
       items: [
-        // shellMode / resetDockLayout 在 Task 19 才存在；此处只发事件，
-        // 由 App 侧在 Task 19 接线。Task 5 阶段这两项点了无反应是预期的。
+        // 面板恢复/激活：沿用 legacy ViewMenu 的 `menu-item-${id}`
+        // testid（dock-workbench e2e 直接点）。viewer 组（dbc/odx）不
+        // 进菜单，与 legacy 过滤规则一致。
+        ...PANEL_REGISTRY.filter((def) => def.defaultGroup !== 'viewer').map(
+          (def): MenuItemDef => ({
+            labelKey: def.titleKey as MessageKey,
+            testId: `menu-item-${def.id}`,
+            onSelect: () => {
+              emit(SHELL_EVENTS.togglePanel, def.id);
+            },
+          }),
+        ),
+        // shellMode 在 Task 19 才存在；本期禁用（不留活按钮）。
         {
           labelKey: 'menuBar.toggleDockMode',
           testId: 'menu-toggle-dock-mode',
+          separatorBefore: true,
+          disabled: true,
+          titleKey: 'shell.notImplementedHint',
           onSelect: () => {
             emit(SHELL_EVENTS.toggleShellMode);
           },
@@ -237,6 +279,9 @@ export function AppMenuBar(): JSX.Element {
         {
           labelKey: 'menuBar.about',
           testId: 'menu-about',
+          // I-1：无版本/关于对话框，本期禁用（不留活按钮）。
+          disabled: true,
+          titleKey: 'shell.notImplementedHint',
           onSelect: () => {
             emit(SHELL_EVENTS.about);
           },
@@ -244,6 +289,15 @@ export function AppMenuBar(): JSX.Element {
       ],
     },
   ];
+
+  // 特性开关关闭时隐藏模板向导入口（legacy flag-gate 平移）。
+  const visibleMenus: readonly MenuDef[] = stencilFlagOn
+    ? menus
+    : menus.map((menu) =>
+        menu.testId === 'btn-menu-toggle'
+          ? { ...menu, items: menu.items.filter((item) => item.testId !== 'btn-stencil-new') }
+          : menu,
+      );
 
   const closeMenu = useCallback((): void => setOpenIndex(null), []);
 
@@ -285,7 +339,7 @@ export function AppMenuBar(): JSX.Element {
       className="relative flex h-8 shrink-0 items-center gap-0.5 border-b border-slate-200 bg-white px-2"
       data-testid="app-menubar"
     >
-      {menus.map((menu, index) => (
+      {visibleMenus.map((menu, index) => (
         <div key={menu.testId} className="relative">
           <button
             type="button"
@@ -298,7 +352,7 @@ export function AppMenuBar(): JSX.Element {
             onClick={() => {
               setOpenIndex(openIndex === index ? null : index);
             }}
-            className={`h-7 rounded px-2 text-xs text-slate-700 hover:bg-slate-100 ${focusRing}`}
+            className={`h-7 shrink-0 whitespace-nowrap rounded px-2 text-xs text-slate-700 hover:bg-slate-100 ${focusRing}`}
           >
             {t(locale, menu.labelKey)}
           </button>
@@ -318,6 +372,7 @@ export function AppMenuBar(): JSX.Element {
                     role="menuitem"
                     data-testid={item.testId}
                     disabled={item.disabled ?? false}
+                    title={item.titleKey === undefined ? undefined : t(locale, item.titleKey)}
                     onClick={() => {
                       closeMenu();
                       item.onSelect();
@@ -335,6 +390,9 @@ export function AppMenuBar(): JSX.Element {
           )}
         </div>
       ))}
+      {rightSlot !== undefined && (
+        <div className="ml-auto flex items-center gap-2 pl-2">{rightSlot}</div>
+      )}
     </nav>
   );
 }
