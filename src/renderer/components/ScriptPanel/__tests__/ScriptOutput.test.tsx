@@ -102,6 +102,40 @@ describe('ScriptOutput', () => {
     expect(screen.getByTestId('script-log-1')).not.toBeNull();
   });
 
+  // Task 19 park 的 e2e D 组根因：`ScriptOutput` 只收到 progress 推送流，
+  // 脚本跑完后 IPC 返回的 `result.logs` 从不渲染。推送流一旦丢事件
+  // （headless / 面板中途挂载），日志区就永远空白。
+  it('falls back to result.logs when the progress stream is empty', () => {
+    render(
+      <ScriptOutput
+        result={OK_WITH_MUTATIONS}
+        logs={[]}
+        locale="en"
+        onCommit={vi.fn()}
+        onDiscard={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('script-log-0')).not.toBeNull();
+    expect(screen.getByTestId('script-log-1')).not.toBeNull();
+  });
+
+  it('prefers the progress stream when both sources have logs', () => {
+    // 两份都在时不能拼接（同一次运行的日志会重复），推送流为准。
+    render(
+      <ScriptOutput
+        result={OK_WITH_MUTATIONS}
+        logs={[{ level: 'info', message: 'live', ts: 99 }]}
+        locale="en"
+        onCommit={vi.fn()}
+        onDiscard={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('script-log-0')).toHaveTextContent('live');
+    expect(screen.queryByTestId('script-log-1')).toBeNull();
+  });
+
   it('renders violations and mutations lists', () => {
     render(
       <ScriptOutput

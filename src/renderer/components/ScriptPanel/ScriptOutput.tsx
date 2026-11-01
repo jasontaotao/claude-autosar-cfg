@@ -46,6 +46,13 @@ export function ScriptOutput({
   onClear,
 }: ScriptOutputProps): JSX.Element {
   const showCommit = result !== null && result.status === 'ok' && result.mutations.length > 0;
+  // `logs` 是 progress 推送流（运行中逐条到达）。脚本跑完后 IPC 还会返回
+  // 一份完整的 `result.logs` —— 推送流若丢事件（重连、面板中途挂载、
+  // headless 环境），日志区就永远空白。这里把两份合并：
+  //   - 推送流有内容时以它为准（实时、顺序正确）；
+  //   - 推送流为空但 result 有 logs 时回落到 result.logs。
+  // 不用「两者拼接」：同一次运行的日志会重复。
+  const effectiveLogs = logs.length > 0 ? logs : (result?.logs ?? []);
   return (
     <section
       className="min-w-0 overflow-auto"
@@ -116,12 +123,12 @@ export function ScriptOutput({
         className={`group border-b px-3.5 py-2 ${borderSubtle}`}
         data-testid="script-output-logs"
       >
-        <summary className={SUMMARY_CLASS}>{`logs (${logs.length})`}</summary>
-        {logs.length === 0 ? (
+        <summary className={SUMMARY_CLASS}>{`logs (${effectiveLogs.length})`}</summary>
+        {effectiveLogs.length === 0 ? (
           <p className={`italic ${textMuted}`}>—</p>
         ) : (
           <ul className="m-0 mt-1.5 list-none p-0">
-            {logs.map((line, i) => (
+            {effectiveLogs.map((line, i) => (
               <li
                 key={`${line.ts}-${i}`}
                 className={`border-b px-2 py-1.5 font-mono text-xs leading-normal ${borderSubtle} ${scriptLogToneByLevel[line.level]}`}
