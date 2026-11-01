@@ -18,8 +18,13 @@ export interface LogoProps {
 export function Logo({ size = 32, className }: LogoProps): JSX.Element {
   const hostClass = className ?? 'app-logo';
   return (
-    <span className={hostClass} data-testid="app-logo" aria-hidden="true">
+    <span
+      className={`${hostClass} inline-flex shrink-0 items-center`}
+      data-testid="app-logo"
+      aria-hidden="true"
+    >
       <svg
+        className="block"
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 64 64"
         width={size}

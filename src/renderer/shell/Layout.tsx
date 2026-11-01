@@ -82,7 +82,14 @@ export function Layout({ mode }: LayoutProps): JSX.Element {
             />
           </aside>
         </Panel>
-        <Separator className="workspace-resize-h" />
+        {/* R-57 / R-58：`workspace-resize-h` 类名是测试契约，必须保留；
+            样式全部内联。hover/active 用 slate-500 而非旧 #94a3b8(slate-400)：
+            WCAG 1.4.11 要求非文本图形 3:1，slate-400 在 slate-200 底上仅约 2.0:1。
+            v4 会覆盖传入的 id/data-testid，但保留 className，所以只靠类名。
+            `focus-visible:outline` 不能省：Tailwind 的 outline-2 / outline-blue-500
+            只生成 width 与 color，不写 outline-style；缺了它焦点环靠浏览器 UA
+            默认值，视觉不确定（Task 20 审查阻塞项）。 */}
+        <Separator className="workspace-resize-h w-1 shrink-0 cursor-col-resize bg-slate-300 transition-[background] hover:bg-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-500 data-[separator=active]:bg-slate-500 data-[separator=focus]:bg-slate-500" />
         <Panel
           id="workspace-right"
           defaultSize={WORKSPACE_PANEL_SIZES.right.defaultSize}

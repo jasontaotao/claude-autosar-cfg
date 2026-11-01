@@ -17,7 +17,8 @@ function walk(dir: string, out: string[] = []): string[] {
 
 describe('P1 单主题 guard（spec §3.4 / §9.1）', () => {
   it('src/renderer 全部 .css 无 .dark 选择器', () => {
-    const css = walk(root).filter((f) => f.endsWith('.css') && !f.endsWith('tokens.css'));
+    // Task 20：tokens.css 已删除，剩余 .css 全量参与检查（无需排除项）。
+    const css = walk(root).filter((f) => f.endsWith('.css'));
     for (const f of css) expect(readFileSync(f, 'utf8'), f).not.toMatch(/\.dark[\s{.,:[>#]/);
   });
   it('src/renderer 全部 .tsx/.ts/.html 无 dark: 变体', () => {

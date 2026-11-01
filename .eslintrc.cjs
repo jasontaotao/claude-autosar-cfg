@@ -127,8 +127,7 @@ module.exports = {
       files: ['src/renderer/styles/classes.ts', 'src/renderer/components/Logo.tsx'],
       rules: { 'no-restricted-syntax': 'off' },
     },
-    // 测试文件按定义要断言具体色值（tokens.test.ts 校验 token 取值、
-    // Logo.test.tsx 校验 SVG fill、hex-to-tokens.test.ts 校验 codemod 输出），
+    // 测试文件按定义要断言具体色值（如 Logo.test.tsx 校验 SVG fill），
     // 门禁只约束生产代码。
     {
       files: ['**/__tests__/**/*.{ts,tsx}', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],

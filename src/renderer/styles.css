@@ -1,13 +1,9 @@
-/* v1.6.0 Cluster U — Keyboard-First Power User                       */
-/*   CommandPalette + CheatSheet (live in keyboard/keyboard.css but    */
-/*   bundled here to keep one global stylesheet).                     */
+/* 全局样式表 — UI v3（ui-v3-bswmd-style）后只保留：                     */
+/*   1. `@tailwind` 三条指令                                             */
+/*   2. html / body / #root 全局重置                                     */
+/*   3. prefers-reduced-motion（WCAG 2.2.2）                             */
+/* 组件 / 壳层样式一律走 `styles/classes.ts` + 内联 Tailwind 工具类。     */
 /* ------------------------------------------------------------------ */
-/* CSS @import must precede all other statements (besides @charset or
-   empty @layer) per the CSS spec; placing it here ahead of Tailwind
-   keeps Vite's CSS pipeline from warning + failing to bundle. */
-@import url('./styles/tokens.css');
-@import url('./keyboard/keyboard.css');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -19,164 +15,9 @@ body,
   margin: 0;
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  color: var(--chrome-bg);
-  background: var(--surface-app);
-}
-
-/* ------------------------------------------------------------------ */
-/* Screen-reader-only utility                                         */
-/* ------------------------------------------------------------------ */
-/* Hides content visually while keeping it in the accessibility tree
-   so screen readers announce it. Used by ScriptKindBadge (Bug #2
-   HIGH-1 fix) to attach the kind-purpose description without
-   replacing the visible kind name — see ScriptKindBadge.tsx for the
-   aria-describedby pattern. */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* ------------------------------------------------------------------ */
-/* App shell                                                          */
-/* ------------------------------------------------------------------ */
-.app-shell {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  background: var(--surface-app);
-}
-
-/* ------------------------------------------------------------------ */
-/* Logo (legacy AppHeader 拆掉后，Logo.tsx 仍在使用 .app-logo)         */
-/* ------------------------------------------------------------------ */
-.app-logo {
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-}
-
-.app-logo svg {
-  display: block;
-}
-
-.app-btn {
-  appearance: none;
-  border: 1px solid var(--chrome-border);
-  background: var(--text-primary);
-  color: var(--border-subtle);
-  padding: 3px 10px;
-  font-size: 12px;
-  font-weight: 500;
-  border-radius: 4px;
-  cursor: pointer;
-  transition:
-    background 0.1s ease,
-    border-color 0.1s ease;
-}
-
-.app-btn:hover:not(:disabled) {
-  background: var(--chrome-bg);
-  border-color: var(--text-secondary);
-}
-
-.app-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* ------------------------------------------------------------------ */
-/* Status footer                                                      */
-/* ------------------------------------------------------------------ */
-.status-footer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 24px;
-  height: 24px;
-  padding: 0 12px;
-  background: var(--surface-subtle);
-  border-top: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  user-select: none;
-}
-
-.status-item strong {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.status-sep {
-  color: var(--border-strong);
-}
-
-.status-dirty {
-  color: var(--accent-amber-strong);
-  font-weight: 600;
-}
-
-/* ------------------------------------------------------------------ */
-/* Workspace                                                          */
-/* ------------------------------------------------------------------ */
-.workspace {
-  /* Sprint 13+ Stage 4 Q1 — react-resizable-panels owns the column
-     layout. We keep the workspace as a single flex/grid container
-     that stretches to fill the remaining viewport height so the
-     PanelGroup inside can compute pixel sizes. The previous
-     `display: grid; grid-template-columns: minmax(280px, 30%) 1fr`
-     would have forced the PanelGroup into a 0-width track. */
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--border-subtle);
-}
-
-.workspace-resize-h {
-  width: 4px;
-  background: var(--border-strong);
-  cursor: col-resize;
-  transition: background 0.15s;
-  flex-shrink: 0;
-}
-
-.workspace-resize-h:hover,
-.workspace-resize-h[data-resize-handle-active] {
-  background: var(--text-muted);
-}
-
-.workspace-resize-h:focus-visible {
-  outline: 2px solid var(--brand-500);
-  outline-offset: 1px;
-}
-
-/* .left-column — removed in Sprint 13 #2 Task 5.
-   The left column is now a single <LeftPanel /> instance which owns
-   its own `.left-panel` grid (auto 1fr auto for tab-bar /
-   tab-content / tree). The previous stacked layout
-   (project-info-or-loose-banner / Tree / ValidationPanel) lived in
-   `<div className="left-column">` and used the grid below. The rule
-   is intentionally kept as a stub for one commit cycle so any
-   in-flight E2E / Playwright selectors that still match by className
-   keep a stable surface; it can be deleted in a follow-up cleanup
-   once the test suite confirms nothing depends on the selector. */
-
-/* ------------------------------------------------------------------ */
-/* Editor                                                             */
-/* ------------------------------------------------------------------ */
-.editor {
-  overflow-y: auto;
-  padding: 16px;
-  color: var(--chrome-bg);
-  background: var(--surface-panel);
+  /* Task 20 审查建议 1：色值改用 @apply，消除全仓 CSS 最后一处无门禁的裸 hex。
+     slate-800 = #1e293b、slate-50 = #f8fafc，与原字面量逐值等价。 */
+  @apply bg-slate-50 text-slate-800;
 }
 
 /* ------------------------------------------------------------------ */
@@ -185,9 +26,8 @@ body,
 /*   preference. Animations / transitions scale to (or below)          */
 /*   0.01ms duration so they're effectively instant. Conservative:    */
 /*   keeps the visual state correct (no sudden layout shifts) but      */
-/*   removes the motion component. This rule cascades to every        */
-/*   transition + animation declared in styles.css (per-file CSS      */
-/*   uses the same media query block).                                */
+/*   removes the motion component. This rule cascades to every         */
+/*   transition + animation declared in the app.                       */
 /* ------------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
   /* Universal motion suppress. Per WCAG 2.2.2: "Disabling animation
@@ -203,9 +43,3 @@ body,
     scroll-behavior: auto !important;
   }
 }
-
-/* ------------------------------------------------------------------ */
-/* v1.6.0 Cluster U — Keyboard-First Power User                       */
-/*   CommandPalette + CheatSheet — see the @import at the top of the  */
-/*   file (CSS spec requires @import before any other statement).      */
-/* ------------------------------------------------------------------ */

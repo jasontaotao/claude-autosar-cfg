@@ -685,7 +685,9 @@ export function App(): JSX.Element {
       onSkip={onTourSkip}
       onFinish={onTourFinish}
     >
-      <div className="app-shell">
+      {/* UI v3 Task 20B — 壳层几何内联 Tailwind；`app-shell` 类名保留作锚点。
+          h-screen = 100vh，bg-slate-50 = 原 #f8fafc。 */}
+      <div className="app-shell flex h-screen flex-col bg-slate-50">
         <Shell
           busy={headerState.busy}
           generateBusy={generate.state === 'running'}
@@ -702,7 +704,12 @@ export function App(): JSX.Element {
           隐藏耦合之 1）：fixed 模式复用 LeftPanel / ParamEditor 时也要
           拿到 App 侧注入的回调，不能只包在 dock 分支里。 */}
         <WorkspaceContext.Provider value={workspaceCtx}>
-          <main className="workspace">
+          {/* UI v3 Task 20B — `workspace` 类名保留（R-3 契约：App.workspace-resize.test.tsx
+              与 tests/e2e/dock-workbench.spec.ts 按 `.workspace` 查询），几何与底色内联。
+              workspace 仍是 stretch 到剩余视口高度的单个 flex 容器，PanelGroup 才能算出像素尺寸；
+              旧的 `display:grid; grid-template-columns: minmax(280px, 30%) 1fr` 会把 PanelGroup
+              压进 0 宽轨道，故不恢复。 */}
+          <main className="workspace flex min-h-0 flex-1 overflow-hidden bg-slate-200">
             {/* Sprint 13+ Stage 4 Q1 — resizable left/right column.
               `react-resizable-panels` replaces the previous fixed
               `minmax(280px, 30%) 1fr` grid in styles.css with a PanelGroup

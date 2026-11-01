@@ -4,6 +4,7 @@
 import { type JSX } from 'react';
 
 import { t, type Locale } from '../../../shared/i18n/index.js';
+import { btn, btnPrimary } from '../../styles/classes.js';
 
 export interface ParamEditorEmptyStateProps {
   readonly locale: Locale;
@@ -25,16 +26,20 @@ export function ParamEditorEmptyState({
       <span className="text-[32px]" aria-hidden="true">
         🗂
       </span>
-      <h2 className="m-0 text-sm font-semibold text-slate-900">{t(locale, 'editor.empty.title')}</h2>
+      <h2 className="m-0 text-sm font-semibold text-slate-900">
+        {t(locale, 'editor.empty.title')}
+      </h2>
       <p className="m-0 text-xs text-slate-500">{t(locale, 'editor.empty.hint')}</p>
       <div className="mt-1.5 flex gap-1.5">
         {onOpenProject !== undefined && (
-          <button type="button" className="app-btn" onClick={onOpenProject}>
+          <button type="button" className={btnPrimary} onClick={onOpenProject}>
             {t(locale, 'app.project.open')}
           </button>
         )}
         {onNewProject !== undefined && (
-          <button type="button" className="app-btn" onClick={onNewProject}>
+          // 审查建议：空态里「打开项目」是唯一主操作；「新建项目」降为次级，
+          // 避免两个同权重实心蓝按钮并列抢焦点。
+          <button type="button" className={btn} onClick={onNewProject}>
             {t(locale, 'editor.empty.newProject')}
           </button>
         )}

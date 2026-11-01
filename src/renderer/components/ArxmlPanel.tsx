@@ -23,6 +23,7 @@ import type { ArxmlElement } from '@core/arxml/types.js';
 import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore';
+import { statusFooter, statusSep, textPrimary } from '../styles/classes.js';
 
 export function ArxmlPanel(): JSX.Element | null {
   const doc = useArxmlStore((s) => s.doc);
@@ -53,28 +54,28 @@ export function ArxmlPanel(): JSX.Element | null {
       : activeDocumentPath !== null && dirtyPaths.has(activeDocumentPath);
 
   return (
-    <footer className="status-footer" data-testid="status-footer" data-tour-id="arxml-panel">
+    <footer className={statusFooter} data-testid="status-footer" data-tour-id="arxml-panel">
       {viewMode === 'combined' && (
         <>
-          <span className="status-item">
-            {t(locale, 'arxmlPanel.combinedDocs', { count: sourceDocs.length })}
-          </span>
-          <span className="status-sep">•</span>
+          <span>{t(locale, 'arxmlPanel.combinedDocs', { count: sourceDocs.length })}</span>
+          <span className={statusSep}>•</span>
         </>
       )}
-      <span className="status-item">
-        {t(locale, 'arxmlPanel.packages')}: <strong>{packageCount}</strong>
+      <span>
+        {t(locale, 'arxmlPanel.packages')}:{' '}
+        <strong className={`font-semibold ${textPrimary}`}>{packageCount}</strong>
       </span>
-      <span className="status-sep">•</span>
-      <span className="status-item">
-        {t(locale, 'arxmlPanel.elements')}: <strong>{elementCount}</strong>
+      <span className={statusSep}>•</span>
+      <span>
+        {t(locale, 'arxmlPanel.elements')}:{' '}
+        <strong className={`font-semibold ${textPrimary}`}>{elementCount}</strong>
       </span>
-      <span className="status-sep">•</span>
-      <span className="status-item">{t(locale, 'app.docVersion', { version: sourceVersion })}</span>
+      <span className={statusSep}>•</span>
+      <span>{t(locale, 'app.docVersion', { version: sourceVersion })}</span>
       {isDirty && (
         <>
-          <span className="status-sep">•</span>
-          <span className="status-dirty">{t(locale, 'arxmlPanel.unsaved')}</span>
+          <span className={statusSep}>•</span>
+          <span className="font-semibold text-amber-700">{t(locale, 'arxmlPanel.unsaved')}</span>
         </>
       )}
     </footer>

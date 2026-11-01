@@ -93,6 +93,13 @@ export const scrollContainer = 'min-h-0 flex-1 overflow-auto';
 export const kbd =
   'inline-block rounded border border-slate-300 bg-white px-1.5 py-px font-mono text-[11px] text-slate-500';
 
+// ── 文档状态脚注（原 styles.css 的 .status-footer 家族）─────────────
+/** 文档状态脚注（原 .status-footer）：24px 高、浅灰底、等宽 11px。 */
+export const statusFooter =
+  'flex h-6 shrink-0 items-center gap-2 border-t border-slate-200 bg-slate-100 px-3 font-mono text-[11px] text-slate-600 select-none';
+/** 脚注分隔点（原 .status-sep）。 */
+export const statusSep = 'text-slate-300';
+
 // ── 语义色角色 ───────────────────────────────────────────────────
 export const textPrimary = 'text-slate-900';
 /** 介于 primary 与 secondary 之间的强调层级（比正文更重、比主标题更轻），如面包屑中的文档名。 */
@@ -245,7 +252,10 @@ export const diagnosticsControl =
 /** 当前生效的筛选按钮（原 `.diagnostics-filter.is-active`）。 */
 export const diagnosticsControlActive = 'border-blue-500 bg-blue-500 text-blue-100';
 /** 诊断条目的左侧 3px 级别指示条（原 `.diagnostics-item--<level>`）。 */
-export const diagnosticItemToneByLevel: Record<'debug' | 'info' | 'success' | 'warn' | 'error', string> = {
+export const diagnosticItemToneByLevel: Record<
+  'debug' | 'info' | 'success' | 'warn' | 'error',
+  string
+> = {
   debug: 'border-l-slate-400',
   info: 'border-l-blue-500',
   success: 'border-l-emerald-500',
