@@ -16,6 +16,8 @@
 
 import { type MouseEvent } from 'react';
 
+import { textMuted, textPrimary, treeRowFocusRing } from '../../styles/classes.js';
+
 interface OptionalAddPlaceholderProps {
   /** Visible muted label (e.g. BSWMD shortName of the missing child). */
   readonly label: string;
@@ -64,10 +66,10 @@ export function OptionalAddPlaceholder({
       data-depth={depth}
       data-kind="optional-add"
       data-testid={`treeitem-optional-${testKey}`}
-      className="tree-item tree-item-optional"
+      className={`group/treeitem flex cursor-pointer flex-col items-stretch rounded text-sm outline-none ${textPrimary}`}
     >
       <div
-        className="tree-item-row"
+        className={`tree-item-row group flex items-center gap-1 rounded border-l-[3px] border-transparent px-1.5 py-[3px] transition-colors ${treeRowFocusRing} hover:bg-slate-200`}
         style={{ paddingLeft: `${depth * 16}px` }}
         data-row-for={`optional-${testKey}`}
         title={description ?? hintLabel}
@@ -75,16 +77,19 @@ export function OptionalAddPlaceholder({
         {/* No chevron — placeholders are always leaves. The leading
             spacer matches the chevron column width so the label
             lines up with real TreeNode rows. */}
-        <span className="tree-chevron-placeholder" aria-hidden="true" />
-        <span className="tree-label tree-label-optional" data-testid={`label-optional-${testKey}`}>
-          <span className="kind-dot kind-optional" aria-hidden="true" />
-          <span className="tree-label-text">{label}</span>
+        <span aria-hidden="true" />
+        <span className="inline-flex flex-none items-center">
+          <span
+            className={`kind-dot kind-optional inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center ${textMuted}`}
+            aria-hidden="true"
+          />
+          <span>{label}</span>
         </span>
         <button
           type="button"
           aria-label={ariaLabel}
           onClick={handleAdd}
-          className="tree-add-optional"
+          className="cursor-pointer"
           data-testid={`add-optional-${testKey}`}
         >
           +

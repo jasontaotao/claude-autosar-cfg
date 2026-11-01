@@ -13,6 +13,16 @@ export const focusRing =
 /** box-shadow 环会被 overflow:hidden 裁剪；对话框等裁剪容器内用它。 */
 export const focusOutline = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500';
 
+/** 树行焦点环（group 形态）：接收焦点的是外层 role=treeitem（`group/treeitem`），环画在内层 row 上。
+ *  1px inset 蓝色描边，与旧 styles.css 的 `:focus-visible > .tree-item-row` 规则等价。 */
+export const treeRowFocusRing =
+  'group-focus-visible/treeitem:ring-1 group-focus-visible/treeitem:ring-inset group-focus-visible/treeitem:ring-blue-500';
+
+/** 树行焦点环（自身聚焦形态）：CollectionHeader 的 role=treeitem 元素本身就是行，
+ *  没有内层 row 可承载 group 变体（group 变体只匹配后代），所以直接挂 focus-visible。 */
+export const treeSelfFocusRing =
+  'focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-blue-500';
+
 // ── 基础控件 ─────────────────────────────────────────────────────
 export const input =
   'h-7 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900 placeholder:text-slate-500';
@@ -40,8 +50,10 @@ export const menuItem =
 
 export const groupDivider = 'mx-1 h-5 w-px shrink-0 bg-slate-200';
 
+/** 选中态底色 + 左边条颜色 + 字重 500，不含左边条宽度（各行自带 2px/3px）。 */
+export const rowSelectedSurface = 'bg-blue-500/[0.06] border-blue-500 font-medium';
 /** 选中态：底 + 3px 左边条 + 字重 500（保留现有 JetBrains 风格，见 styles.css:638-643）。 */
-export const rowSelected = 'bg-blue-500/[0.06] border-l-[3px] border-blue-500 font-medium';
+export const rowSelected = `${rowSelectedSurface} border-l-[3px]`;
 
 // ── 组件壳（16 overlay / 12 dialog 共用）─────────────────────────
 /** z-[9999] = zIndex.newProject（叠放契约见文件末尾 zIndex）。 */

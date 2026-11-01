@@ -45,4 +45,18 @@ describe('classes.ts — 单主题与门禁约束', () => {
     expect(typeof C.focusOutline).toBe('string');
     expect(C.focusOutline).toContain('outline');
   });
+
+  it('treeRowFocusRing / treeSelfFocusRing 存在且聚焦形态正确', () => {
+    // dark: 由本文件第 1 条通用断言自动覆盖，这里只校验两种聚焦形态。
+    expect(typeof C.treeRowFocusRing).toBe('string');
+    expect(typeof C.treeSelfFocusRing).toBe('string');
+    // group 形态：焦点在外层 treeitem，环画在内层 row 上。
+    expect(C.treeRowFocusRing).toContain('group-focus-visible/treeitem:ring-1');
+    expect(C.treeRowFocusRing).toContain('group-focus-visible/treeitem:ring-inset');
+    expect(C.treeRowFocusRing).toContain('group-focus-visible/treeitem:ring-blue-500');
+    // 自身聚焦形态：CollectionHeader 根即行，不能再套 group 前缀。
+    expect(C.treeSelfFocusRing).toContain('focus-visible:ring-1');
+    expect(C.treeSelfFocusRing).toContain('focus-visible:ring-inset');
+    expect(C.treeSelfFocusRing).not.toContain('group-focus-visible');
+  });
 });

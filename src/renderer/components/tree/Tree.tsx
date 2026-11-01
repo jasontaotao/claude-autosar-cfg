@@ -34,6 +34,13 @@ import {
   findChildContainerDef,
   resolveModuleAndParentContainer,
 } from '../../store/helpers/bswmdLookup.js';
+import {
+  borderSubtle,
+  surfaceApp,
+  textMuted,
+  textPrimary,
+  textSecondary,
+} from '../../styles/classes.js';
 
 import { CollectionHeader } from './CollectionHeader.js';
 import { KindIndicator } from './KindIndicator.js';
@@ -195,7 +202,12 @@ export function Tree({
       // first-time screen reader announcement (WCAG 4.1.3). The empty
       // aside is informational, not an alert; role="status" + polite
       // live region is the correct pairing.
-      <aside className="tree empty" data-testid="tree-empty" role="status" aria-live="polite">
+      <aside
+        className={`tree empty min-h-0 flex-1 overflow-y-auto p-6 text-sm italic ${surfaceApp} ${textMuted}`}
+        data-testid="tree-empty"
+        role="status"
+        aria-live="polite"
+      >
         {/* Sprint 11 Phase 1 (Option A) — tree-specific empty hint so the
             wording matches the action button name (Open ARXML) without
             having to alias arxmlPanel.empty. */}
@@ -205,9 +217,9 @@ export function Tree({
   }
 
   return (
-    <div className="tree-shell">
+    <div className="flex h-full min-h-0 flex-col">
       <aside
-        className="tree"
+        className={`tree min-h-0 flex-1 overflow-y-auto p-1 ${surfaceApp} ${textPrimary}`}
         role="tree"
         aria-label={t(locale, 'tree.elementAria', { kind: 'ARXML', name: 'structure' })}
         data-testid="tree-root"
@@ -615,7 +627,10 @@ function renderChildren(
           depth={depth}
         />
         {isExpanded ? (
-          <div className="tree-collection-children" data-testid={`collection-children-${baseName}`}>
+          <div
+            className={`ml-4 border-l border-dashed pl-1 ${borderSubtle}`}
+            data-testid={`collection-children-${baseName}`}
+          >
             {collectionChildren}
           </div>
         ) : null}
@@ -681,9 +696,12 @@ function treeKindLabelKey(
 function TreeLegend({ locale }: { readonly locale: Locale }): JSX.Element {
   const kinds = ['module', 'container', 'reference', 'collection'] as const;
   return (
-    <footer className="tree-legend" aria-label={t(locale, 'tree.legend.label')}>
+    <footer
+      className={`flex items-center gap-2.5 border-t px-1.5 py-1 text-[10px] leading-none ${borderSubtle} ${surfaceApp} ${textSecondary}`}
+      aria-label={t(locale, 'tree.legend.label')}
+    >
       {kinds.map((kind) => (
-        <span key={kind} className="tree-legend-item">
+        <span key={kind} className="inline-flex items-center gap-[3px] whitespace-nowrap">
           <KindIndicator kind={kind} label={t(locale, treeKindLabelKey(kind))} />
           <span>{t(locale, treeKindLabelKey(kind))}</span>
         </span>

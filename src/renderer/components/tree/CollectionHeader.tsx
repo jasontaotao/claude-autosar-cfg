@@ -8,6 +8,13 @@
 import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../../store/useArxmlStore.js';
+import {
+  rowSelectedSurface,
+  textMuted,
+  textPrimary,
+  textStrong,
+  treeSelfFocusRing,
+} from '../../styles/classes.js';
 
 import { KindIndicator } from './KindIndicator.js';
 
@@ -67,7 +74,11 @@ export function CollectionHeader(props: CollectionHeaderProps): JSX.Element {
       tabIndex={-1}
       data-kind="collection"
       data-testid={`treeitem-collection-${testKey}`}
-      className="tree-item tree-item-collection"
+      className={`flex cursor-pointer flex-row flex-nowrap items-center gap-[0.5em] rounded border-l-2 text-sm outline-none ${treeSelfFocusRing} ${
+        isSelected
+          ? `${rowSelectedSurface} ${textStrong}`
+          : `border-sky-400 bg-white/10 ${textPrimary}`
+      }`}
       /* Padding-left must use the same `depth * 16px` formula as TreeNode
          (TreeNode.tsx:239) so a collection header at depth=1 visually
          aligns with sibling TreeNodes at the same depth. The previous
@@ -77,7 +88,7 @@ export function CollectionHeader(props: CollectionHeaderProps): JSX.Element {
     >
       <button
         type="button"
-        className="tree-chevron"
+        className={`inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded text-[9px] leading-none select-none transition-colors hover:bg-slate-200 hover:text-slate-900 ${textMuted}`}
         data-testid={`chevron-collection-${testKey}`}
         /* stopPropagation: without it the click bubbles to the ancestor
            TreeNode's row onClick and selects the PARENT container —
@@ -90,7 +101,7 @@ export function CollectionHeader(props: CollectionHeaderProps): JSX.Element {
       >
         {isExpanded ? '▼' : '▶'}
       </button>
-      <span className="kind-indicator">
+      <span className="inline-flex flex-none items-center justify-center">
         <KindIndicator kind="collection" label={t(locale, 'tree.kind.collection')} />
       </span>
       {/* Label = select affordance (opens the collection table view in the
@@ -98,21 +109,24 @@ export function CollectionHeader(props: CollectionHeaderProps): JSX.Element {
           chevron / +1 buttons stop propagation and never fire onSelect. */}
       <button
         type="button"
-        className="tree-label tree-label-collection tree-label-selectable"
+        className="flex min-w-0 flex-auto cursor-pointer items-center gap-[0.4em] rounded text-left hover:bg-slate-200"
         data-testid={`collection-label-${testKey}`}
         onClick={(e) => {
           e.stopPropagation();
           onSelect();
         }}
       >
-        <span className="tree-label-text">{shortName}</span>
-        <span className="tree-collection-count" data-testid={`count-collection-${testKey}`}>
+        <span>{shortName}</span>
+        <span
+          className="ml-[0.5em] rounded bg-blue-50 px-[0.4em] text-[0.85em] font-semibold text-sky-400"
+          data-testid={`count-collection-${testKey}`}
+        >
           ×{count}
         </span>
       </button>
       <button
         type="button"
-        className="tree-add-collection"
+        className="ml-auto shrink-0 cursor-pointer rounded bg-sky-400 px-[0.6em] text-[0.85em] text-slate-100 disabled:cursor-not-allowed disabled:bg-slate-600"
         data-testid={`add-collection-${testKey}`}
         onClick={(e) => {
           e.stopPropagation();

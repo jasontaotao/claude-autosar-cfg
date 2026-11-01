@@ -31,6 +31,13 @@ import type { Locale } from '@shared/i18n/index.js';
 import { basename } from '@shared/path';
 
 import { useArxmlStore } from '../../store/useArxmlStore';
+import {
+  rowSelected,
+  textMuted,
+  textPrimary,
+  textStrong,
+  treeRowFocusRing,
+} from '../../styles/classes.js';
 import { openContextMenu } from '../ContextMenu';
 
 import { KindIndicator } from './KindIndicator.js';
@@ -397,11 +404,13 @@ export function TreeNode({
         e.stopPropagation();
         handleClick();
       }}
-      className="tree-item"
+      className={`group/treeitem flex cursor-pointer flex-col items-stretch rounded text-sm outline-none ${textPrimary}`}
       style={{ cursor: 'context-menu' }}
     >
       <div
-        className="tree-item-row group"
+        className={`tree-item-row group flex items-center gap-1 rounded border-l-[3px] px-1.5 py-[3px] transition-colors ${treeRowFocusRing} ${
+          isSelected ? `${rowSelected} ${textStrong}` : 'border-transparent hover:bg-slate-200'
+        }`}
         style={{ paddingLeft: `${depth * 16}px` }}
         data-row-for={path}
       >
@@ -413,7 +422,7 @@ export function TreeNode({
               e.stopPropagation();
               handleToggle();
             }}
-            className="tree-chevron"
+            className={`inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded text-[9px] leading-none select-none transition-colors hover:bg-slate-200 hover:text-slate-900 ${textMuted}`}
             data-testid={`chevron-${path}`}
           >
             {isExpanded ? '▼' : '▶'}
@@ -425,17 +434,20 @@ export function TreeNode({
             e.stopPropagation();
             handleClick();
           }}
-          className="tree-label"
+          className="min-w-0 cursor-pointer"
           data-testid={`label-${path}`}
           title={tooltip}
         >
           {kind !== undefined && (
-            <span className="kind-indicator" data-testid={`kind-dot-${path}`}>
+            <span
+              className="inline-flex flex-none items-center justify-center"
+              data-testid={`kind-dot-${path}`}
+            >
               <KindIndicator kind={kind} label={kindLabel ?? kind} />
             </span>
           )}
-          <span className="tree-label-text">{label}</span>
-          {subtitle && <span className="tree-label-subtitle">{subtitle}</span>}
+          <span>{label}</span>
+          {subtitle && <span>{subtitle}</span>}
         </button>
         {/* Task 12 — 行内快捷入口：鼠标用户不必先右键。动作与右键菜单完全同源。
             Shift+F10 / ContextMenu 键已提供键盘入口，因此这里对读屏隐藏
@@ -448,7 +460,7 @@ export function TreeNode({
             <button
               type="button"
               tabIndex={-1}
-              className="inline-flex h-6 w-6 items-center justify-center rounded text-xs text-slate-500 hover:bg-slate-200"
+              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded text-xs leading-none text-slate-500 hover:bg-slate-200"
               title={t(locale, 'tree.addBelow')}
               data-testid={`tree-add:${path}`}
               onClick={handleInlineMenuClick}
@@ -459,7 +471,7 @@ export function TreeNode({
           <button
             type="button"
             tabIndex={-1}
-            className="h-6 w-6 rounded text-xs text-slate-500 hover:bg-slate-200"
+            className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded text-xs leading-none text-slate-500 hover:bg-slate-200"
             title={t(locale, 'tree.moreActions')}
             data-testid={`tree-menu:${path}`}
             onClick={handleInlineMenuClick}
@@ -472,7 +484,7 @@ export function TreeNode({
         // role="group" holds the child treeitems as a vertical stack
         // *below* the current row (column flex parent). Without this
         // wrapper the children sit beside the label as flex items.
-        <div role="group" className="tree-children">
+        <div role="group" className="tree-children block">
           {children}
         </div>
       )}
