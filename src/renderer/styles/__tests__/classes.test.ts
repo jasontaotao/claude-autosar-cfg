@@ -66,4 +66,29 @@ describe('classes.ts — 单主题与门禁约束', () => {
     expect(C.treeSelfFocusRing).toContain('focus-visible:ring-inset');
     expect(C.treeSelfFocusRing).not.toContain('group-focus-visible');
   });
+
+  it('modalOverlay 的裸 z-[9999] 与 zIndex.newProject 保持一致', () => {
+    // `modalOverlay` 定义在 `zIndex` 之前，`const` 有 TDZ，无法直接引用 ——
+    // 所以值只能手抄一份。这条断言是防「改了一处忘了另一处」的锁。
+    const overlayZ = C.modalOverlay.match(/z-\[(\d+)\]/)?.[1];
+    const newProjectZ = C.zIndex.newProject.match(/z-\[(\d+)\]/)?.[1];
+    expect(overlayZ).toBeDefined();
+    expect(newProjectZ).toBeDefined();
+    expect(overlayZ).toBe(newProjectZ);
+  });
+
+  it('五个按钮常量都带焦点环', () => {
+    // 最终审查发现这五个原先都没有 focusRing，退回浏览器 UA 默认焦点框。
+    for (const [name, value] of [
+      ['btn', C.btn],
+      ['btnPrimary', C.btnPrimary],
+      ['btnGhost', C.btnGhost],
+      ['btnDanger', C.btnDanger],
+      ['btnIcon', C.btnIcon],
+      ['input', C.input],
+      ['menuItem', C.menuItem],
+    ] as const) {
+      expect(value, `${name} 缺 focusRing`).toContain('focus-visible:ring-2');
+    }
+  });
 });

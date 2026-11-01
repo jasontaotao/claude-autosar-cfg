@@ -237,14 +237,18 @@ export function useAppHeaderHandlers(): AppHeaderHandlers {
   };
 
   // -----------------------------------------------------------------
-  // Project chip × button — close + clear (Sprint X+ T...)
+  // Close-project command — close + clear (Sprint X+ T...)
   // -----------------------------------------------------------------
+  //
+  // UI v3: the project chip is now read-only (spec §4.2), so this is
+  // reached from the File menu's `btn-project-close` item rather than
+  // a chip × button.
   //
   // User-reported "tree still has content after closing project". The
   // previous behaviour was `closeProject` only, which preserves
-  // documents for the loose-mode contract; the chip × now dispatches
+  // documents for the loose-mode contract; this path dispatches
   // `closeProjectAndDiscard` so the Tree collapses to its empty-hint
-  // placeholder. When the project has unsaved changes, the click
+  // placeholder. When the project has unsaved changes, the command
   // surfaces a 3-button Save / Discard / Cancel dialog first.
   //
   // - No dirty docs  → close immediately

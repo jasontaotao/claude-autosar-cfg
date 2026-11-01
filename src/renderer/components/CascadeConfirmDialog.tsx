@@ -25,7 +25,7 @@ import { createPortal } from 'react-dom';
 
 import { t } from '../../shared/i18n/index.js';
 import { useArxmlStore } from '../store/useArxmlStore.js';
-import { modalScrim } from '../styles/classes.js';
+import { confirmBtn, modalScrim } from '../styles/classes.js';
 
 export type CascadeChoice = 'cancel' | 'only' | 'cascade';
 
@@ -182,10 +182,11 @@ export function CascadeConfirmRoot(): JSX.Element | null {
             </div>
           ) : null}
         </div>
+        {/* 最终审查 #2 — 同 BswmdPickerDialog：手写配方改引用 `confirmBtn`。 */}
         <div className="flex justify-end gap-2 border-t border-slate-300 bg-white px-5 py-3">
           <button
             type="button"
-            className="cursor-pointer rounded-md border border-slate-300 bg-slate-300 px-4 py-[7px] text-[13px] font-medium text-slate-900 transition-colors"
+            className={`${confirmBtn} border-slate-300 bg-slate-300 font-medium text-slate-900`}
             data-testid="cascade-cancel"
             onClick={handleCancel}
           >
@@ -193,7 +194,7 @@ export function CascadeConfirmRoot(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="cursor-pointer rounded-md border border-blue-500 bg-blue-500 px-4 py-[7px] text-[13px] font-semibold text-white transition-colors hover:border-blue-300 hover:bg-blue-300"
+            className={`${confirmBtn} border-blue-500 bg-blue-500 font-semibold text-white hover:border-blue-300 hover:bg-blue-300`}
             data-testid="cascade-only"
             onClick={handleOnly}
             autoFocus
@@ -202,7 +203,7 @@ export function CascadeConfirmRoot(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="cursor-pointer rounded-md border border-rose-500 bg-rose-500 px-4 py-[7px] text-[13px] font-semibold text-white transition-colors"
+            className={`${confirmBtn} border-rose-500 bg-rose-500 font-semibold text-white`}
             data-testid="cascade-cascade"
             onClick={handleCascade}
           >

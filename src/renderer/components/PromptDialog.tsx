@@ -13,7 +13,7 @@ import { createPortal } from 'react-dom';
 import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore';
-import { promptBtn, shadow, zIndex } from '../styles/classes.js';
+import { focusRing, promptBtn, shadow, zIndex } from '../styles/classes.js';
 
 export interface PromptOptions {
   readonly message: string;
@@ -112,7 +112,11 @@ export function PromptRoot(): JSX.Element | null {
         <input
           ref={inputRef}
           type="text"
-          className="box-border block w-full rounded border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-[13px] text-slate-900 outline-none focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/[0.12]"
+          // 最终审查 #2 — 原 `focus:ring-2 focus:ring-blue-500/[0.12]`：12% 不透明度
+          // 的蓝环叠在白底上几乎看不见（WCAG 2.4.11 焦点外观）。改用统一的
+          // `focusRing`（60% 不透明度的实心环）。`focus:` 保留而非
+          // `focus-visible:`：这是对话框里的文本输入框，点进去就该有环。
+          className={`box-border block w-full rounded border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-[13px] text-slate-900 outline-none focus:border-blue-500 focus:bg-white ${focusRing}`}
           defaultValue={state.options.defaultValue ?? ''}
           onKeyDown={handleKeyDown}
           data-testid="prompt-input"

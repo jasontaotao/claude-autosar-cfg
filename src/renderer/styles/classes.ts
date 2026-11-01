@@ -68,7 +68,10 @@ export const rowSelected = `${rowSelectedSurface} border-l-[3px]`;
  *  其余直接用 `modalOverlay`。tailwind 无 merge，两个 z-* 类同时出现时结果不可控。 */
 export const modalScrim = 'fixed inset-0 flex items-center justify-center bg-black/50 p-4';
 /** z-[9999] = zIndex.newProject（叠放契约见文件末尾 zIndex）。
- *  p-4 给遮罩内边距，窄窗口下对话框不贴边（等价旧 CSS 的 `max-width: calc(100vw - 32px)`）。 */
+ *  p-4 给遮罩内边距，窄窗口下对话框不贴边（等价旧 CSS 的 `max-width: calc(100vw - 32px)`）。
+ *  **不能写成 `${zIndex.newProject}`**：`zIndex` 定义在文件末尾，`const` 有 TDZ，
+ *  在这里引用会在模块求值时抛 ReferenceError。改 zIndex 的值时必须同步这一处
+ *  （`styles/__tests__/classes.test.ts` 钉了两者一致）。 */
 export const modalOverlay = `${modalScrim} z-[9999]`;
 // 阴影 = shadow.lg（对话框用最重阴影）；圆角刻意用 12px（rounded-xl，比 radius.lg 的 8px 更圆）。
 const modalPanelChrome =

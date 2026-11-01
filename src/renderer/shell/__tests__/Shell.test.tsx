@@ -24,7 +24,7 @@ beforeEach(() => {
   useArxmlStore.getState().setLocale('en');
 });
 
-/** 12 个 legacy 菜单项 testid（原 components/AppHeader.tsx 的 JSX）。 */
+/** 15 个 legacy 菜单项 testid（原 components/AppHeader.tsx 的 JSX）。 */
 const LEGACY_FILE_MENU_IDS = [
   'btn-project-new',
   'btn-project-open',

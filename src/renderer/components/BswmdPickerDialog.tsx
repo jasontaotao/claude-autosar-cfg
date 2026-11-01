@@ -38,7 +38,7 @@ import { t } from '@shared/i18n/index.js';
 import type { Locale } from '@shared/i18n/index.js';
 
 import { resolveContainerTarget, useArxmlStore } from '../store/useArxmlStore.js';
-import { modalScrim, zIndex } from '../styles/classes.js';
+import { confirmBtn, focusRing, modalScrim, zIndex } from '../styles/classes.js';
 
 export type PickerKind = 'container' | 'parameter' | 'reference';
 
@@ -421,7 +421,9 @@ export function BswmdPickerRoot(): JSX.Element | null {
             <>
               <input
                 type="text"
-                className="rounded-md border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-900 outline-none transition-colors focus:border-blue-500"
+                // 最终审查 #2 — 原先只有 `focus:border-blue-500`（1px 边框变色），
+                // 焦点指示过弱（WCAG 2.4.11 要求最小面积）。补统一焦点环。
+                className={`rounded-md border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-900 outline-none transition-colors focus:border-blue-500 ${focusRing}`}
                 data-testid="bspd-search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -503,10 +505,12 @@ export function BswmdPickerRoot(): JSX.Element | null {
             </>
           )}
         </div>
+        {/* 最终审查 #2 — 原先手写 `px-4 py-[7px] text-[13px]`，与 `classes.ts`
+            的 `confirmBtn` 逐字相同却少了 focusRing。改引用常量，焦点环回来。 */}
         <div className="flex justify-end gap-2 border-t border-slate-300 bg-white px-5 py-3">
           <button
             type="button"
-            className="cursor-pointer rounded-md border border-slate-300 bg-slate-300 px-4 py-[7px] text-[13px] font-medium text-slate-900 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+            className={`${confirmBtn} border-slate-300 bg-slate-300 font-medium text-slate-900`}
             data-testid="bspd-cancel"
             onClick={handleCancel}
           >
@@ -514,7 +518,7 @@ export function BswmdPickerRoot(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="cursor-pointer rounded-md border border-emerald-500 bg-emerald-500 px-4 py-[7px] text-[13px] font-semibold text-white transition-colors hover:border-sky-400 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-40"
+            className={`${confirmBtn} border-emerald-500 bg-emerald-500 font-semibold text-white hover:border-sky-400 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-40`}
             data-testid="bspd-done"
             onClick={handleDone}
             disabled={selectedShortName === null}
