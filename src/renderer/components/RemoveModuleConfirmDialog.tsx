@@ -43,7 +43,7 @@ import { createPortal } from 'react-dom';
 
 import { t } from '../../shared/i18n/index.js';
 import { useArxmlStore } from '../store/useArxmlStore.js';
-import { modalScrim } from '../styles/classes.js';
+import { confirmBtn, modalScrim } from '../styles/classes.js';
 
 export type RemoveBswmdChoice = 'cancel' | 'only' | 'cascade' | 'cascade-and-unlink';
 
@@ -200,18 +200,17 @@ export function RemoveModuleConfirmRoot(): JSX.Element | null {
             </div>
           ) : null}
         </div>
-        <div className="flex justify-end gap-2 border-t border-slate-300 bg-white px-5 py-3">
+        {/* UI v3 Task 21（R-62b）— 四个选项改成纵向堆叠的按钮组。
+            原先四个按钮并排：手写的 `px-4 py-[7px] text-[13px]` 宽度不足，
+            "Only remove BSWMD" 折两行、"Also delete + remove BSWMD from disk"
+            折三行；加 `whitespace-nowrap` 后又撑破 max-w-[620px] 把 Cancel
+            裁掉（surface-05 两轮实测）。
+            改为：三个破坏性选项各占满一行（宽度够、可读、从轻到重自上而下），
+            取消单独排在最后一行右端。破坏性递进用颜色表达（蓝 → 红 → 橙）。 */}
+        <div className="flex flex-col gap-2 border-t border-slate-300 bg-white px-5 py-3">
           <button
             type="button"
-            className="cursor-pointer rounded-md border border-slate-300 bg-slate-300 px-4 py-[7px] text-[13px] font-medium text-slate-900 transition-colors"
-            data-testid="remove-cancel"
-            onClick={handleCancel}
-          >
-            {t(locale, 'confirm.removeBswmd.cancel')}
-          </button>
-          <button
-            type="button"
-            className="cursor-pointer rounded-md border border-blue-500 bg-blue-500 px-4 py-[7px] text-[13px] font-semibold text-white transition-colors hover:border-blue-300 hover:bg-blue-300"
+            className={`${confirmBtn} w-full justify-center whitespace-nowrap border-blue-500 bg-blue-500 font-semibold text-white hover:border-blue-300 hover:bg-blue-300`}
             data-testid="remove-only"
             onClick={handleOnly}
             autoFocus
@@ -220,7 +219,7 @@ export function RemoveModuleConfirmRoot(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="cursor-pointer rounded-md border border-rose-500 bg-rose-500 px-4 py-[7px] text-[13px] font-semibold text-white transition-colors"
+            className={`${confirmBtn} w-full justify-center whitespace-nowrap border-rose-500 bg-rose-500 font-semibold text-white`}
             data-testid="remove-cascade"
             onClick={handleCascade}
           >
@@ -228,12 +227,22 @@ export function RemoveModuleConfirmRoot(): JSX.Element | null {
           </button>
           <button
             type="button"
-            className="cursor-pointer rounded-md border border-amber-500 bg-amber-500 px-4 py-[7px] text-[13px] font-semibold text-white transition-colors"
+            className={`${confirmBtn} w-full justify-center whitespace-nowrap border-amber-500 bg-amber-500 font-semibold text-white`}
             data-testid="remove-cascadeAndUnlink"
             onClick={handleCascadeAndUnlink}
           >
             {t(locale, 'confirm.removeBswmd.cascadeAndUnlink')}
           </button>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              className={`${confirmBtn} whitespace-nowrap border-slate-300 bg-slate-300 font-medium text-slate-900`}
+              data-testid="remove-cancel"
+              onClick={handleCancel}
+            >
+              {t(locale, 'confirm.removeBswmd.cancel')}
+            </button>
+          </div>
         </div>
       </div>
     </div>,

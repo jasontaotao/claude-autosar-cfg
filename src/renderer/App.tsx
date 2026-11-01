@@ -751,9 +751,6 @@ export function App(): JSX.Element {
             )}
           </main>
         </WorkspaceContext.Provider>
-        {/* UI v3 Task 8 — 状态栏固定在窗口底部（含 legacy 的语言切换 +
-            版本号，拆掉 AppHeader 后的唯一入口）。 */}
-        <StatusBar appVersion={appVersion} />
         {scriptPanelOpen && (
           // Sprint 14 / Phase C (T14) — ScriptPanel sits below the
           // resizable workspace as a fixed-height strip; lazy-rendered
@@ -767,6 +764,11 @@ export function App(): JSX.Element {
           </div>
         )}
         <ArxmlPanel />
+        {/* UI v3 Task 21（R-62a）— 状态栏必须**最后**渲染：它是窗口最底部
+            那一行（含 legacy 的语言切换 + 版本号，拆掉 AppHeader 后唯一入口）。
+            原先排在 ScriptPanel / ArxmlPanel 之前，导致打开脚本面板时状态栏
+            被夹在 workspace 与面板之间（surface-04 基线实测）。 */}
+        <StatusBar appVersion={appVersion} />
 
         {/* v1.8.0 K — Stencil Wizard. legacy AppHeader 挂载；拆组件后
             由 App 根部持有，`shell:open-stencil` / Cmd-K 的 `stencil:open`

@@ -527,8 +527,17 @@ test.describe('P1 visual baselines', () => {
     );
 
     // Expand the package so the module row mounts, then right-click it.
-    await expect(page.getByTestId('treeitem-/Adc')).toBeVisible();
-    await page.getByTestId('chevron-/Adc').click();
+    //
+    // UI v3 Task 21（R-61）：Task 11 的 ancestor auto-expand 会在 seed 后
+    // 自动展开 `/Adc`，此时无条件点 chevron 反而是「收起」。判据改为读
+    // 包行自己的 `aria-expanded`（TreeNode.tsx:389 挂在 role=treeitem 上，
+    // 不在 chevron 上），只在该展开时才点。这样既兼容自动展开，也兼容
+    // 将来去掉该行为。
+    const packageRow = page.getByTestId('treeitem-/Adc');
+    await expect(packageRow).toBeVisible();
+    if ((await packageRow.getAttribute('aria-expanded')) !== 'true') {
+      await page.getByTestId('chevron-/Adc').click();
+    }
     const treeItem = page.getByTestId('treeitem-/Adc/Adc');
     await expect(treeItem).toBeVisible();
     await treeItem.click({ button: 'right' });
@@ -536,5 +545,38 @@ test.describe('P1 visual baselines', () => {
     await page.getByTestId('context-menu-item-delete-module').click();
     await expect(page.getByTestId('confirm-overlay')).toBeVisible();
     await expect(page).toHaveScreenshot('surface-06-confirm-dialog.png', OPTS);
+  });
+
+  // UI v3 Task 21 — surface-07: 文件菜单展开态。钉住 menuPanel 的
+  // 阴影/圆角/zIndex.menu，以及菜单项 12px 字号与快捷键右对齐。
+  // `btn-project-new` 可见断言证明面板真的挂载了（截图里不只是一行
+  // menubar），不是只凭文件大小推断。
+  test('surface-07 文件菜单展开（menuPanel）', async ({ page }) => {
+    await installApiStub(page);
+    await page.goto('/');
+    await waitForAppReady(page);
+    await untilSettled(page, () => resetStore(page));
+    await page.getByTestId('btn-menu-toggle').click();
+    await expect(page.getByTestId('btn-project-new')).toBeVisible();
+    await expect(page).toHaveScreenshot('surface-07-menubar-open.png', OPTS);
+  });
+
+  // UI v3 Task 21 — surface-08: 命令条禁用态 vs 启用态。A 为无文档态
+  // （New Module/Container/Parameter、Undo/Redo 恒 disabled，Generate 因
+  // 无项目 disabled，Save 因不脏 disabled）；B 在 seed 一个 source-backed
+  // 项目后拍，Generate 转启用 —— 钉住 btn 的 disabled:opacity-40 与
+  // btnPrimary 实心蓝在两种状态下的对比度。
+  test('surface-08 命令条禁用态/启用态', async ({ page }) => {
+    await installApiStub(page);
+    await page.goto('/');
+    await waitForAppReady(page);
+    await untilSettled(page, () => resetStore(page));
+    await expect(page).toHaveScreenshot('surface-08-command-bar-disabled.png', OPTS);
+
+    // seed 后 btn-generate（btnPrimary）由 disabled 转 enabled；断言它
+    // 真的可点再截图，避免拍到 seed 渲染前的一帧。
+    await seedSourceBackedProject(page, '/tmp/vis/Adc_Bswmd.arxml', '/tmp/vis/Adc_Cfg.arxml');
+    await expect(page.getByTestId('btn-generate')).toBeEnabled();
+    await expect(page).toHaveScreenshot('surface-08-command-bar-enabled.png', OPTS);
   });
 });

@@ -21,7 +21,13 @@ import type { Locale } from '@shared/i18n/index.js';
 import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore.js';
-import { borderStrong, focusOutline, textMuted, textPrimary, textSecondary } from '../styles/classes.js';
+import {
+  borderStrong,
+  focusOutline,
+  textMuted,
+  textPrimary,
+  textSecondary,
+} from '../styles/classes.js';
 
 import {
   getTemplateDescription,
@@ -82,10 +88,19 @@ export function TemplateCard({ template, selected, onSelect }: TemplateCardProps
           {t(locale, 'template.comingSoon')}
         </span>
       ) : null}
-      <span className={`pr-14 text-[13px] font-semibold ${textPrimary}`} data-testid={`tpl-card-${template.id}-name`}>
+      {/* UI v3 Task 21（R-62c）— `pr-14` 只在有 Coming Soon 徽标时才加：
+          原先无条件预留右侧空间，让没有徽标的 "Empty Project" 卡片标题
+          被压成两行、描述挤在窄列里（surface-03 实测）。 */}
+      <span
+        className={`text-[13px] font-semibold ${available ? '' : 'pr-14'} ${textPrimary}`}
+        data-testid={`tpl-card-${template.id}-name`}
+      >
         {displayName}
       </span>
-      <span className={`text-[11px] leading-snug ${textSecondary}`} data-testid={`tpl-card-${template.id}-desc`}>
+      <span
+        className={`text-[11px] leading-snug ${textSecondary}`}
+        data-testid={`tpl-card-${template.id}-desc`}
+      >
         {description}
       </span>
       <span
