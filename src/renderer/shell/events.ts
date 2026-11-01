@@ -37,3 +37,11 @@ export const SHELL_EVENTS = {
 } as const;
 
 export type ShellEvent = (typeof SHELL_EVENTS)[keyof typeof SHELL_EVENTS];
+
+/**
+ * 把 shell 事件名作为 CustomEvent 派发到 document（App 侧统一监听）。
+ * AppMenuBar 与 CommandBar 共用，避免两处各写一份 dispatch。
+ */
+export function emit(type: ShellEvent): void {
+  document.dispatchEvent(new CustomEvent(type));
+}

@@ -22,7 +22,7 @@ import type { MessageKey } from '@shared/i18n/index.js';
 import { useArxmlStore } from '../store/useArxmlStore.js';
 import { focusRing, menuItem, menuPanel, zIndex } from '../styles/classes.js';
 
-import { SHELL_EVENTS, type ShellEvent } from './events.js';
+import { SHELL_EVENTS, emit } from './events.js';
 
 export interface MenuItemDef {
   readonly labelKey: MessageKey;
@@ -37,11 +37,6 @@ export interface MenuDef {
   readonly labelKey: MessageKey;
   readonly testId: string;
   readonly items: readonly MenuItemDef[];
-}
-
-/** 把 shell 事件名作为 CustomEvent 派发到 document（App 侧统一监听）。 */
-function emit(type: ShellEvent): void {
-  document.dispatchEvent(new CustomEvent(type));
 }
 
 export function AppMenuBar(): JSX.Element {

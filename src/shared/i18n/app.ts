@@ -108,6 +108,19 @@ export interface AppMessages {
   readonly 'menuBar.toggleDockMode': string;
   readonly 'menuBar.resetLayout': string;
   readonly 'menuBar.about': string;
+  // UI v3 命令条（spec §4.2） — 4 个分组小标题 + 高频动词命令
+  // + 3 条前置条件提示（禁用态 title，说明为什么点不动）
+  readonly 'cmdGroup.project': string;
+  readonly 'cmdGroup.definition': string;
+  readonly 'cmdGroup.value': string;
+  readonly 'cmdGroup.generate': string;
+  readonly 'cmd.newModule': string;
+  readonly 'cmd.newContainer': string;
+  readonly 'cmd.newParameter': string;
+  readonly 'cmd.generate': string;
+  readonly 'cmd.newModuleHint': string;
+  readonly 'cmd.newContainerHint': string;
+  readonly 'cmd.newParameterHint': string;
   readonly 'panels.leftPanel': string;
   readonly 'panels.paramEditor': string;
   readonly 'panels.scriptPanel': string;
