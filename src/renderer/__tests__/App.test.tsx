@@ -240,6 +240,8 @@ describe('App (Sprint 12 #3 Task 8 part 2 — dialog host mounting)', () => {
 //      always visible below the tab content area.
 // ---------------------------------------------------------------------------
 
+// UI v3 Task 19 评估：fixed 模式复用 LeftPanel 后 unskip（或在新外壳测试中重建等价 testid 契约）。
+// 见 docs/superpowers/plans/ui-v3-assertion-inventory.md
 describe.skip('App left column (Sprint 13 #2 Task 5 — LeftPanel wired in)', () => {
   it('renders LeftPanel with all three tabs visible in loose mode (Q5: project tab is always shown)', () => {
     render(<App />);

@@ -160,6 +160,8 @@ afterEach(() => {
 
 // P3: workspace splitter replaced by dockview. Superseded by dock-workbench tests.
 // Full removal of react-resizable-panels in P4.
+// UI v3 Task 19：fixed 模式复用 react-resizable-panels 后 unskip。
+// 见 docs/superpowers/plans/ui-v3-assertion-inventory.md
 describe.skip('App workspace resizer (Q1: drag-to-resize left column)', () => {
   it('mounts a Separator inside the .workspace container', () => {
     render(<App />);
