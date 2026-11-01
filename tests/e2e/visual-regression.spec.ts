@@ -548,7 +548,9 @@ test.describe('P1 visual baselines', () => {
   });
 
   // UI v3 Task 21 — surface-07: 文件菜单展开态。钉住 menuPanel 的
-  // 阴影/圆角/zIndex.menu，以及菜单项 12px 字号与快捷键右对齐。
+  // 阴影/圆角/zIndex.menu（面板压住命令条）、分组分隔线、三个禁用项的
+  // 灰度。文件菜单没有快捷键文案（快捷键只在「编辑」菜单的 Undo/Redo
+  // 上），所以这张图不覆盖「快捷键右对齐」——那由菜单栏单测覆盖。
   // `btn-project-new` 可见断言证明面板真的挂载了（截图里不只是一行
   // menubar），不是只凭文件大小推断。
   test('surface-07 文件菜单展开（menuPanel）', async ({ page }) => {
@@ -571,6 +573,9 @@ test.describe('P1 visual baselines', () => {
     await page.goto('/');
     await waitForAppReady(page);
     await untilSettled(page, () => resetStore(page));
+    // A 侧：无项目/无文档，Generate Code 必须是禁用态（否则「禁用 vs
+    // 启用」的对比失去意义 —— 审查建议补这条断言）。
+    await expect(page.getByTestId('btn-generate')).toBeDisabled();
     await expect(page).toHaveScreenshot('surface-08-command-bar-disabled.png', OPTS);
 
     // seed 后 btn-generate（btnPrimary）由 disabled 转 enabled；断言它

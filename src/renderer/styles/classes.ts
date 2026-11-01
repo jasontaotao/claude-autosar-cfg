@@ -25,8 +25,10 @@ export const treeSelfFocusRing =
   'focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-blue-500';
 
 // ── 基础控件 ─────────────────────────────────────────────────────
-export const input =
-  'h-7 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900 placeholder:text-slate-500';
+/** 文本输入框。**必须带 focusRing**：Task 21 审查发现不带时靠浏览器 UA 默认
+ *  焦点框（Chromium 下是黑色实线），与全仓蓝色环不一致，且新基线会把这个
+ *  不一致固化下来。 */
+export const input = `h-7 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900 placeholder:text-slate-500 ${focusRing}`;
 
 export const btn =
   'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-slate-300 px-2 text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed';
@@ -52,8 +54,9 @@ export const sectionTitle = 'text-[11px] font-semibold uppercase tracking-wider 
 // 下拉菜单壳。阴影 = shadow.md（下拉菜单不该用最重阴影），见文件末尾阶梯常量。
 export const menuPanel = 'rounded-md border border-slate-200 bg-white py-1 shadow-md';
 
-export const menuItem =
-  'flex w-full items-center gap-2 px-2 py-1 text-left text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-40';
+/** 菜单项。**必须带 focusRing**：WAI-ARIA menubar 打开后焦点会进第一个未禁用
+ *  项，没有可见焦点环键盘用户就不知道自己在哪一项上（Task 21 审查）。 */
+export const menuItem = `flex w-full items-center gap-2 px-2 py-1 text-left text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-40 ${focusRing}`;
 
 export const groupDivider = 'mx-1 h-5 w-px shrink-0 bg-slate-200';
 
