@@ -11,29 +11,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '../App.jsx';
 
-// P3 note: ParamEditor is now inside a dockview panel via ParamEditorWrapper.
-// The fault-injection mocks the WRAPPER component (which dockview renders)
-// and wraps the throwing element in PanelErrorBoundary to mirror the real
-// wrapper structure (wrapper = PanelErrorBoundary + business component).
-vi.mock('../panels/wrappers/ParamEditorWrapper.js', async (importOriginal) => {
-  const mod = await importOriginal<object>();
-  const { PanelErrorBoundary } = await import('../components/PanelErrorBoundary.js');
-  const { useArxmlStore } = await import('../store/useArxmlStore.js');
-  return {
-    ...mod,
-    ParamEditorWrapper: () => {
-      const locale = useArxmlStore.getState().locale;
-      const ThrowingParamEditor = (): never => {
-        throw new Error('boom: param editor fault');
-      };
-      return (
-        <PanelErrorBoundary panel="param-editor" locale={locale}>
-          <ThrowingParamEditor />
-        </PanelErrorBoundary>
-      );
-    },
-  };
-});
+// UI v3 Task 19: 默认布局是 fixed，ParamEditor 由 shell/Layout 直接渲染
+// （不再经 dock 的 ParamEditorWrapper），Layout 自己包了
+// PanelErrorBoundary。因此 fault injection 改为 mock ParamEditor 本身。
+vi.mock('../components/editor/ParamEditor.js', () => ({
+  ParamEditor: (): never => {
+    throw new Error('boom: param editor fault');
+  },
+}));
 
 const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 afterEach(() => {

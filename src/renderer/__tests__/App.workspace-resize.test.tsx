@@ -158,11 +158,11 @@ afterEach(() => {
 // Tests
 // ---------------------------------------------------------------------------
 
-// P3: workspace splitter replaced by dockview. Superseded by dock-workbench tests.
-// Full removal of react-resizable-panels in P4.
-// UI v3 Task 19：fixed 模式复用 react-resizable-panels 后 unskip。
-// 见 docs/superpowers/plans/ui-v3-assertion-inventory.md
-describe.skip('App workspace resizer (Q1: drag-to-resize left column)', () => {
+// UI v3 Task 19：fixed 默认布局用 react-resizable-panels（Group/Panel/
+// Separator，v4 的导出名）重新挂载左右分栏，`.workspace-resize-h` /
+// `[data-panel][id="workspace-left"]` 契约恢复到 fixed 布局里，因此
+// unskip。见 docs/superpowers/plans/ui-v3-assertion-inventory.md
+describe('App workspace resizer (Q1: drag-to-resize left column)', () => {
   it('mounts a Separator inside the .workspace container', () => {
     render(<App />);
     // The handle carries our `className="workspace-resize-h"` and

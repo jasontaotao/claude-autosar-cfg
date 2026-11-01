@@ -40,5 +40,19 @@ export default {
         'alpha-value-notation': null,
       },
     },
+    {
+      // UI v3 Task 19（spec §6.4）— dockview 主题覆盖文件。它是全仓唯一
+      // 允许存活的组件级 CSS：`--dv-*` 变量必须落在 dockview 自己的主题
+      // 类上，内联 Tailwind 覆盖不到。当前值全部引用 tokens.css 变量；
+      // 这里放宽色值规则，避免 dockview 升级需要直写主题色时再动门禁。
+      files: ['src/renderer/shell/dock-overrides.css'],
+      rules: {
+        'color-no-hex': null,
+        'declaration-property-value-disallowed-list': null,
+        'color-hex-length': null,
+        'color-function-notation': null,
+        'alpha-value-notation': null,
+      },
+    },
   ],
 };

@@ -127,6 +127,9 @@ async function seedProjectWithDep(page: Page): Promise<void> {
         bswmdPaths: [bswmdPath],
         documents: [
           {
+            // findDependentsOfBswmd 读 ArxmlDocument.path；filePath 是旧
+            // fixture 字段，保留只为不影响其他断言。
+            path: docPath,
             filePath: docPath,
             packages: [
               {

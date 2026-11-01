@@ -70,9 +70,22 @@ export interface LeftPanelProps {
     kind: 'module' | 'container' | 'reference' | 'bswmd',
     e: ReactMouseEvent,
   ) => void;
+  /**
+   * Task 12 keyboard entry points（F2 改名 / Delete 删除）。dock 模式的
+   * ArxmlTreePanelWrapper 从 WorkspaceContext 注入；UI v3 Task 19 起
+   * LeftPanel 是 fixed 模式的树宿主，必须同样转发，否则默认布局里
+   * 键盘操作静默失效。
+   */
+  readonly onRenameRequest?: (path: string) => void;
+  readonly onDeleteRequest?: (path: string) => void;
 }
 
-export function LeftPanel({ onAddEcucFromBswmd, onContextMenu }: LeftPanelProps = {}): JSX.Element {
+export function LeftPanel({
+  onAddEcucFromBswmd,
+  onContextMenu,
+  onRenameRequest,
+  onDeleteRequest,
+}: LeftPanelProps = {}): JSX.Element {
   const leftTab = useArxmlStore((s) => s.leftTab);
   // v1.55.0 — project tab collapse. Read the field and the setter
   // from the uiSlice. The collapse state is independent of the
@@ -109,10 +122,7 @@ export function LeftPanel({ onAddEcucFromBswmd, onContextMenu }: LeftPanelProps 
       data-tour-id="left-panel"
     >
       {/* Tab bar */}
-      <div
-        className="flex shrink-0 border-b border-slate-200 bg-slate-100"
-        role="tablist"
-      >
+      <div className="flex shrink-0 border-b border-slate-200 bg-slate-100" role="tablist">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           const label = t(locale, tab.labelKey);
@@ -202,7 +212,10 @@ export function LeftPanel({ onAddEcucFromBswmd, onContextMenu }: LeftPanelProps 
                 onConfigureModules={onAddEcucFromBswmd}
               />
             ) : (
-              <div className="px-3 py-4 text-xs italic leading-normal text-slate-500" data-testid="left-pane-project-empty">
+              <div
+                className="px-3 py-4 text-xs italic leading-normal text-slate-500"
+                data-testid="left-pane-project-empty"
+              >
                 {t(locale, 'leftPanel.project.empty')}
               </div>
             )}
@@ -237,9 +250,17 @@ export function LeftPanel({ onAddEcucFromBswmd, onContextMenu }: LeftPanelProps 
       {/* Tree — always visible below tabs. Sprint A X2 forwards the
           host's onContextMenu so a right-click on a tree row opens
           the global ContextMenu via the host-wired router. */}
-      <div className="flex min-h-0 flex-col overflow-hidden border-t border-slate-200" data-testid="left-panel-tree">
+      <div
+        className="flex min-h-0 flex-col overflow-hidden border-t border-slate-200"
+        data-testid="left-panel-tree"
+      >
         <PanelErrorBoundary panel="tree" locale={locale}>
-          <Tree store={useArxmlStore} onContextMenu={onContextMenu} />
+          <Tree
+            store={useArxmlStore}
+            onContextMenu={onContextMenu}
+            onRenameRequest={onRenameRequest}
+            onDeleteRequest={onDeleteRequest}
+          />
         </PanelErrorBoundary>
       </div>
     </div>

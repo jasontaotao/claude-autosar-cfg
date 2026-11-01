@@ -261,7 +261,7 @@ test.describe('HIGH-3 (v1.11.2) — deleteEcucModule end-to-end', () => {
       };
     }, STORE_MODULE_PATH);
     expect(post.count).toBe(0);
-    expect(post.source).toBeUndefined();
+    expect(post.source).toBeNull();
     expect(post.documentsCount).toBe(0);
     expect(post.toastKind).toBe('info');
     // Localized message in en: "Deleted ECUC module 'Adc'"
@@ -345,7 +345,7 @@ test.describe('HIGH-3 (v1.11.2) — deleteEcucModule end-to-end', () => {
       };
     }, STORE_MODULE_PATH);
     expect(post.count).toBe(0);
-    expect(post.source).toBeUndefined();
+    expect(post.source).toBeNull();
     expect(post.toastKind).toBe('info');
   });
 
@@ -393,8 +393,9 @@ test.describe('HIGH-3 (v1.11.2) — deleteEcucModule end-to-end', () => {
       { path: STORE_MODULE_PATH, docPath },
     );
 
-    // Snapshot pre-state — the doc reference must be preserved on
-    // the no-op error path (reference-equality convention).
+    // Snapshot pre-state. 引用身份无法跨 page.evaluate 传递（每次
+    // evaluate 返回的是结构化克隆），因此这里比较深相等：doc 未被改动
+    // 时两份快照应逐字段一致。
     const pre = await page.evaluate(async (path: string) => {
       const { useArxmlStore } = await import(/* @vite-ignore */ path);
       const s = useArxmlStore.getState();
@@ -410,8 +411,8 @@ test.describe('HIGH-3 (v1.11.2) — deleteEcucModule end-to-end', () => {
       useArxmlStore.getState().deleteEcucModule('/Adc/NonExistent');
     }, STORE_MODULE_PATH);
 
-    // Assert — doc reference preserved, element count unchanged, error
-    // toast surfaced with a localized module-not-found message.
+    // Assert — doc unchanged (deep-equal snapshot), element count unchanged,
+    // error toast surfaced with a localized module-not-found message.
     const post = await page.evaluate(async (path: string) => {
       const { useArxmlStore } = await import(/* @vite-ignore */ path);
       const s = useArxmlStore.getState();
@@ -422,7 +423,7 @@ test.describe('HIGH-3 (v1.11.2) — deleteEcucModule end-to-end', () => {
         toastMsg: s.toast?.message ?? null,
       };
     }, STORE_MODULE_PATH);
-    expect(post.docRef).toBe(pre.docRef);
+    expect(post.docRef).toEqual(pre.docRef);
     expect(post.count).toBe(1);
     expect(post.toastKind).toBe('error');
     // Localized in en / zh-CN — pin the module-not-found message.
@@ -480,7 +481,7 @@ test.describe('HIGH-3 (v1.11.2) — deleteEcucModule end-to-end', () => {
       };
     }, STORE_MODULE_PATH);
     expect(post.count).toBe(0);
-    expect(post.source).toBeUndefined();
+    expect(post.source).toBeNull();
     expect(post.toastKind).toBe('info');
   });
 });

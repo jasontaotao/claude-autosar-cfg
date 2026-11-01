@@ -53,16 +53,26 @@ export interface ShellProps {
   readonly generateBusy?: boolean;
   /** `experimental.stencilWizard` 特性开关，透传给菜单栏做入口 gate。 */
   readonly stencilFlagOn?: boolean;
+  /**
+   * dockview 工作台是否实际渲染（App 的派生值，见 App.tsx isDockRendered）。
+   * R-53：面板恢复项 / 重置布局依赖它决定 disabled，透传给 AppMenuBar。
+   */
+  readonly isDockRendered?: boolean;
 }
 
 export function Shell({
   busy = false,
   generateBusy = false,
   stencilFlagOn = true,
+  isDockRendered = false,
 }: ShellProps = {}): JSX.Element {
   return (
     <header className="flex shrink-0 flex-col" data-testid="app-header" data-tour-id="app-header">
-      <AppMenuBar stencilFlagOn={stencilFlagOn} rightSlot={<ProjectChip />} />
+      <AppMenuBar
+        stencilFlagOn={stencilFlagOn}
+        isDockRendered={isDockRendered}
+        rightSlot={<ProjectChip />}
+      />
       <CommandBar busy={busy} generateBusy={generateBusy} />
       <Breadcrumb />
     </header>

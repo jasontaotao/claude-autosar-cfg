@@ -1,0 +1,47 @@
+/* src/renderer/shell/dock-overrides.css
+ * UI v3 — dock 模式主题覆盖（spec §6.4）。
+ *
+ * dockview 的 `--dv-*` 变量由 `dockview-theme-light` 定义在 `.dv-shell`
+ * 根节点及其子元素上；用户传的 className 只落在根节点，会被更近的主题
+ * 规则覆盖，内联 Tailwind 无法改写。因此这是全仓**唯一允许存活的**
+ * 组件级 CSS（Task 17 已把其余组件 CSS 迁到 classes.ts）。
+ *
+ * 值一律引用 tokens.css 变量：本仓风格门禁禁止裸 hex / rgb()，
+ * 半透明面走 --brand-alpha / --overlay-scrim 这类已裁决 token。
+ * stylelint.config.mjs 为本文件单独放宽了色值类规则（见该文件
+ * overrides 段），以便将来 dockview 升级需要直接写主题色时不用再改门禁。
+ */
+.dockview-theme-light {
+  /* —— surface —— */
+  --dv-group-view-background-color: var(--surface-panel);
+  --dv-tabs-and-actions-container-background-color: var(--surface-subtle);
+  --dv-activegroup-visiblepanel-tab-background-color: var(--surface-panel);
+  --dv-activegroup-hiddenpanel-tab-background-color: var(--surface-subtle);
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--surface-panel);
+  --dv-inactivegroup-hiddenpanel-tab-background-color: var(--surface-subtle);
+
+  /* —— text —— */
+  --dv-activegroup-visiblepanel-tab-color: var(--text-primary);
+  --dv-activegroup-hiddenpanel-tab-color: var(--text-secondary);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--text-secondary);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--text-muted);
+
+  /* —— border / interaction —— */
+  --dv-tab-divider-color: var(--border-subtle);
+  --dv-separator-border: var(--border-strong);
+  --dv-paneview-active-outline-color: var(--brand-500);
+  --dv-icon-hover-background-color: var(--brand-alpha);
+  --dv-drag-over-background-color: var(--brand-alpha);
+  --dv-scrollbar-background-color: var(--border-strong);
+}
+
+/* 活跃 tab 的面/字：dockview 用 span 拼色值，变量链最稳的一档还是直接
+ * 落到元素上（变量已在上面的主题类里对齐 token）。 */
+.dockview-theme-light .dv-groupview {
+  background: var(--surface-panel);
+}
+
+.dockview-theme-light .dv-tab.dv-active-tab {
+  background: var(--surface-panel);
+  color: var(--text-primary);
+}

@@ -187,7 +187,10 @@ async function installApiMock(page: Page): Promise<void> {
  * transformed module before we try to import it.
  */
 async function warmupStoreModule(page: Page): Promise<void> {
-  await page.request.get('http://localhost:5173/src/renderer/store/useArxmlStore.ts');
+  // UI v3 Task 19：vite.renderer.config.ts 的 root 是 src/renderer，
+  // 所以 dev server 上的正确 URL 是 `/store/...`；`/src/renderer/store/...`
+  // 是 404（Task 1+2 遗留）。
+  await page.request.get(STORE_MODULE_PATH);
 }
 
 /**
@@ -324,25 +327,14 @@ test.describe('v1.8.0 K — Stencil Wizard (E2E)', () => {
     await warmupStoreModule(page);
     await resetStore(page);
 
-    // Seed via the React tree's module instance. Vite HMR gives the
-    // renderer's import a `?t=<timestamp>` query string, so a plain
-    // `/store/useArxmlStore.ts` import from page.evaluate yields a
-    // SEPARATE module instance (verified by querying `performance`
-    // for both URLs and reading each instance's document count). We
-    // discover the React tree's URL from the performance timeline and
-    // import that exact URL before calling addDocument so the
-    // subscription picks up the change.
+    // Seed via the same module URL App.tsx resolves（vite root =
+    // src/renderer → `/store/useArxmlStore.ts`）。直接 import 这个裸 URL
+    // 与 React 树拿到同一个 ESM 实例，subscription 才能收到 addDocument。
+    // 不再依赖 HMR 的 `?t=` 查询串 —— fresh page load 时它不存在，
+    // 这正是 UI v3 Task 19 修掉的 flaky 来源。
     await page.evaluate(
-      async ({ templatePath }: { templatePath: string }) => {
-        const resources = performance.getEntriesByType('resource').map((e) => e.name);
-        const reactTreeUrl = resources.find(
-          (n) => n.includes('useArxmlStore') && n.includes('?t='),
-        );
-        if (reactTreeUrl === undefined) {
-          throw new Error('Could not find React tree URL for useArxmlStore');
-        }
-        // eslint-disable-next-line no-await-in-loop
-        const mod = await import(/* @vite-ignore */ reactTreeUrl);
+      async ({ templatePath, storePath }: { templatePath: string; storePath: string }) => {
+        const mod = await import(/* @vite-ignore */ storePath);
         const store = (
           mod as unknown as {
             useArxmlStore: {
@@ -374,7 +366,7 @@ test.describe('v1.8.0 K — Stencil Wizard (E2E)', () => {
         };
         store.getState().addDocument(doc, templatePath, { template: true });
       },
-      { templatePath: TEMPLATE_DOC_PATH },
+      { templatePath: TEMPLATE_DOC_PATH, storePath: STORE_MODULE_PATH },
     );
 
     const row = page.getByTestId(`file-list-tab-arxml-${TEMPLATE_DOC_PATH}`);

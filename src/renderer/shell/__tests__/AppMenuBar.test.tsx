@@ -10,9 +10,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { t } from '@shared/i18n/index.js';
 
+import { PANEL_REGISTRY } from '../../panels/registry.js';
 import { useArxmlStore } from '../../store/useArxmlStore.js';
 import { AppMenuBar } from '../AppMenuBar.js';
 import { SHELL_EVENTS } from '../events.js';
+
+/** 「视图」菜单里的面板恢复项（`menu-item-${id}`），与 registry 同源。 */
+const PANEL_IDS = PANEL_REGISTRY.map((def) => def.id);
 
 /** 当前 locale 下「本期未实现」的 title 原文（默认 zh-CN）。 */
 function notImplementedHint(): string {
@@ -177,7 +181,8 @@ describe('AppMenuBar', () => {
     const user = userEvent.setup();
     const onTogglePanel = vi.fn();
     document.addEventListener(SHELL_EVENTS.togglePanel, onTogglePanel);
-    render(<AppMenuBar />);
+    // R-53：面板恢复项只在 dockview 实际渲染时可点。
+    render(<AppMenuBar isDockRendered />);
     await user.click(screen.getByTestId('btn-view-menu'));
     await user.click(screen.getByTestId('menu-item-project'));
     expect(onTogglePanel).toHaveBeenCalledTimes(1);
@@ -187,11 +192,12 @@ describe('AppMenuBar', () => {
 
   it('dispatches reset-layout and toggle-script-panel from the view menu', async () => {
     const user = userEvent.setup();
+    // R-53：「重置布局」只对活着的 dock 工作台有意义，需 isDockRendered。
     const onReset = vi.fn();
     const onToggleScripts = vi.fn();
     document.addEventListener(SHELL_EVENTS.resetLayout, onReset);
     document.addEventListener(SHELL_EVENTS.toggleScriptPanel, onToggleScripts);
-    render(<AppMenuBar />);
+    render(<AppMenuBar isDockRendered />);
 
     await user.click(screen.getByTestId('btn-view-menu'));
     await user.click(screen.getByTestId('btn-reset-layout'));
@@ -205,6 +211,45 @@ describe('AppMenuBar', () => {
     document.removeEventListener(SHELL_EVENTS.toggleScriptPanel, onToggleScripts);
   });
 
+  // R-52 / R-53：没有活着的 dock api 时，「重置布局」与全部面板恢复项
+  // 都必须禁用，而不是「点了没反应」的活按钮。
+  // 两种离开 dock 的路径都落到 isDockRendered=false：
+  //   1. fixed 模式（store 里 shellMode='fixed'）；
+  //   2. dock + import-merged（shellMode 仍是 'dock'，但 dockview 已卸载）
+  //      —— 第二个用例钉住「不能只看 shellMode」。
+  it('disables reset-layout and every panel restore item while the shell is in fixed mode', async () => {
+    const user = userEvent.setup();
+    useArxmlStore.getState().setShellMode('fixed');
+    render(<AppMenuBar isDockRendered={false} />);
+    await user.click(screen.getByTestId('btn-view-menu'));
+    expect(screen.getByTestId('btn-reset-layout')).toBeDisabled();
+    for (const id of PANEL_IDS) {
+      expect(screen.getByTestId(`menu-item-${id}`), id).toBeDisabled();
+    }
+  });
+
+  it('keeps the dock-only items disabled even when shellMode is dock but dockview is not rendered (import-merged)', async () => {
+    const user = userEvent.setup();
+    useArxmlStore.getState().setShellMode('dock');
+    // dock + import-merged：App 侧 isDockRendered 为 false。
+    render(<AppMenuBar isDockRendered={false} />);
+    await user.click(screen.getByTestId('btn-view-menu'));
+    expect(screen.getByTestId('btn-reset-layout')).toBeDisabled();
+    for (const id of PANEL_IDS) {
+      expect(screen.getByTestId(`menu-item-${id}`), id).toBeDisabled();
+    }
+  });
+
+  it('enables reset-layout and the panel restore items while dockview is rendered', async () => {
+    const user = userEvent.setup();
+    render(<AppMenuBar isDockRendered />);
+    await user.click(screen.getByTestId('btn-view-menu'));
+    expect(screen.getByTestId('btn-reset-layout')).not.toBeDisabled();
+    for (const id of PANEL_IDS) {
+      expect(screen.getByTestId(`menu-item-${id}`), id).not.toBeDisabled();
+    }
+  });
+
   // Task 8 迁移：legacy 的项目 chip × 只在有项目时渲染；新菜单项常驻，
   // 用 disabled 表达同一前置条件。
   it('disables project-close while no project is open', async () => {
@@ -214,8 +259,9 @@ describe('AppMenuBar', () => {
     expect(screen.getByTestId('btn-project-close')).toBeDisabled();
   });
 
-  // I-1（复审）：undo/redo/about/导入导出在本期没有 handler，工作台模式
-  // 在 Task 19 才有。它们必须 disabled + title，不能是「点了没反应」的活按钮。
+  // I-1（复审）：undo/redo/about/导入导出在本期没有 handler。它们必须
+  // disabled + title，不能是「点了没反应」的活按钮。工作台模式在 UI v3
+  // Task 19 已接线，见下方 toggle-shell-mode 测试。
   it('keeps not-yet-implemented menu items disabled with a title (I-1)', async () => {
     const user = userEvent.setup();
     render(<AppMenuBar />);
@@ -232,14 +278,23 @@ describe('AppMenuBar', () => {
       expect(item.getAttribute('title'), id).toBe(notImplementedHint());
     }
 
-    await user.click(screen.getByTestId('btn-view-menu'));
-    const dockMode = screen.getByTestId('menu-toggle-dock-mode');
-    expect(dockMode).toBeDisabled();
-    expect(dockMode.getAttribute('title')).toBe(notImplementedHint());
-
     await user.click(screen.getByTestId('menu-help-trigger'));
     const about = screen.getByTestId('menu-about');
     expect(about).toBeDisabled();
     expect(about.getAttribute('title')).toBe(notImplementedHint());
+  });
+
+  // UI v3 Task 19 — 工作台模式切换已接线：菜单项可用并派发事件。
+  it('dispatches toggle-shell-mode from the view menu', async () => {
+    const user = userEvent.setup();
+    const onToggleShellMode = vi.fn();
+    document.addEventListener(SHELL_EVENTS.toggleShellMode, onToggleShellMode);
+    render(<AppMenuBar />);
+    await user.click(screen.getByTestId('btn-view-menu'));
+    const dockMode = screen.getByTestId('menu-toggle-dock-mode');
+    expect(dockMode).not.toBeDisabled();
+    await user.click(dockMode);
+    expect(onToggleShellMode).toHaveBeenCalledTimes(1);
+    document.removeEventListener(SHELL_EVENTS.toggleShellMode, onToggleShellMode);
   });
 });

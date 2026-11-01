@@ -41,6 +41,8 @@ import { DockviewReact } from 'dockview-react';
 import type { DockviewApi, DockviewReadyEvent, IDockviewPanelProps } from 'dockview-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import 'dockview/dist/styles/dockview.css';
+// 必须在 dockview.css 之后加载：同优先级下靠后声明覆盖 --dv-* 主题值。
+import './shell/dock-overrides.css';
 
 import { AUTOSAR_R22_CAN_PROFILE_ID } from '@core/dbc/profile.js';
 import { t } from '@shared/i18n/index.js';
@@ -79,6 +81,7 @@ import { WorkspaceContext } from './panels/WorkspaceContext.js';
 import { PANEL_REGISTRY, getPanelDef } from './panels/registry.js';
 import type { PanelId } from './panels/registry.js';
 import { loadLayout, saveLayout, clearLayout } from './panels/useDockLayout.js';
+import { Layout } from './shell/Layout.js';
 import { Shell } from './shell/Shell.js';
 import { StatusBar } from './shell/StatusBar.js';
 import { SHELL_EVENTS } from './shell/events.js';
@@ -156,6 +159,10 @@ export function App(): JSX.Element {
   // for the main workspace split. Layout persists to localStorage via
   // useDockLayout (autosarcfg.layout.v1, schema version 1, 500ms debounce).
   const dockApiRef = useRef<DockviewApi | null>(null);
+  // R-48：dock 模式每次挂载都会注册 dockview 事件订阅和 window
+  // beforeunload 监听。切回 fixed 后必须全部解绑，否则反复切换会累积
+  // 监听器。这里收集每次 handleDockReady 产生的清理函数。
+  const dockDisposablesRef = useRef<Array<() => void>>([]);
 
   const handleDockReady = useCallback((event: DockviewReadyEvent): void => {
     const api = event.api;
@@ -168,7 +175,16 @@ export function App(): JSX.Element {
         debounceTimer = null;
       }, 500);
     };
-    api.onDidLayoutChange(() => debouncedSave());
+    // dockview 8.2 的 `Event<T>` 可调用，返回 `IDisposable`（{ dispose() }）。
+    const layoutChangeSubscription = api.onDidLayoutChange(() => debouncedSave());
+    dockDisposablesRef.current.push(() => {
+      layoutChangeSubscription.dispose();
+      // 未触发的 debounce 也要取消，避免切走 fixed 后还写一次布局。
+      if (debounceTimer !== null) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+    });
     // Register listener BEFORE building/restoring layout so the initial
     // addPanel / fromJSON events are captured by the debounce.
     const stored = loadLayout();
@@ -189,6 +205,9 @@ export function App(): JSX.Element {
       }
     };
     window.addEventListener('beforeunload', flushOnUnload);
+    dockDisposablesRef.current.push(() => {
+      window.removeEventListener('beforeunload', flushOnUnload);
+    });
   }, []);
 
   // Sprint 12 #3 Phase 1 Task 5 — `submitNewProject` is the dirty-
@@ -233,14 +252,8 @@ export function App(): JSX.Element {
   // values. DCM config gates on the transient ODX viewer state, not the
   // ARXML workspace's activeDocumentPath. ODX-D files (.odx-d) are valid
   // ODX inputs and must pass the same extension gate as .odx.
-  const {
-    openDbcViewer,
-    closeDbcViewer,
-    openOdxViewer,
-    closeOdxViewer,
-    dbcModal,
-    odxModal,
-  } = useFileViewerHandlers();
+  const { openDbcViewer, closeDbcViewer, openOdxViewer, closeOdxViewer, dbcModal, odxModal } =
+    useFileViewerHandlers();
   const odxPath = odxModal.kind === 'open' ? odxModal.path : '';
   const dcmLauncher = useDcmConfigLauncher();
   // v1.32.0 MINOR T8 — read the project's parse-based Dcm gate via
@@ -315,6 +328,26 @@ export function App(): JSX.Element {
   // callback bodies (read-once at call time).
   const viewMode = useArxmlStore((s) => s.viewMode);
   const isImportMerged = viewMode === 'import-merged';
+  // UI v3 Task 19 — fixed / dock 双模式。默认 `fixed`（spec §6.1）；
+  // setShellMode 会把选择写回 localStorage（autosarcfg.shell.mode）。
+  const shellMode = useArxmlStore((s) => s.shellMode);
+  // R-48 补强：dock 是否**实际渲染**。dock 模式进入 `import-merged`
+  // 时（优先级更高）JSX 会卸载 `<DockviewReact>`，但 `shellMode` 仍是
+  // `dock` —— 只按 shellMode 判断会漏掉这次卸载，监听器与 dockApiRef
+  // 都留在已 dispose 的实例上。派生值同时覆盖两种离开 dock 的路径。
+  const isDockRendered = !isImportMerged && shellMode === 'dock';
+  // R-48：离开 dock 时统一释放 handleDockReady 注册的监听器，
+  // 防止 fixed↔dock / dock↔import-merged 反复切换累积 dockview 订阅
+  // 和 beforeunload 监听。
+  // R-52：同时清空 dockApiRef —— DockviewReact unmount 时 api 已被
+  // dispose，留着旧引用会让「重置布局」/「面板恢复」对死实例发命令。
+  useEffect(() => {
+    if (!isDockRendered) {
+      for (const dispose of dockDisposablesRef.current) dispose();
+      dockDisposablesRef.current = [];
+      dockApiRef.current = null;
+    }
+  }, [isDockRendered]);
   const projectPathForGenerate = useArxmlStore((s) => s.projectPath);
   const locale = useArxmlStore((s) => s.locale);
   const setInfo = useArxmlStore((s) => s.setInfo);
@@ -392,7 +425,7 @@ export function App(): JSX.Element {
       }
       const def = getPanelDef(panelId);
       if (!def) return;
-      if (def.defaultGroup === 'viewer' || def.defaultGroup === 'center') {
+      if (def.defaultGroup === 'center') {
         const paramEditor = api.getPanel('param-editor');
         if (paramEditor) {
           api.addPanel({
@@ -441,6 +474,15 @@ export function App(): JSX.Element {
     if (!api) return;
     api.clear();
     buildDefaultLayout(api);
+  }, []);
+
+  // UI v3 Task 19 — 双模式切换。spec §6.1 已知陷阱：从 registry 移除
+  // viewer 组后，旧 dock 布局会因未知 panel id 被 `validatePanelIds`
+  // 整份丢弃。回 dock 前把无效布局显式清掉，避免「静默丢失」。
+  const handleToggleShellMode = useCallback((): void => {
+    const next = useArxmlStore.getState().shellMode === 'dock' ? 'fixed' : 'dock';
+    if (next === 'dock' && loadLayout() === null) clearLayout();
+    useArxmlStore.getState().setShellMode(next);
   }, []);
 
   // v1.24.0 MINOR T3 — ODX→Diagnostic Extract export state machine.
@@ -605,12 +647,15 @@ export function App(): JSX.Element {
       [SHELL_EVENTS.resetLayout]: (): void => {
         handleResetLayout();
       },
+      [SHELL_EVENTS.toggleShellMode]: (): void => {
+        handleToggleShellMode();
+      },
       [SHELL_EVENTS.generate]: (): void => {
         void handleGenerateClick();
       },
-      // 本期未实现（撤销/重做 D10、关于、导入导出、工作台模式 Task 19）：
-      // 对应按钮在 AppMenuBar / CommandBar 里已 disabled + title 说明，
-      // 不会派发事件；映射表保持空缺是显式契约，不是遗漏。
+      // 本期未实现（撤销/重做 D10、关于、导入导出）：对应按钮在
+      // AppMenuBar / CommandBar 里已 disabled + title 说明，不会派发
+      // 事件；映射表保持空缺是显式契约，不是遗漏。
     };
     panelToggleRef.current = handleTogglePanel;
   });
@@ -645,43 +690,48 @@ export function App(): JSX.Element {
           busy={headerState.busy}
           generateBusy={generate.state === 'running'}
           stencilFlagOn={stencilFlagOn}
+          // R-53：面板恢复项 / 重置布局只在 dockview 实际渲染时可点。
+          isDockRendered={isDockRendered}
         />
         {/* Sprint 13+ — full-width error strip below the header. Reads
           store.error; AppHeader no longer renders the inline corner
           span. Clicking the message opens <ErrorViewerModal /> for
           the "view 窗口" affordance when the banner itself overflows. */}
         <ErrorBanner />
-        <main className="workspace">
-          {/* Sprint 13+ Stage 4 Q1 — resizable left/right column.
-            `react-resizable-panels` replaces the previous fixed
-            `minmax(280px, 30%) 1fr` grid in styles.css with a PanelGroup
-            whose column widths the user can drag. Persistence is
-            wired via `useDefaultLayout({ groupId: 'workspace' })`
-            above (v4 has no `autoSaveId` prop). The Separator element
-            is the drag handle — it carries the
-            `data-testid="workspace-resize-h"` selector the workspace
-            tests target. */}
-          {isImportMerged ? (
-            <div
-              className="app-import-merged-grid"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'minmax(280px, 30%) 1fr',
-                height: '100%',
-              }}
-            >
-              <div className="app-import-merged-column" data-testid="app-import-merged-column">
-                <ModuleSelectionPanel />
-                <DiffTable />
+        {/* UI v3 Task 19 — WorkspaceContext 提到 <main> 外层（spec §6.3
+          隐藏耦合之 1）：fixed 模式复用 LeftPanel / ParamEditor 时也要
+          拿到 App 侧注入的回调，不能只包在 dock 分支里。 */}
+        <WorkspaceContext.Provider value={workspaceCtx}>
+          <main className="workspace">
+            {/* Sprint 13+ Stage 4 Q1 — resizable left/right column.
+              `react-resizable-panels` replaces the previous fixed
+              `minmax(280px, 30%) 1fr` grid in styles.css with a PanelGroup
+              whose column widths the user can drag. Persistence is
+              wired via `useDefaultLayout({ groupId: 'workspace' })`
+              above (v4 has no `autoSaveId` prop). The Separator element
+              is the drag handle — it carries the
+              `data-testid="workspace-resize-h"` selector the workspace
+              tests target. */}
+            {isImportMerged ? (
+              <div
+                className="app-import-merged-grid"
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'minmax(280px, 30%) 1fr',
+                  height: '100%',
+                }}
+              >
+                <div className="app-import-merged-column" data-testid="app-import-merged-column">
+                  <ModuleSelectionPanel />
+                  <DiffTable />
+                </div>
+                <div data-tour-id="right-pane-content">
+                  <PanelErrorBoundary panel="param-editor" locale={locale}>
+                    <ParamEditor onOpenProject={openProjectFromDialog} onNewProject={newProject} />
+                  </PanelErrorBoundary>
+                </div>
               </div>
-              <div data-tour-id="right-pane-content">
-                <PanelErrorBoundary panel="param-editor" locale={locale}>
-                  <ParamEditor onOpenProject={openProjectFromDialog} onNewProject={newProject} />
-                </PanelErrorBoundary>
-              </div>
-            </div>
-          ) : (
-            <WorkspaceContext.Provider value={workspaceCtx}>
+            ) : shellMode === 'dock' ? (
               <div style={{ height: '100%', width: '100%' }}>
                 <DockviewReact
                   components={panelComponents}
@@ -689,9 +739,11 @@ export function App(): JSX.Element {
                   theme={themeLight}
                 />
               </div>
-            </WorkspaceContext.Provider>
-          )}
-        </main>
+            ) : (
+              <Layout mode="fixed" />
+            )}
+          </main>
+        </WorkspaceContext.Provider>
         {/* UI v3 Task 8 — 状态栏固定在窗口底部（含 legacy 的语言切换 +
             版本号，拆掉 AppHeader 后的唯一入口）。 */}
         <StatusBar appVersion={appVersion} />

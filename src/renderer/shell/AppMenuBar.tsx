@@ -12,9 +12,17 @@
 //     菜单，再点项」。Task 8 接线 AppHeader → AppMenuBar 时必须同步改 e2e。
 //   - 菜单项只 dispatch `SHELL_EVENTS`，不直接调用业务 action；
 //     唯一的例外是「新建项目」——它只翻 dialog 开关，无需业务编排。
-//   - 「重置布局」接 App 侧 handler；「工作台模式」依赖 Task 19 的
-//     shellMode，本期 disabled + title（复审 I-1，不留活按钮）。
-import { Fragment, useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+//   - 「重置布局」接 App 侧 handler；「工作台模式」在 Task 19 接线后
+//     只 dispatch `toggle-shell-mode`，由 App 调 store.setShellMode。
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type JSX,
+  type ReactNode,
+} from 'react';
 
 import { t } from '@shared/i18n/index.js';
 import type { MessageKey } from '@shared/i18n/index.js';
@@ -54,11 +62,25 @@ export interface AppMenuBarProps {
    * Shell 传入 `<ProjectChip />`；单行菜单栏 + 右侧状态的观感。
    */
   readonly rightSlot?: ReactNode;
+  /**
+   * dockview 工作台是否**实际渲染**（App 侧派生值：`shellMode === 'dock'
+   * && viewMode !== 'import-merged'`，见 App.tsx 的 isDockRendered）。
+   *
+   * R-53：面板恢复项（`menu-item-*`）与「重置布局」都只能作用于活着的
+   * dock api。fixed 模式下 App 的 handleTogglePanel 会静默 return；
+   * dock + import-merged 下 dockview 已被卸载、dockApiRef 被置空，
+   * 「重置布局」会清掉用户布局后空转。两处判据都收在这里。
+   *
+   * 默认 false = 禁用（安全侧）：单独渲染菜单栏时不会出现
+   * 「点了没反应」的活按钮；真实 App 显式传入。
+   */
+  readonly isDockRendered?: boolean;
 }
 
 export function AppMenuBar({
   stencilFlagOn = true,
   rightSlot,
+  isDockRendered = false,
 }: AppMenuBarProps = {}): JSX.Element {
   const locale = useArxmlStore((s) => s.locale);
   const project = useArxmlStore((s) => s.project);
@@ -233,24 +255,25 @@ export function AppMenuBar({
       testId: 'btn-view-menu',
       items: [
         // 面板恢复/激活：沿用 legacy ViewMenu 的 `menu-item-${id}`
-        // testid（dock-workbench e2e 直接点）。viewer 组（dbc/odx）不
-        // 进菜单，与 legacy 过滤规则一致。
-        ...PANEL_REGISTRY.filter((def) => def.defaultGroup !== 'viewer').map(
+        // testid（dock-workbench e2e 直接点）。UI v3 Task 19 起 viewer 组
+        // 已从 registry 移除，菜单直接枚举全部面板。
+        // R-53：没有 dock 工作台就没有面板可恢复（fixed 下 App 的
+        // handleTogglePanel 直接 return），显示为禁用而不是活按钮。
+        ...PANEL_REGISTRY.map(
           (def): MenuItemDef => ({
             labelKey: def.titleKey as MessageKey,
             testId: `menu-item-${def.id}`,
+            disabled: !isDockRendered,
             onSelect: () => {
               emit(SHELL_EVENTS.togglePanel, def.id);
             },
           }),
         ),
-        // shellMode 在 Task 19 才存在；本期禁用（不留活按钮）。
+        // UI v3 Task 19 — fixed ⇄ dock 双模式切换（spec §6.1）。
         {
           labelKey: 'menuBar.toggleDockMode',
           testId: 'menu-toggle-dock-mode',
           separatorBefore: true,
-          disabled: true,
-          titleKey: 'shell.notImplementedHint',
           onSelect: () => {
             emit(SHELL_EVENTS.toggleShellMode);
           },
@@ -258,6 +281,9 @@ export function AppMenuBar({
         {
           labelKey: 'menuBar.resetLayout',
           testId: 'btn-reset-layout',
+          // R-52 / R-53：「重置布局」只作用于活着的 dockview。fixed 与
+          // dock+import-merged 两种状态下 dockApiRef 都是 null。
+          disabled: !isDockRendered,
           onSelect: () => {
             emit(SHELL_EVENTS.resetLayout);
           },
