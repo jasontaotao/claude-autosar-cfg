@@ -43,6 +43,7 @@ export const AppZhCN: AppMessages = {
   'app.project.open': '打开项目',
   'app.project.save': '保存项目',
   'app.project.chipLabel': '项目:',
+  'app.project.chipAria': '当前项目 {name}',
   'app.project.closeAria': '关闭项目 {name}',
   'app.project.saveBlockedDirty': '保存项目前请先保存 {count} 个未保存的 ARXML',
   'app.docTab.ariaLoaded': '已加载文档',
@@ -114,6 +115,7 @@ export const AppZhCN: AppMessages = {
   'cmd.newModuleHint': '需先打开项目',
   'cmd.newContainerHint': '需先打开项目并在左侧树中选中元素',
   'cmd.newParameterHint': '需先打开项目并在左侧树中选中元素',
+  'shell.notImplementedHint': '本期未实现，将在后续版本提供',
   // UI v3 面包屑 + 状态栏（spec §4.1）
   'breadcrumb.none': '未选择',
   'status.ready': '就绪',

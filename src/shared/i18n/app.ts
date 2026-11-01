@@ -50,6 +50,7 @@ export interface AppMessages {
   readonly 'app.project.open': string;
   readonly 'app.project.save': string;
   readonly 'app.project.chipLabel': string;
+  readonly 'app.project.chipAria': string; // {name}
   readonly 'app.project.closeAria': string; // {name}
   readonly 'app.project.saveBlockedDirty': string; // {count}
   readonly 'app.docTab.ariaLoaded': string;
@@ -121,6 +122,9 @@ export interface AppMessages {
   readonly 'cmd.newModuleHint': string;
   readonly 'cmd.newContainerHint': string;
   readonly 'cmd.newParameterHint': string;
+  // UI v3 复审 I-1：本期未实现的命令（undo/redo/about/导入导出/工作台模式/
+  // 新建模块·容器·参数）以 disabled + title 暴露，不留「点了没反应」的活按钮。
+  readonly 'shell.notImplementedHint': string;
   // UI v3 面包屑 + 状态栏（spec §4.1）
   readonly 'breadcrumb.none': string;
   readonly 'status.ready': string;

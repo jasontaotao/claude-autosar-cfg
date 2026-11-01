@@ -43,6 +43,7 @@ export const AppEn: AppMessages = {
   'app.project.open': 'Open Project',
   'app.project.save': 'Save Project',
   'app.project.chipLabel': 'project:',
+  'app.project.chipAria': 'Current project {name}',
   'app.project.closeAria': 'Close project {name}',
   'app.project.saveBlockedDirty': 'Save {count} unsaved ARXML file(s) first',
   'app.docTab.ariaLoaded': 'Loaded documents',
@@ -114,6 +115,7 @@ export const AppEn: AppMessages = {
   'cmd.newModuleHint': 'Open a project first',
   'cmd.newContainerHint': 'Open a project and select an element in the tree first',
   'cmd.newParameterHint': 'Open a project and select an element in the tree first',
+  'shell.notImplementedHint': 'Not available in this version',
   // UI v3 breadcrumb + status bar (spec §4.1)
   'breadcrumb.none': 'No selection',
   'status.ready': 'Ready',
