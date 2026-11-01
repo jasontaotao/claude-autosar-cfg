@@ -97,7 +97,7 @@ describe('TemplateCardRow (Sprint 13+ Stage 3.4 — controlled view)', () => {
     expect(screen.queryByTestId('tpl-card-skeleton')).toBeNull();
   });
 
-  it('applies the --selected modifier to the card whose id matches selectedId', () => {
+  it('marks the card whose id matches selectedId as pressed', () => {
     render(
       <TemplateCardRow
         templates={THREE_TEMPLATES}
@@ -106,8 +106,8 @@ describe('TemplateCardRow (Sprint 13+ Stage 3.4 — controlled view)', () => {
         loading={false}
       />,
     );
-    expect(screen.getByTestId('tpl-card-empty').className).toMatch(/tpl-card--selected/);
-    expect(screen.getByTestId('tpl-card-classic').className).not.toMatch(/tpl-card--selected/);
+    expect(screen.getByTestId('tpl-card-empty')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('tpl-card-classic')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('re-renders correctly when selectedId switches from empty to null (deselect)', () => {
@@ -119,7 +119,7 @@ describe('TemplateCardRow (Sprint 13+ Stage 3.4 — controlled view)', () => {
         loading={false}
       />,
     );
-    expect(screen.getByTestId('tpl-card-empty').className).toMatch(/tpl-card--selected/);
+    expect(screen.getByTestId('tpl-card-empty')).toHaveAttribute('aria-pressed', 'true');
     rerender(
       <TemplateCardRow
         templates={THREE_TEMPLATES}
@@ -128,7 +128,7 @@ describe('TemplateCardRow (Sprint 13+ Stage 3.4 — controlled view)', () => {
         loading={false}
       />,
     );
-    expect(screen.getByTestId('tpl-card-empty').className).not.toMatch(/tpl-card--selected/);
+    expect(screen.getByTestId('tpl-card-empty')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('forwards click events to onSelect (parent decides what to do)', () => {

@@ -26,6 +26,7 @@ import type { Locale } from '@shared/i18n/index.js';
 import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore.js';
+import { borderStrong, textSecondary } from '../styles/classes.js';
 
 import { TemplateCard } from './TemplateCard.js';
 import { type TemplateRow } from './templates.js';
@@ -56,11 +57,11 @@ export function TemplateCardRow({
   const locale: Locale = useArxmlStore((s) => s.locale);
 
   return (
-    <div className="npd-template-row" data-testid="tpl-card-row">
-      <div className="npd-template-row-label" data-testid="tpl-card-row-label">
+    <div className="flex flex-col gap-2" data-testid="tpl-card-row">
+      <div className={`text-xs font-medium ${textSecondary}`} data-testid="tpl-card-row-label">
         {t(locale, 'newProject.templateLabel')}
       </div>
-      <div className="npd-template-row-grid">
+      <div className="grid min-h-24 grid-cols-3 gap-2.5">
         {templates.map((tmpl) => (
           <TemplateCard
             key={tmpl.id}
@@ -75,7 +76,11 @@ export function TemplateCardRow({
          * the skeleton goes away and the cards take their place.
          */}
         {loading && templates.length === 0 ? (
-          <div className="tpl-card-skeleton" data-testid="tpl-card-skeleton" aria-busy="true" />
+          <div
+            className={`min-h-24 rounded-lg border border-dashed bg-slate-50 ${borderStrong}`}
+            data-testid="tpl-card-skeleton"
+            aria-busy="true"
+          />
         ) : null}
       </div>
     </div>

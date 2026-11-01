@@ -40,6 +40,12 @@ export const btnGhost =
 export const btnDanger =
   'inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-red-600 px-3 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed';
 
+/** 图标按钮（关闭 ×、行内 +/…）：固定 28px 方框、无 padding、居中。
+ *  自成一档，不能在 `${btn}` / `${btnGhost}` 上追加 `px-0` / `text-base` / `border-transparent`——
+ *  那些与基类同属性，无 tailwind-merge，胜负由 Tailwind 生成顺序决定。 */
+export const btnIcon =
+  'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-transparent text-base leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed';
+
 /** 小标题刻意用 11px：比正文（text-xs 12px）更小，形成层级。 */
 export const sectionTitle = 'text-[11px] font-semibold uppercase tracking-wider text-slate-500';
 
@@ -57,11 +63,21 @@ export const rowSelectedSurface = 'bg-blue-500/[0.06] border-blue-500 font-mediu
 export const rowSelected = `${rowSelectedSurface} border-l-[3px]`;
 
 // ── 组件壳（16 overlay / 12 dialog 共用）─────────────────────────
-/** z-[9999] = zIndex.newProject（叠放契约见文件末尾 zIndex）。 */
-export const modalOverlay = 'fixed inset-0 z-[9999] flex items-center justify-center bg-black/50';
+/** 遮罩的几何 + 底色，**不含 z-index**。需要非默认层级的对话框
+ *  （如 ModuleFromBswmdPicker 的 9994）用 `${modalScrim} ${zIndex.modalPicker}` 拼接；
+ *  其余直接用 `modalOverlay`。tailwind 无 merge，两个 z-* 类同时出现时结果不可控。 */
+export const modalScrim = 'fixed inset-0 flex items-center justify-center bg-black/50 p-4';
+/** z-[9999] = zIndex.newProject（叠放契约见文件末尾 zIndex）。
+ *  p-4 给遮罩内边距，窄窗口下对话框不贴边（等价旧 CSS 的 `max-width: calc(100vw - 32px)`）。 */
+export const modalOverlay = `${modalScrim} z-[9999]`;
 // 阴影 = shadow.lg（对话框用最重阴影）；圆角刻意用 12px（rounded-xl，比 radius.lg 的 8px 更圆）。
-export const modalPanel =
-  'flex max-h-[90vh] w-full max-w-[640px] flex-col overflow-hidden rounded-xl border border-slate-300 bg-white shadow-[0_12px_32px_rgba(15,23,42,0.12)]';
+const modalPanelChrome =
+  'flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border border-slate-300 bg-white shadow-[0_12px_32px_rgba(15,23,42,0.12)]';
+export const modalPanel = `${modalPanelChrome} max-w-[640px]`;
+/** 窄对话框（新建项目）：同壳层，宽度收窄到 520px。 */
+export const modalPanelNarrow = `${modalPanelChrome} max-w-[520px]`;
+/** 双栏对话框（BSWMD 模块选择器：左 380px 列表 + 右预览）面板：同壳层，宽度放宽到 880px。 */
+export const modalPanelWide = `${modalPanelChrome} max-w-[880px]`;
 export const modalHeader =
   'flex items-center justify-between border-b border-slate-300 bg-white px-5 py-3.5';
 export const modalBody = 'min-h-0 flex-1 overflow-auto px-5 py-4';
@@ -73,6 +89,9 @@ export const badge = 'inline-flex items-center rounded px-1.5 text-[10px] font-m
 export const tab = 'inline-flex h-7 items-center px-2 text-xs text-slate-600 hover:bg-slate-100';
 export const field = 'flex flex-col gap-1 text-xs text-slate-600';
 export const scrollContainer = 'min-h-0 flex-1 overflow-auto';
+/** 快捷键提示键帽（Enter / Esc 等）。 */
+export const kbd =
+  'inline-block rounded border border-slate-300 bg-white px-1.5 py-px font-mono text-[11px] text-slate-500';
 
 // ── 语义色角色 ───────────────────────────────────────────────────
 export const textPrimary = 'text-slate-900';
@@ -212,7 +231,7 @@ export const zIndex = {
   toast: 'z-[10000]',
 } as const;
 
-// modalPanel（= lg）与 menuPanel（= md）已内联在组件壳层引用，改值需同步。
+// modalPanelChrome（= lg）与 menuPanel（= md）已内联在组件壳层引用，改值需同步。
 export const shadow = {
   sm: 'shadow-sm',
   md: 'shadow-md',

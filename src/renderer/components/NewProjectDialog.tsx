@@ -51,13 +51,28 @@ import { t } from '@shared/i18n/index.js';
 import type { TemplateListResponse } from '@shared/types';
 
 import { useArxmlStore } from '../store/useArxmlStore';
+import {
+  borderSubtle,
+  btn,
+  btnIcon,
+  btnPrimary,
+  field,
+  input,
+  kbd,
+  modalBody,
+  modalFooter,
+  modalHeader,
+  modalOverlay,
+  modalPanelNarrow,
+  surfaceSubtle,
+  textMuted,
+  textPrimary,
+} from '../styles/classes.js';
 
 import { validateProjectName } from './NewProjectDialog.validate';
 import { TemplateCardRow } from './TemplateCardRow';
 import { TemplatePreview } from './TemplatePreview';
 import { type TemplateRow } from './templates';
-
-import './NewProjectDialog.css';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -379,26 +394,26 @@ export function NewProjectDialog({ onSubmit }: NewProjectDialogProps): JSX.Eleme
 
   return createPortal(
     <div
-      className="npd-overlay"
+      className={modalOverlay}
       data-testid="npd-overlay"
       onClick={handleBackdropClick}
       onKeyDown={handleOverlayKeyDown}
       role="presentation"
     >
       <div
-        className="npd-dialog"
+        className={`${modalPanelNarrow} ${textPrimary}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={handleDialogClick}
       >
-        <div className="npd-header">
-          <h2 id={titleId} data-testid="npd-title">
+        <div className={modalHeader}>
+          <h2 id={titleId} className="m-0 text-base font-semibold" data-testid="npd-title">
             {t(locale, 'newProject.title')}
           </h2>
           <button
             type="button"
-            className="npd-close"
+            className={btnIcon}
             aria-label="close"
             data-testid="npd-close"
             onClick={handleClose}
@@ -407,17 +422,18 @@ export function NewProjectDialog({ onSubmit }: NewProjectDialogProps): JSX.Eleme
           </button>
         </div>
 
-        <div className="npd-body">
-          <div className="npd-field">
-            <label htmlFor="npd-name" className="npd-label">
+        <div className={`${modalBody} flex flex-col gap-4`}>
+          <div className={field}>
+            <label htmlFor="npd-name" className="font-medium">
               {t(locale, 'newProject.nameLabel')}
             </label>
             <input
               ref={nameInputRef}
               id="npd-name"
               type="text"
-              className={`npd-input${showNameError ? ' npd-input--error' : ''}`}
+              className={`${input} w-full aria-[invalid=true]:border-red-500`}
               data-testid="npd-name-input"
+              aria-invalid={showNameError}
               value={name}
               onChange={(e) => setName(e.target.value)}
               onBlur={() => setNameTouched(true)}
@@ -426,23 +442,23 @@ export function NewProjectDialog({ onSubmit }: NewProjectDialogProps): JSX.Eleme
               spellCheck={false}
             />
             {showNameError && nameErrorText !== null ? (
-              <div className="npd-field-error" data-testid="npd-name-error">
+              <div className="flex items-center gap-1 text-xs text-red-600" data-testid="npd-name-error">
                 {nameErrorText}
               </div>
             ) : (
-              <div className="npd-field-hint">{t(locale, 'newProject.nameHint')}</div>
+              <div className={`text-xs ${textMuted}`}>{t(locale, 'newProject.nameHint')}</div>
             )}
           </div>
 
-          <div className="npd-field">
-            <label htmlFor="npd-dir" className="npd-label">
+          <div className={field}>
+            <label htmlFor="npd-dir" className="font-medium">
               {t(locale, 'newProject.dirLabel')}
             </label>
-            <div className="npd-field-row">
+            <div className="flex items-stretch gap-2">
               <input
                 id="npd-dir"
                 type="text"
-                className="npd-input"
+                className={`${input} flex-1`}
                 data-testid="npd-dir-input"
                 value={dir}
                 onChange={(e) => setDir(e.target.value)}
@@ -452,7 +468,7 @@ export function NewProjectDialog({ onSubmit }: NewProjectDialogProps): JSX.Eleme
               />
               <button
                 type="button"
-                className="npd-browse"
+                className={`${btn} shrink-0`}
                 data-testid="npd-browse"
                 onClick={() => {
                   void handleBrowse();
@@ -461,7 +477,10 @@ export function NewProjectDialog({ onSubmit }: NewProjectDialogProps): JSX.Eleme
                 {t(locale, 'newProject.browse')}
               </button>
             </div>
-            <div className="npd-filename-preview" data-testid="npd-filename-preview">
+            <div
+              className={`break-all rounded px-2.5 py-1.5 font-mono text-xs ${surfaceSubtle}`}
+              data-testid="npd-filename-preview"
+            >
               {filenamePreview}
             </div>
           </div>
@@ -489,18 +508,13 @@ export function NewProjectDialog({ onSubmit }: NewProjectDialogProps): JSX.Eleme
           />
         </div>
 
-        <div className="npd-footer">
-          <button
-            type="button"
-            className="npd-btn npd-btn-cancel"
-            data-testid="npd-cancel"
-            onClick={handleCancel}
-          >
+        <div className={modalFooter}>
+          <button type="button" className={btn} data-testid="npd-cancel" onClick={handleCancel}>
             {t(locale, 'newProject.cancel')}
           </button>
           <button
             type="button"
-            className="npd-btn npd-btn-create"
+            className={btnPrimary}
             data-testid="npd-create"
             onClick={handleSubmit}
             disabled={!canSubmit}
@@ -509,12 +523,20 @@ export function NewProjectDialog({ onSubmit }: NewProjectDialogProps): JSX.Eleme
           </button>
         </div>
 
-        <div className="npd-kbd-hint">
+        <div
+          className={`flex justify-center gap-4 border-t ${borderSubtle} px-5 py-2 text-[11px] ${textMuted}`}
+        >
           <span>
-            <kbd>Enter</kbd> {t(locale, 'newProject.create')}
+            <kbd className={kbd}>
+              Enter
+            </kbd>{' '}
+            {t(locale, 'newProject.create')}
           </span>
           <span>
-            <kbd>Esc</kbd> {t(locale, 'newProject.cancel')}
+            <kbd className={kbd}>
+              Esc
+            </kbd>{' '}
+            {t(locale, 'newProject.cancel')}
           </span>
         </div>
       </div>

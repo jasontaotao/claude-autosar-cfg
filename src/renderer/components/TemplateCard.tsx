@@ -21,6 +21,7 @@ import type { Locale } from '@shared/i18n/index.js';
 import { t } from '@shared/i18n/index.js';
 
 import { useArxmlStore } from '../store/useArxmlStore.js';
+import { borderStrong, focusOutline, textMuted, textPrimary, textSecondary } from '../styles/classes.js';
 
 import {
   getTemplateDescription,
@@ -28,8 +29,6 @@ import {
   isTemplateAvailable,
   type TemplateRow,
 } from './templates.js';
-
-import './TemplateCard.css';
 
 interface TemplateCardProps {
   readonly template: TemplateRow;
@@ -44,12 +43,13 @@ export function TemplateCard({ template, selected, onSelect }: TemplateCardProps
   const description = getTemplateDescription(locale, template);
 
   const className = [
-    'tpl-card',
-    selected ? 'tpl-card--selected' : '',
-    !available ? 'tpl-card--disabled' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+    'relative flex min-h-24 appearance-none flex-col gap-1.5 rounded-lg border p-3 text-left transition-colors',
+    focusOutline,
+    selected ? 'border-blue-500 bg-blue-500/[0.12]' : borderStrong,
+    selected ? '' : 'bg-white',
+    available && !selected ? 'hover:bg-slate-100' : '',
+    available ? 'cursor-pointer' : 'cursor-not-allowed opacity-50',
+  ].join(' ');
 
   const handleClick = (): void => {
     if (!available) return;
@@ -75,17 +75,23 @@ export function TemplateCard({ template, selected, onSelect }: TemplateCardProps
       onKeyDown={handleKeyDown}
     >
       {!available ? (
-        <span className="tpl-card-soon" data-testid={`tpl-card-${template.id}-soon`}>
+        <span
+          className="pointer-events-none absolute right-2 top-2 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9px] font-medium tracking-wide text-amber-800"
+          data-testid={`tpl-card-${template.id}-soon`}
+        >
           {t(locale, 'template.comingSoon')}
         </span>
       ) : null}
-      <span className="tpl-card-name" data-testid={`tpl-card-${template.id}-name`}>
+      <span className={`pr-14 text-[13px] font-semibold ${textPrimary}`} data-testid={`tpl-card-${template.id}-name`}>
         {displayName}
       </span>
-      <span className="tpl-card-desc" data-testid={`tpl-card-${template.id}-desc`}>
+      <span className={`text-[11px] leading-snug ${textSecondary}`} data-testid={`tpl-card-${template.id}-desc`}>
         {description}
       </span>
-      <span className="tpl-card-badge" data-testid={`tpl-card-${template.id}-badge`}>
+      <span
+        className={`mt-auto inline-flex items-center gap-1 text-[10px] ${textMuted}`}
+        data-testid={`tpl-card-${template.id}-badge`}
+      >
         📁 {template.fileCount} {template.fileCount === 1 ? 'file' : 'files'}
       </span>
     </button>

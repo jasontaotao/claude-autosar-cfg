@@ -280,13 +280,13 @@ describe('BswmdPickerDialog (Sprint 15 / Phase 3.2)', () => {
 
     const bufRow = screen.getByTestId('bspd-row-CanIfBufferCfg');
     // Initial: not selected.
-    expect(bufRow.className).not.toMatch(/selected/);
+    expect(bufRow).toHaveAttribute('aria-selected', 'false');
     // Click — should become selected.
     fireEvent.click(bufRow);
-    expect(bufRow.className).toMatch(/selected/);
+    expect(bufRow).toHaveAttribute('aria-selected', 'true');
     // Other row is NOT selected.
     const rxRow = screen.getByTestId('bspd-row-CanIfRxPduCfg');
-    expect(rxRow.className).not.toMatch(/selected/);
+    expect(rxRow).toHaveAttribute('aria-selected', 'false');
   });
 
   // -----------------------------------------------------------------------
@@ -381,10 +381,9 @@ describe('BswmdPickerDialog (Sprint 15 / Phase 3.2)', () => {
     // CanIfRxPduCfg is at-max (current=0, upper=0 → atMax=true).
     const rxRow = screen.getByTestId('bspd-row-CanIfRxPduCfg');
     expect(rxRow).toHaveAttribute('aria-disabled', 'true');
-    expect(rxRow.className).toMatch(/disabled/);
     // Clicking should not select.
     fireEvent.click(rxRow);
-    expect(rxRow.className).not.toMatch(/selected/);
+    expect(rxRow).not.toHaveAttribute('aria-selected', 'true');
   });
 
   // -----------------------------------------------------------------------
@@ -401,8 +400,8 @@ describe('BswmdPickerDialog (Sprint 15 / Phase 3.2)', () => {
     mountPicker();
 
     // No enabled rows — all at-max so all are disabled.
-    expect(screen.getByTestId('bspd-row-CanIfBufferCfg').className).toMatch(/disabled/);
-    expect(screen.getByTestId('bspd-row-CanIfRxPduCfg').className).toMatch(/disabled/);
+    expect(screen.getByTestId('bspd-row-CanIfBufferCfg')).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByTestId('bspd-row-CanIfRxPduCfg')).toHaveAttribute('aria-disabled', 'true');
     // Done button is disabled when no enabled row is selected.
     expect(screen.getByTestId('bspd-done')).toBeDisabled();
   });
