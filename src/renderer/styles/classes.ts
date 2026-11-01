@@ -304,7 +304,7 @@ export const validationKindToneByKind: Record<string, string> = {
 };
 
 // ── 阶梯 ─────────────────────────────────────────────────────────
-/** 叠放契约：menu < picker < cascade < confirm < newProject < toast。 */
+/** 叠放契约：menu < picker < cascade < confirm < newProject < toast < cheatSheet。 */
 export const zIndex = {
   /** 菜单栏下拉面板：低于所有对话框，避免盖住 picker / confirm。 */
   menu: 'z-[9990]',
@@ -317,6 +317,8 @@ export const zIndex = {
   confirm: 'z-[9998]',
   newProject: 'z-[9999]',
   toast: 'z-[10000]',
+  /** 速查表叠加在命令面板之上（原 keyboard.css 的 10001）。 */
+  cheatSheet: 'z-[10001]',
 } as const;
 
 // modalPanelChrome（= lg）与 menuPanel（= md）已内联在组件壳层引用，改值需同步。

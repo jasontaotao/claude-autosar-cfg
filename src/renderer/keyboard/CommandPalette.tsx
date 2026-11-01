@@ -18,6 +18,16 @@ import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 
 import { t } from '@shared/i18n/index.js';
 
+import {
+  borderSubtle,
+  focusOutline,
+  modalPanel,
+  modalScrim,
+  textMuted,
+  textPrimary,
+  zIndex,
+} from '../styles/classes.js';
+
 import type { CommandCategory } from './ShortcutRegistry.js';
 import { trapFocus } from './a11y/focusTrap.js';
 
@@ -48,6 +58,8 @@ export function CommandPalette({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
+  // 面板容器引用：focus trap 用它圈定可聚焦范围，不再依赖 CSS 类名。
+  const panelRef = useRef<HTMLDivElement | null>(null);
   // Remember the element that opened the palette so we can restore
   // focus on close (WCAG 2.4.3 Focus Order).
   const previouslyFocused = useRef<HTMLElement | null>(null);
@@ -74,8 +86,8 @@ export function CommandPalette({
   // release on close (per U spec §6.5 + WCAG 2.2 AA).
   useEffect(() => {
     if (!open) return;
-    const dialog = document.querySelector('.command-palette-panel');
-    if (dialog instanceof HTMLElement) {
+    const dialog = panelRef.current;
+    if (dialog !== null) {
       const handle = trapFocus(dialog);
       const opener = previouslyFocused.current;
       return () => {
@@ -126,17 +138,17 @@ export function CommandPalette({
 
   return (
     <div
-      className="command-palette-overlay"
+      className={`${modalScrim} ${zIndex.toast}`}
       role="dialog"
       aria-modal="true"
       aria-label={t(locale, 'commandPalette.title')}
       data-testid="command-palette"
     >
-      <div className="command-palette-panel">
+      <div ref={panelRef} className={`${modalPanel} ${textPrimary}`}>
         <input
           ref={inputRef}
           type="text"
-          className="command-palette-input"
+          className={`w-full border-b ${borderSubtle} bg-transparent px-4 py-3.5 text-base ${textPrimary} outline-none placeholder:text-slate-500 ${focusOutline}`}
           placeholder={t(locale, 'commandPalette.placeholder')}
           value={query}
           onChange={(e) => {
@@ -149,14 +161,19 @@ export function CommandPalette({
           data-testid="command-palette-input"
         />
         {filtered.length === 0 ? (
-          <div id={noResultsId} className="command-palette-empty" role="status" aria-live="polite">
+          <div
+            id={noResultsId}
+            className={`p-6 text-center ${textMuted}`}
+            role="status"
+            aria-live="polite"
+          >
             {t(locale, 'commandPalette.noResults')}
           </div>
         ) : (
           <ul
             id="command-palette-list"
             ref={listRef}
-            className="command-palette-list"
+            className="m-0 list-none overflow-y-auto py-1"
             role="listbox"
           >
             {filtered.map((cmd, idx) => {
@@ -166,14 +183,16 @@ export function CommandPalette({
                   key={cmd.id}
                   role="option"
                   aria-selected={isSelected}
-                  className={`command-palette-item ${isSelected ? 'is-selected' : ''}`}
+                  className={`grid cursor-pointer grid-cols-[1fr_auto_auto] items-center gap-2 px-4 py-2 hover:bg-blue-50 ${focusOutline} ${isSelected ? 'bg-blue-50' : ''}`}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onClick={() => onItemClick(idx, cmd)}
                   data-testid={`command-palette-item-${cmd.id}`}
                 >
-                  <span className="command-palette-item-label">{cmd.label}</span>
-                  <span className="command-palette-item-desc">{cmd.description}</span>
-                  <span className="command-palette-item-bindings">{cmd.bindings.join(' · ')}</span>
+                  <span className="font-medium">{cmd.label}</span>
+                  <span className={`text-[13px] ${textMuted}`}>{cmd.description}</span>
+                  <span className={`font-mono text-xs ${textMuted}`}>
+                    {cmd.bindings.join(' · ')}
+                  </span>
                 </li>
               );
             })}
