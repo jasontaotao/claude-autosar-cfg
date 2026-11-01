@@ -118,7 +118,12 @@ export function LeftPanel({
 
   return (
     <div
-      className="grid min-h-0 min-w-0 overflow-hidden [grid-template-rows:auto_1fr_auto]"
+      // `h-full` 不能省：块级元素默认取内容高度，不继承父容器高度。
+      // 缺它时 grid 的 `1fr` 行会被内容撑开而非撑满父高，`overflow-y-auto`
+      // 的子面板永远不触发滚动，左栏内容挤在上半截、下方留大片空白
+      // （实测：父 596px，本容器 234px）。旧 CSS 靠父级链路的隐式高度，
+      // UI v3 把父级换成 `react-resizable-panels` 的 Panel 后这层就断了。
+      className="grid h-full min-h-0 min-w-0 overflow-hidden [grid-template-rows:auto_1fr_auto]"
       data-tour-id="left-panel"
     >
       {/* Tab bar */}
