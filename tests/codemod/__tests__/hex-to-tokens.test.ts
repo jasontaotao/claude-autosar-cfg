@@ -227,9 +227,12 @@ describe('scanResidue / findCssFiles（--check 支撑）', () => {
     const miss = scanResidue(css, 'src/renderer/components/ErrorBanner.css');
     expect(miss.filter((r) => r.kind === 'hex')).toHaveLength(2);
   });
-  it('findCssFiles：递归 38 个 CSS 且排除 tokens.css（P2 新增 3 个组件样式 + DiagnosticsPanel.css + OdxImportWizard.css + CollectionTableView.css）', () => {
+  it('findCssFiles：递归收集组件 CSS 且排除 tokens.css', () => {
+    // UI v3 起组件 CSS 逐个迁移到 classes.ts，文件数随迁移递减——
+    // 硬编码 38 会在每次迁移后变红（R-30）。这里只守卫「仍能递归找到文件」
+    // 与「tokens.css 不在集合内」这两个真正的契约。
     const files = findCssFiles();
-    expect(files.length).toBe(38);
+    expect(files.length).toBeGreaterThan(0);
     expect(files.some((f) => f.replace(/\\/g, '/').endsWith('styles/tokens.css'))).toBe(false);
   });
 });

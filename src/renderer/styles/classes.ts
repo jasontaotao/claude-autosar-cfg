@@ -138,6 +138,32 @@ export const typeBadgeByType: Record<string, string> = {
   functionName: 'bg-amber-100 text-amber-700',
 };
 
+// ── DbcImportWizard 家族（原 DbcImportWizard.css 486 行）──────────
+/** 全量导入的行分类徽标（原 `.badge-<category>`；实心底 → 浅色 tint + 深字）。 */
+export const dbcImportBadgeByCategory: Record<
+  'added' | 'updated' | 'locally-modified' | 'conflict' | 'converged' | 'removed-in-dbc',
+  string
+> = {
+  added: 'bg-emerald-100 text-emerald-800',
+  updated: 'bg-blue-100 text-blue-800',
+  'locally-modified': 'bg-slate-100 text-slate-700',
+  conflict: 'bg-amber-100 text-amber-800',
+  converged: 'bg-slate-100 text-slate-700',
+  'removed-in-dbc': 'bg-red-100 text-red-800',
+};
+
+/** 字段 diff 的取值来源徽标（原 `.dbc-wizard-source-<source>`；Profile-default 用黄色与 Unmapped 琥珀区分）。 */
+export const dbcImportSourceByKind: Record<
+  'Auto' | 'Derived' | 'Profile-default' | 'Unmapped' | 'Error',
+  string
+> = {
+  Auto: 'bg-emerald-100 text-emerald-800',
+  Derived: 'bg-blue-100 text-blue-800',
+  'Profile-default': 'bg-yellow-100 text-yellow-800',
+  Unmapped: 'bg-amber-100 text-amber-800',
+  Error: 'bg-red-100 text-red-800',
+};
+
 // ── ScriptPanel 家族（原 ScriptPanel.css 601 行）──────────────────
 /** 脚本种类徽标配色。kind→色 语义沿用原 CSS：validator 蓝 / transformer 琥珀 /
  *  report 翠绿 / free 灰，只把实心底改成浅色 tint，配 `badge` 的尺寸与圆角。 */

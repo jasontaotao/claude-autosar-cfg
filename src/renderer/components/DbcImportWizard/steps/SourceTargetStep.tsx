@@ -6,6 +6,8 @@
 import { t, type Locale } from '@shared/i18n/index.js';
 import type { DbcFullImportPreview } from '@shared/types/dbc-import';
 
+import { borderSubtle, btn, field, input, surfacePanel } from '../../../styles/classes.js';
+
 interface SourceTargetStepProps {
   readonly locale: Locale;
   readonly dbcPath?: string;
@@ -26,16 +28,24 @@ export function SourceTargetStep({
   onNodeChange,
 }: SourceTargetStepProps): JSX.Element {
   return (
-    <section className="dbc-wizard-step" data-testid="dbc-wizard-step-source-target">
-      <div className="dbc-wizard-card">
-        <div className="dbc-wizard-row-line">
-          <span className="dbc-wizard-field-label">{t(locale, 'dbc.import.source.path')}</span>
-          <span className="dbc-wizard-path" data-testid="dbc-wizard-dbc-path">
+    <section
+      className="flex min-h-0 flex-1 flex-col gap-3"
+      data-testid="dbc-wizard-step-source-target"
+    >
+      <div
+        className={`${surfacePanel} ${borderSubtle} flex flex-col gap-3 rounded-md border px-4 py-[0.9rem]`}
+      >
+        <div className="flex items-center gap-[0.6rem]">
+          <span className="text-xs text-slate-600">{t(locale, 'dbc.import.source.path')}</span>
+          <span
+            className="min-w-0 flex-1 font-mono text-xs text-slate-600 [overflow-wrap:anywhere]"
+            data-testid="dbc-wizard-dbc-path"
+          >
             {dbcPath ?? ''}
           </span>
           <button
             type="button"
-            className="dbc-wizard-btn"
+            className={`${btn} cursor-pointer`}
             onClick={onPick}
             disabled={busy}
             data-testid="dbc-wizard-pick-file"
@@ -48,17 +58,17 @@ export function SourceTargetStep({
           </button>
         </div>
         {busy && discovery === undefined && (
-          <p className="dbc-wizard-step-desc" data-testid="dbc-wizard-discovering">
+          <p className="m-0 mb-2 text-sm text-slate-600" data-testid="dbc-wizard-discovering">
             {t(locale, 'dbc.import.source.discovering')}
           </p>
         )}
         {dbcPath !== undefined && (
-          <label className="dbc-wizard-field">
-            <span className="dbc-wizard-field-label">
+          <label className={field}>
+            <span className="text-xs text-slate-600">
               {t(locale, 'dbc.import.source.node.label')}
             </span>
             <select
-              className="dbc-wizard-select"
+              className={`${input} cursor-pointer`}
               value={targetNode ?? ''}
               onChange={(e): void => onNodeChange(e.target.value)}
               disabled={busy}
