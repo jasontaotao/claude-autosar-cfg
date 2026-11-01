@@ -82,8 +82,24 @@ export function CommandPalette({
     }
   }, [filtered.length, selectedIndex]);
 
-  // Focus management: capture opener, install focus trap on open,
-  // release on close (per U spec §6.5 + WCAG 2.2 AA).
+  // Capture the opener BEFORE the panel mounts.
+  //
+  // 这个 effect 必须排在下面那个 focus-trap effect **之前**：两个 effect 在
+  // 同一次提交里按声明顺序执行，先跑的那个看到的 `document.activeElement`
+  // 还是打开前的元素。若顺序颠倒，trapFocus 已经把焦点移进面板，
+  // 捕获到的就是面板自身，关闭时焦点等于没还。
+  //
+  // 只捕获、不释放 —— 释放放在下面的清理函数里，那里才知道 `open` 真的变 false。
+  useEffect(() => {
+    if (open) {
+      const active = document.activeElement;
+      previouslyFocused.current =
+        active instanceof HTMLElement && active !== document.body ? active : null;
+    }
+  }, [open]);
+
+  // Focus management: install focus trap on open, release + restore
+  // opener on close (per U spec §6.5 + WCAG 2.2 AA).
   useEffect(() => {
     if (!open) return;
     const dialog = panelRef.current;
@@ -92,7 +108,10 @@ export function CommandPalette({
       const opener = previouslyFocused.current;
       return () => {
         handle.release();
+        // opener 为 null 时说明面板是通过键盘快捷键打开的、此前焦点在
+        // <body> 上 —— 没什么可还的，静默跳过是正确的。
         opener?.focus();
+        previouslyFocused.current = null;
       };
     }
     return undefined;

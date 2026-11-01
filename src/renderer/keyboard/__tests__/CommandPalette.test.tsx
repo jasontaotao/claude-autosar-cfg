@@ -192,4 +192,39 @@ describe('CommandPalette (v1.6.0 U)', () => {
     });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  // 最终审查发现的既有缺陷：`previouslyFocused.current` 从未被赋值，
+  // 关闭时的 `opener?.focus()` 永远是 no-op —— WCAG 2.4.3 焦点顺序失效。
+  // 这条用例钉住「打开时捕获、关闭时归还」。
+  it('restores focus to the opener when it closes', () => {
+    const opener = document.createElement('button');
+    opener.textContent = 'opener';
+    document.body.appendChild(opener);
+    opener.focus();
+    expect(document.activeElement).toBe(opener);
+
+    const { rerender } = render(
+      <CommandPalette
+        open={true}
+        commands={commands}
+        locale="en"
+        onExecute={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    // 打开后焦点进了面板（trapFocus 的职责）。
+    expect(document.activeElement).not.toBe(opener);
+
+    rerender(
+      <CommandPalette
+        open={false}
+        commands={commands}
+        locale="en"
+        onExecute={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
 });
