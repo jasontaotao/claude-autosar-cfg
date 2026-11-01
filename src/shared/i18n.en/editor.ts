@@ -14,6 +14,9 @@ export const EditorEn: EditorMessages = {
   'tree.collapseCollection': 'Collapse collection',
   'tree.collectionAdd': 'Add another instance to this collection',
   'tree.collectionAtMax': 'Reached upper bound — cannot add more',
+  // Task 12 — inline hover action buttons
+  'tree.addBelow': 'Add below',
+  'tree.moreActions': 'More actions',
 
   // P1 tree UX
   'tree.kind.module': 'Module',

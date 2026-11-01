@@ -286,6 +286,8 @@ export function App(): JSX.Element {
     handleContextMenu,
     handleGenerateClick,
     handleContextMenuAction,
+    handleRenameRequest,
+    handleDeleteRequest,
     toggleScriptPanel,
     // 3 state slots (read-only)
     ecucPickerOpen,
@@ -343,6 +345,10 @@ export function App(): JSX.Element {
     () => ({
       handleAddEcucFromBswmd,
       handleContextMenu: handleContextMenu as never,
+      // Task 12 — tree F2 / Delete reach the same rename / delete flows
+      // the right-click menu uses (routed through handleContextMenuAction).
+      handleRenameRequest,
+      handleDeleteRequest,
       openProjectFromDialog,
       newProject,
       dbcOpen: dbcModal.kind !== 'closed',
@@ -359,6 +365,8 @@ export function App(): JSX.Element {
     [
       handleAddEcucFromBswmd,
       handleContextMenu,
+      handleRenameRequest,
+      handleDeleteRequest,
       openProjectFromDialog,
       newProject,
       dbcModal,

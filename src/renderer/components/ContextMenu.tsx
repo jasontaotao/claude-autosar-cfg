@@ -112,6 +112,20 @@ interface ContextMenuState {
 
 let state: ContextMenuState | null = null;
 let externalSetState: ((s: ContextMenuState | null) => void) | null = null;
+/** Mirrors `state !== null`; `state` itself is only refreshed on render
+ *  of the open menu, so it cannot answer "is the menu currently open?". */
+let isOpen = false;
+// Task 12 review (R-23) — the element that had focus when the menu
+// opened. Restored on close so Shift+F10 → Esc / item click returns the
+// keyboard user to their tree row instead of dropping focus on <body>.
+let previouslyFocused: HTMLElement | null = null;
+
+function restoreFocus(): void {
+  const target = previouslyFocused;
+  previouslyFocused = null;
+  // The trigger may have been removed (e.g. its row was just deleted).
+  if (target !== null && target.isConnected) target.focus();
+}
 
 /** Open the menu at the given viewport coordinates. The host component
  *  must have mounted (so the `externalSetState` handle is wired) before
@@ -120,6 +134,13 @@ let externalSetState: ((s: ContextMenuState | null) => void) | null = null;
  *  doesn't leave a stuck menu in module state. */
 export function openContextMenu(target: ContextMenuTarget, x: number, y: number): void {
   if (externalSetState === null) return;
+  // Capture the pre-open focus target exactly once. Re-opening while a
+  // menu is already visible must not overwrite it with the menu item
+  // that currently holds focus.
+  if (!isOpen) {
+    const active = document.activeElement;
+    previouslyFocused = active instanceof HTMLElement ? active : null;
+  }
   // Compute the flipped position NOW (at open time) so the portal can
   // mount with the correct `left` / `top` in a single render. We do
   // NOT re-compute on window resize — the menu is transient enough
@@ -132,6 +153,7 @@ export function openContextMenu(target: ContextMenuTarget, x: number, y: number)
 /** Programmatically close the menu (e.g. host action after onAction). */
 export function closeContextMenu(): void {
   if (externalSetState === null) return;
+  restoreFocus();
   externalSetState(null);
 }
 
@@ -525,9 +547,20 @@ export function ContextMenuRoot({
   // the host's `onAction` and `locale` are captured by the menu's
   // own refs (see below) so we don't need to re-wire on every render.
   useEffect(() => {
-    externalSetState = setS;
+    externalSetState = (next) => {
+      isOpen = next !== null;
+      // Keep the module-level mirror in sync with the component so a
+      // later render does not resurrect an already-closed menu state.
+      // NOTE: this effect only covers host-driven opens/closes. The
+      // component's own close path (`closeMenu`) must write the same
+      // mirrors back, otherwise `isOpen` drifts and the next open
+      // skips capturing the focus target (see `closeMenu` below).
+      state = next;
+      setS(next);
+    };
     return () => {
       externalSetState = null;
+      isOpen = false;
     };
   }, []);
 
@@ -549,6 +582,23 @@ export function ContextMenuRoot({
   const hasDcmRef = useRef(hasDcm);
   hasDcmRef.current = hasDcm;
 
+  // Task 12 review (R-23) — every close path goes through here so the
+  // element that opened the menu regains focus. Restoring BEFORE the
+  // action fires lets a follow-up dialog's own auto-focus win the
+  // final say (it mounts after this handler returns).
+  // Task 12 review (R-24) — this path must ALSO write back the
+  // module-level mirrors. The `externalSetState` effect only covers
+  // host-driven opens/closes; internal closes (Esc / outside click /
+  // item activation) previously left `isOpen` at `true`, so the next
+  // `openContextMenu` skipped capturing `previouslyFocused` and focus
+  // restoration became a no-op on every close after the first.
+  const closeMenu = useCallback((): void => {
+    restoreFocus();
+    isOpen = false;
+    state = null;
+    setS(null);
+  }, []);
+
   // Outside click + Esc handling. We listen on `mousedown` (not
   // `click`) so the user can dismiss the menu by pressing the mouse
   // down on a tree item elsewhere — the menu disappears before the
@@ -560,12 +610,12 @@ export function ContextMenuRoot({
       const target = e.target as HTMLElement | null;
       if (target === null) return;
       if (target.closest('[data-testid="context-menu"]') !== null) return;
-      setS(null);
+      closeMenu();
     };
     const handleKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        setS(null);
+        closeMenu();
       }
     };
     document.addEventListener('mousedown', handleMouseDown);
@@ -574,7 +624,7 @@ export function ContextMenuRoot({
       document.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('keydown', handleKey);
     };
-  }, [s]);
+  }, [s, closeMenu]);
 
   // Auto-focus the first item when the menu opens so keyboard
   // navigation works without an extra click. `useLayoutEffect` runs
@@ -594,12 +644,15 @@ export function ContextMenuRoot({
   // use `useCallback` so the menuitem onClick reference is stable
   // across renders (keeps React happy when the same set of items
   // is re-rendered on a locale flip).
-  const handleItemClick = useCallback((spec: MenuItemSpec, target: ContextMenuTarget): void => {
-    if (spec.disabled) return;
-    const action = spec.build(target);
-    setS(null);
-    onActionRef.current(action);
-  }, []);
+  const handleItemClick = useCallback(
+    (spec: MenuItemSpec, target: ContextMenuTarget): void => {
+      if (spec.disabled) return;
+      const action = spec.build(target);
+      closeMenu();
+      onActionRef.current(action);
+    },
+    [closeMenu],
+  );
 
   // Keyboard handler on the <ul> — ArrowUp/Down move focus between
   // items, Enter/Space activate the focused item. We compute the

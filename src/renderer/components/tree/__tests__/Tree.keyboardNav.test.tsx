@@ -147,43 +147,102 @@ describe('Tree keyboard navigation — F2 / Delete', () => {
     doc = makeDoc();
   });
 
-  it('F2 invokes onRenameRequest with the focused node path', () => {
+  it('F2 invokes onRenameRequest with the focused container path', () => {
     const onRenameRequest = vi.fn();
     const { api } = makeStoreApi({ doc });
     render(<Tree store={api} onRenameRequest={onRenameRequest} />);
 
-    const tree = screen.getByRole('tree');
-    const eas = within(tree).getByRole('treeitem', { name: /EAS/ });
+    fireEvent.click(screen.getByTestId('chevron-/EAS'));
+    fireEvent.click(screen.getByTestId('chevron-/EAS/EcuC'));
+    const general = screen.getByTestId('treeitem-/EAS/EcuC/EcuCGeneral');
+    general.focus();
+    fireEvent.keyDown(general, { key: 'F2' });
+
+    expect(onRenameRequest).toHaveBeenCalledWith('/EAS/EcuC/EcuCGeneral');
+  });
+
+  it('F2 on a package row does not request a rename', () => {
+    const onRenameRequest = vi.fn();
+    const { api } = makeStoreApi({ doc });
+    render(<Tree store={api} onRenameRequest={onRenameRequest} />);
+
+    const eas = screen.getByTestId('treeitem-/EAS');
     eas.focus();
     fireEvent.keyDown(eas, { key: 'F2' });
 
-    expect(onRenameRequest).toHaveBeenCalledWith('/EAS');
+    expect(onRenameRequest).not.toHaveBeenCalled();
+    expect(eas).toHaveFocus();
   });
 
-  it('Delete invokes onDeleteRequest with the focused node path', () => {
+  it('F2 on a module row does not request a rename', () => {
+    const onRenameRequest = vi.fn();
+    const { api } = makeStoreApi({ doc });
+    render(<Tree store={api} onRenameRequest={onRenameRequest} />);
+
+    fireEvent.click(screen.getByTestId('chevron-/EAS'));
+    const moduleRow = screen.getByTestId('treeitem-/EAS/EcuC');
+    moduleRow.focus();
+    fireEvent.keyDown(moduleRow, { key: 'F2' });
+
+    expect(onRenameRequest).not.toHaveBeenCalled();
+    expect(moduleRow).toHaveFocus();
+  });
+
+  it('Delete invokes onDeleteRequest with the focused container path', () => {
     const onDeleteRequest = vi.fn();
     const { api } = makeStoreApi({ doc });
     render(<Tree store={api} onDeleteRequest={onDeleteRequest} />);
 
-    const tree = screen.getByRole('tree');
-    const com = within(tree).getByRole('treeitem', { name: /Com/ });
-    com.focus();
-    fireEvent.keyDown(com, { key: 'Delete' });
+    fireEvent.click(screen.getByTestId('chevron-/EAS'));
+    fireEvent.click(screen.getByTestId('chevron-/EAS/EcuC'));
+    const general = screen.getByTestId('treeitem-/EAS/EcuC/EcuCGeneral');
+    general.focus();
+    fireEvent.keyDown(general, { key: 'Delete' });
 
-    expect(onDeleteRequest).toHaveBeenCalledWith('/Com');
+    expect(onDeleteRequest).toHaveBeenCalledWith('/EAS/EcuC/EcuCGeneral');
+  });
+
+  it('Delete on a module row does not request a delete', () => {
+    // Task 12 review (R-25) — module deletion goes through the BSWMD
+    // menu; the Delete shortcut only routes container rows.
+    const onDeleteRequest = vi.fn();
+    const { api } = makeStoreApi({ doc });
+    render(<Tree store={api} onDeleteRequest={onDeleteRequest} />);
+
+    fireEvent.click(screen.getByTestId('chevron-/EAS'));
+    const moduleRow = screen.getByTestId('treeitem-/EAS/EcuC');
+    moduleRow.focus();
+    fireEvent.keyDown(moduleRow, { key: 'Delete' });
+
+    expect(onDeleteRequest).not.toHaveBeenCalled();
+    expect(moduleRow).toHaveFocus();
+  });
+
+  it('Delete on a package row does not request a delete', () => {
+    const onDeleteRequest = vi.fn();
+    const { api } = makeStoreApi({ doc });
+    render(<Tree store={api} onDeleteRequest={onDeleteRequest} />);
+
+    const eas = screen.getByTestId('treeitem-/EAS');
+    eas.focus();
+    fireEvent.keyDown(eas, { key: 'Delete' });
+
+    expect(onDeleteRequest).not.toHaveBeenCalled();
+    expect(eas).toHaveFocus();
   });
 
   it('F2 / Delete are no-ops when the host did not wire the handlers', () => {
     const { api } = makeStoreApi({ doc });
     render(<Tree store={api} />);
 
-    const tree = screen.getByRole('tree');
-    const eas = within(tree).getByRole('treeitem', { name: /EAS/ });
-    eas.focus();
+    fireEvent.click(screen.getByTestId('chevron-/EAS'));
+    fireEvent.click(screen.getByTestId('chevron-/EAS/EcuC'));
+    const general = screen.getByTestId('treeitem-/EAS/EcuC/EcuCGeneral');
+    general.focus();
 
-    expect(() => fireEvent.keyDown(eas, { key: 'F2' })).not.toThrow();
-    expect(() => fireEvent.keyDown(eas, { key: 'Delete' })).not.toThrow();
-    expect(eas).toHaveFocus();
+    expect(() => fireEvent.keyDown(general, { key: 'F2' })).not.toThrow();
+    expect(() => fireEvent.keyDown(general, { key: 'Delete' })).not.toThrow();
+    expect(general).toHaveFocus();
   });
 });
 
@@ -583,5 +642,119 @@ describe('Tree keyboard navigation — typeahead skips aria-disabled rows (I-3)'
     // with "a", so focus stays put.
     expect(placeholder).not.toHaveFocus();
     expect(general).toHaveFocus();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Task 12 — Shift+F10 / ContextMenu key + inline hover buttons
+// ---------------------------------------------------------------------------
+//
+// The inline buttons are pointer-only affordances (`aria-hidden="true"`,
+// `tabIndex={-1}`). Hiding them from assistive tech is only safe because
+// the SAME menu is reachable from the keyboard via Shift+F10 / the
+// ContextMenu key — pinned here BEFORE the buttons themselves.
+
+describe('Tree keyboard navigation — Shift+F10 / ContextMenu key (Task 12)', () => {
+  it('Shift+F10 opens the context menu for the focused row', () => {
+    const onContextMenu = vi.fn();
+    const doc = makeDoc();
+    const { api } = makeStoreApi({ doc });
+    render(<Tree store={api} onContextMenu={onContextMenu} />);
+
+    const eas = screen.getByRole('treeitem', { name: /EAS/ });
+    eas.focus();
+    fireEvent.keyDown(eas, { key: 'F10', shiftKey: true });
+
+    expect(onContextMenu).toHaveBeenCalledTimes(1);
+    const [pathArg, kindArg, eventArg] = onContextMenu.mock.calls[0] ?? [];
+    expect(pathArg).toBe('/EAS');
+    // Package rows have no kind — the host receives the container fallback.
+    expect(kindArg).toBe('container');
+    // The host's ContextMenu reads clientX / clientY for positioning, so
+    // the synthetic event must carry real viewport coordinates.
+    expect(typeof (eventArg as MouseEvent | undefined)?.clientX).toBe('number');
+    expect(typeof (eventArg as MouseEvent | undefined)?.clientY).toBe('number');
+  });
+
+  it('the ContextMenu key opens the same menu', () => {
+    const onContextMenu = vi.fn();
+    const doc = makeDoc();
+    const { api } = makeStoreApi({ doc });
+    render(<Tree store={api} onContextMenu={onContextMenu} />);
+
+    const com = screen.getByRole('treeitem', { name: /Com/ });
+    com.focus();
+    fireEvent.keyDown(com, { key: 'ContextMenu' });
+
+    expect(onContextMenu).toHaveBeenCalledTimes(1);
+    expect(onContextMenu.mock.calls[0]?.[0]).toBe('/Com');
+  });
+
+  it('plain F10 is left alone so global shortcuts still see it', () => {
+    const onContextMenu = vi.fn();
+    const doc = makeDoc();
+    const { api } = makeStoreApi({ doc });
+    render(<Tree store={api} onContextMenu={onContextMenu} />);
+
+    const eas = screen.getByRole('treeitem', { name: /EAS/ });
+    eas.focus();
+    fireEvent.keyDown(eas, { key: 'F10' });
+
+    expect(onContextMenu).not.toHaveBeenCalled();
+  });
+});
+
+describe('Tree — inline hover buttons (Task 12)', () => {
+  it('renders container rows with aria-hidden, non-tabbable action buttons', () => {
+    const doc = makeDoc();
+    const { api } = makeStoreApi({ doc });
+    render(<Tree store={api} />);
+
+    // EAS is a package (no kind) → only the "more" button.
+    expect(screen.queryByTestId('tree-add:/EAS')).toBeNull();
+    expect(screen.getByTestId('tree-menu:/EAS').closest('[aria-hidden="true"]')).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId('chevron-/EAS'));
+
+    // EcuC is a module → managed by the BSWMD menu, so no create
+    // shortcut (its menu has no "Add *" items).
+    expect(screen.queryByTestId('tree-add:/EAS/EcuC')).toBeNull();
+    expect(screen.getByTestId('tree-menu:/EAS/EcuC')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('chevron-/EAS/EcuC'));
+
+    // EcuCGeneral is a container → both the add shortcut and the more-menu button.
+    const addBtn = screen.getByTestId('tree-add:/EAS/EcuC/EcuCGeneral');
+    const menuBtn = screen.getByTestId('tree-menu:/EAS/EcuC/EcuCGeneral');
+    expect(addBtn.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(menuBtn.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(addBtn).toHaveAttribute('tabindex', '-1');
+    expect(menuBtn).toHaveAttribute('tabindex', '-1');
+    // 24px hit target (SC 2.5.8) — Tailwind h-6 w-6, glyph centered.
+    expect(addBtn.className).toContain('h-6');
+    expect(addBtn.className).toContain('w-6');
+    expect(addBtn.className).toContain('inline-flex');
+    expect(addBtn.className).toContain('items-center');
+    expect(addBtn.className).toContain('justify-center');
+  });
+
+  it('clicking the inline menu button opens the row context menu at the button position', () => {
+    const onContextMenu = vi.fn();
+    const doc = makeDoc();
+    const { api, state } = makeStoreApi({ doc });
+    render(<Tree store={api} onContextMenu={onContextMenu} />);
+
+    fireEvent.click(screen.getByTestId('chevron-/EAS'));
+    fireEvent.click(screen.getByTestId('tree-menu:/EAS/EcuC'));
+
+    // Clicking the affordance selects the row (same as label click) …
+    expect(state.select).toHaveBeenCalledWith('/EAS/EcuC');
+    // … and opens the SAME menu the right-click path opens.
+    expect(onContextMenu).toHaveBeenCalledTimes(1);
+    expect(onContextMenu.mock.calls[0]?.[0]).toBe('/EAS/EcuC');
+    expect(onContextMenu.mock.calls[0]?.[1]).toBe('module');
+    expect(typeof (onContextMenu.mock.calls[0]?.[2] as MouseEvent | undefined)?.clientX).toBe(
+      'number',
+    );
   });
 });

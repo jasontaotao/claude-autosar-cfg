@@ -311,6 +311,7 @@ function renderPackage(
       onToggle={toggle}
       onSelect={(p) => store.getState().select(p)}
       onContextMenu={onContextMenu}
+      locale={locale}
       onRenameRequest={onRenameRequest}
       onDeleteRequest={onDeleteRequest}
     >
@@ -479,6 +480,7 @@ function renderChildren(
         onToggle={toggle}
         onSelect={(p) => store.getState().select(p)}
         onContextMenu={onContextMenu}
+        locale={locale}
         onRenameRequest={onRenameRequest}
         onDeleteRequest={onDeleteRequest}
       >
@@ -564,6 +566,7 @@ function renderChildren(
               onToggle={toggle}
               onSelect={(p) => store.getState().select(p)}
               onContextMenu={onContextMenu}
+              locale={locale}
               onRenameRequest={onRenameRequest}
               onDeleteRequest={onDeleteRequest}
             >

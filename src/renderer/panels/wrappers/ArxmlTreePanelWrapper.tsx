@@ -23,6 +23,8 @@ export function ArxmlTreePanelWrapper(): JSX.Element {
               ) => void)
             | undefined
         }
+        onRenameRequest={ctx?.handleRenameRequest}
+        onDeleteRequest={ctx?.handleDeleteRequest}
       />
     </PanelErrorBoundary>
   );
